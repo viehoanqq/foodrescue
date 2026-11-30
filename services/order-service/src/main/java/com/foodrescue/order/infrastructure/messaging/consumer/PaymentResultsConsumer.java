@@ -5,19 +5,19 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.application.port.out.IInventoryPort;
+import com.foodrescue.order.application.port.out.IInboxPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
+import com.foodrescue.order.domain.model.enums.OrderStatus;
+import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +26,7 @@ public class PaymentResultsConsumer {
     private static final Logger log = LoggerFactory.getLogger(PaymentResultsConsumer.class);
     private static final String CONSUMER_NAME = MessagingNames.ORDER_PAYMENT_RESULTS_QUEUE;
 
-    private final JdbcTemplate jdbc;
+    private final IInboxPort inbox;
     private final ObjectMapper json;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataOrderItemRepository orderItemRepository;
@@ -34,13 +34,13 @@ public class PaymentResultsConsumer {
     private final IOutboxPort outboxPort;
 
     public PaymentResultsConsumer(
-            JdbcTemplate jdbc,
+            IInboxPort inbox,
             ObjectMapper json,
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IInventoryPort inventoryPort,
             IOutboxPort outboxPort) {
-        this.jdbc = jdbc;
+        this.inbox = inbox;
         this.json = json;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
@@ -62,10 +62,7 @@ public class PaymentResultsConsumer {
         UUID eventId = UUID.fromString(eventIdStr);
 
         // Inbox deduplication
-        int inserted = jdbc.update(
-                "INSERT IGNORE INTO inbox_events (consumer_name, event_id, processed_at) VALUES (?, ?, ?)",
-                CONSUMER_NAME, eventId.toString(), Timestamp.from(Instant.now()));
-        if (inserted == 0) {
+        if (!inbox.claim(CONSUMER_NAME, eventId)) {
             log.info("Duplicate event ignored: {}", eventId);
             return;
         }
@@ -87,10 +84,10 @@ public class PaymentResultsConsumer {
                 : UUID.randomUUID();
 
         if (MessagingNames.PAYMENT_SUCCEEDED_EVENT.equals(eventType)) {
-            String status = order.getStatus();
-            if ("PENDING_PAYMENT".equalsIgnoreCase(status)) {
-                order.setStatus("CONFIRMED");
-                order.setPaymentStatus("PAID");
+            OrderStatus status = order.getStatus();
+            if (status == OrderStatus.PENDING_PAYMENT) {
+                order.setStatus(OrderStatus.CONFIRMED);
+                order.setPaymentStatus(PaymentStatus.PAID);
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
                 orderRepository.save(order);
 
@@ -108,11 +105,10 @@ public class PaymentResultsConsumer {
                         order.getAggregateVersion(), correlationId, null, order.getCustomerId(), auditPayload));
 
                 log.info("Order {} confirmed by payment success", order.getOrderCode());
-            } else if (("CANCELLED".equalsIgnoreCase(status) || "EXPIRED".equalsIgnoreCase(status))
-                    && !"REFUND_PENDING".equals(order.getPaymentStatus())
-                    && !"REFUNDED".equals(order.getPaymentStatus())) {
+            } else if (status != null && status.isLatePaymentRefundable()
+                    && (order.getPaymentStatus() == null || !order.getPaymentStatus().isRefundInitiated())) {
                 // Payment received after cancel/expired -> trigger refund required
-                order.setPaymentStatus("REFUND_PENDING");
+                order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
                 orderRepository.save(order);
 
@@ -130,7 +126,7 @@ public class PaymentResultsConsumer {
                 log.info("Late payment for order {}, emitted refund-required", order.getOrderCode());
             }
         } else if (MessagingNames.PAYMENT_FAILED_EVENT.equals(eventType)) {
-            if ("PENDING_PAYMENT".equalsIgnoreCase(order.getStatus())) {
+            if (order.getStatus() == OrderStatus.PENDING_PAYMENT) {
                 log.info("Payment failed for order: {}", order.getOrderCode());
             }
         }
@@ -142,8 +138,8 @@ public class PaymentResultsConsumer {
         statePayload.put("orderId", order.getId());
         statePayload.put("storeId", order.getStoreId());
         statePayload.put("customerId", order.getCustomerId());
-        statePayload.put("status", order.getStatus());
-        statePayload.put("paymentStatus", order.getPaymentStatus());
+        statePayload.put("status", order.getStatus().name());
+        statePayload.put("paymentStatus", order.getPaymentStatus().name());
         statePayload.put("totalAmount", order.getTotalAmount().longValue());
         statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
         statePayload.put("storeEarning", order.getStoreEarning().longValue());

@@ -22,10 +22,55 @@
 .auth-hint { margin: 0 0 24px; color: #637182; }
 .auth-password-icon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 14px; border-radius: 12px; color: #28694e; background: #e4f5e9; font-size: 22px; }
 .auth-card h1 { margin: 0 0 8px; font-size: 24px; }
+.auth-google-section { margin-top: 18px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 8px 0 18px; color: #718077; }
+.auth-divider::before, .auth-divider::after { content: ''; height: 1px; flex: 1; background: #dfe5e2; }
+.google-signin-error { text-align: center; }
 @media (max-width: 520px) {
   .auth-page { padding: 14px; }
   .auth-card { padding: 26px 18px; border-radius: 20px; }
   .auth-portal-grid { grid-template-columns: repeat(2, 1fr); }
   .auth-brand { height: 88px; }
   .auth-brand img { width: min(100%, 290px); height: 82px; }
+}
+.auth-otp-row {
+  display: flex;
+  gap: 10px;
+}
+
+.auth-otp-row .ant-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-otp-row .ant-btn {
+  flex: none;
+}
+
+.auth-back {
+  margin-top: 10px;
+  border: 0;
+  box-shadow: none;
+  color: #28694e;
+}
+
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px 0 14px;
+}
+
+.auth-forgot-row a {
+  color: #28694e;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.auth-forgot-row a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .auth-otp-row { flex-wrap: wrap; }
+  .auth-otp-row .ant-btn { width: 100%; }
 }

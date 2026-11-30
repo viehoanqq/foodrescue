@@ -1,12 +1,17 @@
 server:
   port: ${SERVER_PORT:8086}
 spring:
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../.env[.properties]
   application:
     name: payment-finance-service
   datasource:
-    url: ${DB_URL:jdbc:postgresql://postgres:5432/finance_db}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/finance_db}
+    username: ${DB_USERNAME:finance_app}
+    password: ${DB_PASSWORD:${FINANCE_DB_PASSWORD:}}
     hikari:
       connection-init-sql: SET TIME ZONE 'Asia/Ho_Chi_Minh'
   flyway:
@@ -15,7 +20,7 @@ spring:
     hibernate:
       ddl-auto: validate
   rabbitmq:
-    host: ${RABBITMQ_HOST:rabbitmq}
+    host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:foodrescue}
     password: ${RABBITMQ_PASSWORD:}
@@ -40,7 +45,7 @@ app:
     secret: ${JWT_SECRET:}
   internal-api-key: ${INTERNAL_API_KEY:}
   finance-store-api-key: ${FINANCE_STORE_API_KEY:}
-  identity-service-url: ${IDENTITY_SERVICE_URL:http://identity-service:8082}
+  identity-service-url: ${IDENTITY_SERVICE_URL:http://localhost:8082}
 
   order-service-url: ${ORDER_SERVICE_URL:http://order-service:8085}
   store-service-url: ${STORE_SERVICE_URL:http://store-service:8083}

@@ -6,18 +6,18 @@ import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
+import com.foodrescue.order.application.port.out.IInboxPort;
+import com.foodrescue.order.domain.model.enums.OrderStatus;
+import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,7 +26,7 @@ public class BatchCancelledConsumer {
     private static final Logger log = LoggerFactory.getLogger(BatchCancelledConsumer.class);
     private static final String CONSUMER_NAME = MessagingNames.ORDER_BATCH_CANCELLED_QUEUE;
 
-    private final JdbcTemplate jdbc;
+    private final IInboxPort inbox;
     private final ObjectMapper json;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataOrderItemRepository orderItemRepository;
@@ -34,13 +34,13 @@ public class BatchCancelledConsumer {
     private final IOutboxPort outboxPort;
 
     public BatchCancelledConsumer(
-            JdbcTemplate jdbc,
+            IInboxPort inbox,
             ObjectMapper json,
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IInventoryPort inventoryPort,
             IOutboxPort outboxPort) {
-        this.jdbc = jdbc;
+        this.inbox = inbox;
         this.json = json;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
@@ -61,10 +61,7 @@ public class BatchCancelledConsumer {
         UUID eventId = UUID.fromString(eventIdStr);
 
         // Inbox deduplication
-        int inserted = jdbc.update(
-                "INSERT IGNORE INTO inbox_events (consumer_name, event_id, processed_at) VALUES (?, ?, ?)",
-                CONSUMER_NAME, eventId.toString(), Timestamp.from(Instant.now()));
-        if (inserted == 0) {
+        if (!inbox.claim(CONSUMER_NAME, eventId)) {
             log.info("Duplicate event ignored in batch-cancelled: {}", eventId);
             return;
         }
@@ -91,16 +88,16 @@ public class BatchCancelledConsumer {
                 continue;
             }
 
-            String status = order.getStatus();
-            if ("PENDING_PAYMENT".equalsIgnoreCase(status) || "CONFIRMED".equalsIgnoreCase(status)) {
-                boolean wasPaid = "PAID".equalsIgnoreCase(order.getPaymentStatus());
-                order.setStatus("CANCELLED");
+            OrderStatus status = order.getStatus();
+            if (status != null && status.isActiveForBatchCancel()) {
+                boolean wasPaid = order.getPaymentStatus() != null && order.getPaymentStatus().isPaid();
+                order.setStatus(OrderStatus.CANCELLED);
                 order.setCancelReason("Túi cứu trợ bị huỷ: " + reason);
                 order.setCancelledAt(LocalDateTime.now());
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
 
                 if (wasPaid) {
-                    order.setPaymentStatus("REFUND_PENDING");
+                    order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
                 }
 
                 OrderEntity savedOrder = orderRepository.save(order);
@@ -145,8 +142,8 @@ public class BatchCancelledConsumer {
         statePayload.put("orderId", order.getId());
         statePayload.put("storeId", order.getStoreId());
         statePayload.put("customerId", order.getCustomerId());
-        statePayload.put("status", order.getStatus());
-        statePayload.put("paymentStatus", order.getPaymentStatus());
+        statePayload.put("status", order.getStatus().name());
+        statePayload.put("paymentStatus", order.getPaymentStatus().name());
         statePayload.put("totalAmount", order.getTotalAmount().longValue());
         statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
         statePayload.put("storeEarning", order.getStoreEarning().longValue());

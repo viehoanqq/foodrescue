@@ -28,8 +28,23 @@ public class IdentityController {
 
     @PostMapping("/api/auth/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest request) {
-        var result = service.register(request.email(), request.password(), request.fullName(), request.phone());
+        var result = service.register(request.email(), request.password(), request.fullName(), request.phone(), request.otp());
         return new AuthResponse(result.token(), UserView.from(result.user()));
+    }
+
+    @PostMapping("/api/auth/register/otp")
+    public void sendRegistrationOtp(@Valid @RequestBody RegistrationOtpRequest request) {
+        service.sendRegistrationOtp(request.email());
+    }
+
+    @PostMapping("/api/auth/forgot-password/otp")
+    public void sendForgotPasswordOtp(@Valid @RequestBody ForgotPasswordOtpRequest request) {
+        service.sendPasswordResetOtp(request.email());
+    }
+
+    @PostMapping("/api/auth/forgot-password/reset")
+    public void resetPasswordWithOtp(@Valid @RequestBody ForgotPasswordResetRequest request) {
+        service.resetPasswordWithOtp(request.email(), request.otp(), request.newPassword());
     }
 
     @PostMapping("/api/auth/login")
@@ -42,6 +57,13 @@ public class IdentityController {
     public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
         var result = service.loginWithGoogle(request.idToken());
         return new AuthResponse(result.token(), UserView.from(result.user()));
+    }
+
+    @PostMapping("/api/me/google")
+    @SecurityRequirement(name = "bearerAuth")
+    public UserView linkGoogle(@AuthenticationPrincipal IdentityPrincipal principal,
+                               @Valid @RequestBody LinkGoogleRequest request) {
+        return UserView.from(service.linkGoogle(principal.id(), request.password(), request.idToken()));
     }
 
     @GetMapping("/api/me")
@@ -68,9 +90,17 @@ public class IdentityController {
     public record RegisterRequest(@NotBlank @Email String email,
                                   @NotBlank @Size(min = 8, max = 72) String password,
                                   @NotBlank @Size(max = 100) String fullName,
-                                  @NotBlank @Size(max = 20) String phone) {}
+                                  @NotBlank @Size(max = 20) String phone,
+                                  @NotBlank @jakarta.validation.constraints.Pattern(regexp = "[0-9]{6}") String otp) {}
+    public record RegistrationOtpRequest(@NotBlank @Email String email) {}
+    public record ForgotPasswordOtpRequest(@NotBlank @Email String email) {}
+    public record ForgotPasswordResetRequest(
+            @NotBlank @Email String email,
+            @NotBlank @jakarta.validation.constraints.Pattern(regexp = "[0-9]{6}") String otp,
+            @NotBlank @Size(min = 8, max = 72) String newPassword) {}
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
     public record GoogleLoginRequest(@NotBlank String idToken) {}
+    public record LinkGoogleRequest(@NotBlank String idToken, @NotBlank String password) {}
     public record ProfileRequest(@NotBlank @Size(max = 100) String fullName,
                                  @NotBlank @Size(max = 20) String phone,
                                  @Size(max = 255) String address,
@@ -81,11 +111,12 @@ public class IdentityController {
     public record AuthResponse(String token, UserView user) {}
     public record UserView(Long id, String email, String fullName, String phone, String role,
                            Long storeId, String status, boolean mustChangePassword,
-                           LocalDateTime createdAt, String address, BigDecimal latitude, BigDecimal longitude) {
+                           LocalDateTime createdAt, String address, BigDecimal latitude, BigDecimal longitude,
+                           boolean googleLinked) {
         public static UserView from(UserAccount user) {
-            return new UserView(user.id(), user.email(), user.fullName(), user.phone(), user.role(),
-                    user.storeId(), user.status(), user.mustChangePassword(), user.createdAt(),
-                    user.address(), user.latitude(), user.longitude());
+            return new UserView(user.id(), user.email(), user.fullName(), user.phone(), user.role().name(),
+                    user.storeId(), user.status().name(), user.mustChangePassword(), user.createdAt(),
+                    user.address(), user.latitude(), user.longitude(), user.googleSub() != null);
         }
     }
 }

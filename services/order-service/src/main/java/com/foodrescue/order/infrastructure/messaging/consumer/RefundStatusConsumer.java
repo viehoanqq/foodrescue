@@ -5,17 +5,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.application.port.out.IOutboxPort;
+import com.foodrescue.order.application.port.out.IInboxPort;
+import com.foodrescue.order.domain.model.enums.OrderStatus;
+import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
-import java.sql.Timestamp;
-import java.time.Instant;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,19 +24,19 @@ public class RefundStatusConsumer {
     private static final Logger log = LoggerFactory.getLogger(RefundStatusConsumer.class);
     private static final String CONSUMER_NAME = MessagingNames.ORDER_REFUND_STATUS_QUEUE;
 
-    private final JdbcTemplate jdbc;
+    private final IInboxPort inbox;
     private final ObjectMapper json;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataOrderItemRepository orderItemRepository;
     private final IOutboxPort outboxPort;
 
     public RefundStatusConsumer(
-            JdbcTemplate jdbc,
+            IInboxPort inbox,
             ObjectMapper json,
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IOutboxPort outboxPort) {
-        this.jdbc = jdbc;
+        this.inbox = inbox;
         this.json = json;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
@@ -56,10 +56,7 @@ public class RefundStatusConsumer {
         UUID eventId = UUID.fromString(eventIdStr);
 
         // Inbox deduplication
-        int inserted = jdbc.update(
-                "INSERT IGNORE INTO inbox_events (consumer_name, event_id, processed_at) VALUES (?, ?, ?)",
-                CONSUMER_NAME, eventId.toString(), Timestamp.from(Instant.now()));
-        if (inserted == 0) {
+        if (!inbox.claim(CONSUMER_NAME, eventId)) {
             log.info("Duplicate event ignored in refund-status: {}", eventId);
             return;
         }
@@ -81,16 +78,15 @@ public class RefundStatusConsumer {
                 : UUID.randomUUID();
 
         if (MessagingNames.REFUND_REQUESTED_EVENT.equals(eventType)
-                && !"REFUND_PENDING".equals(order.getPaymentStatus())
-                && !"REFUNDED".equals(order.getPaymentStatus())) {
-            order.setPaymentStatus("REFUND_PENDING");
+                && (order.getPaymentStatus() == null || !order.getPaymentStatus().isRefundInitiated())) {
+            order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
             order.setAggregateVersion(order.getAggregateVersion() + 1);
             orderRepository.save(order);
             emitOrderStateChanged(order, correlationId);
             log.info("Order {} updated paymentStatus to REFUND_PENDING", order.getOrderCode());
         } else if (MessagingNames.REFUND_COMPLETED_EVENT.equals(eventType)
-                && !"REFUNDED".equals(order.getPaymentStatus())) {
-            order.setPaymentStatus("REFUNDED");
+                && order.getPaymentStatus() != PaymentStatus.REFUNDED) {
+            order.setPaymentStatus(PaymentStatus.REFUNDED);
             order.setAggregateVersion(order.getAggregateVersion() + 1);
             orderRepository.save(order);
             emitOrderStateChanged(order, correlationId);
@@ -104,8 +100,8 @@ public class RefundStatusConsumer {
         statePayload.put("orderId", order.getId());
         statePayload.put("storeId", order.getStoreId());
         statePayload.put("customerId", order.getCustomerId());
-        statePayload.put("status", order.getStatus());
-        statePayload.put("paymentStatus", order.getPaymentStatus());
+        statePayload.put("status", order.getStatus() != null ? order.getStatus().name() : OrderStatus.CANCELLED.name());
+        statePayload.put("paymentStatus", order.getPaymentStatus().name());
         statePayload.put("totalAmount", order.getTotalAmount().longValue());
         statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
         statePayload.put("storeEarning", order.getStoreEarning().longValue());

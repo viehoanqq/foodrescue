@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Badge, Button, Drawer, Dropdown, Layout, Menu, Modal, Typography } from 'antd';
+import { Badge, Button, Drawer, Dropdown, Layout, Menu, Typography } from 'antd';
 import {
-  AppstoreOutlined, AuditOutlined, BankOutlined, DashboardOutlined, DollarOutlined,
+  AppstoreOutlined, AuditOutlined, BankOutlined, DashboardOutlined, DollarOutlined, EnvironmentOutlined,
   GiftOutlined, InboxOutlined, LogoutOutlined, MenuOutlined, DownOutlined, ProfileOutlined, ReloadOutlined,
   ShopOutlined, ShoppingCartOutlined, TeamOutlined, UserOutlined,
 } from '@ant-design/icons';
@@ -9,6 +9,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { homeForRole, loginForRole } from '../routes/paths';
 import { useDemo } from '../demo/useDemo';
+import { confirmDialog } from '../components/feedback';
 import './layout.css';
 
 const customerMenu = [
@@ -20,10 +21,10 @@ const staffMenu = [
   { key: '/store/orders', icon: <ProfileOutlined />, label: 'Đơn cửa hàng' },
   { key: '/store/pickup', icon: <ShopOutlined />, label: 'Nhận hàng' },
   { key: '/store/batches', icon: <GiftOutlined />, label: 'Túi giải cứu' },
+  { key: '/store/categories', icon: <AppstoreOutlined />, label: 'Danh mục' },
 ];
 const ownerMenu = [
   ...staffMenu,
-  { key: '/store/categories', icon: <AppstoreOutlined />, label: 'Danh mục' },
   { key: '/store/profile', icon: <ShopOutlined />, label: 'Hồ sơ cửa hàng' },
   { key: '/store/staff', icon: <TeamOutlined />, label: 'Nhân viên' },
   { key: '/store/revenue', icon: <DollarOutlined />, label: 'Doanh thu' },
@@ -32,6 +33,7 @@ const ownerMenu = [
 const adminMenu = [
   { key: '/admin/dashboard', icon: <DashboardOutlined />, label: 'Tổng quan' },
   { key: '/admin/stores', icon: <ShopOutlined />, label: 'Cửa hàng' },
+  { key: '/admin/categories', icon: <AppstoreOutlined />, label: 'Danh mục & túi' },
   { key: '/admin/orders', icon: <InboxOutlined />, label: 'Đơn hàng' },
   { key: '/admin/refunds', icon: <ReloadOutlined />, label: 'Hoàn tiền' },
   { key: '/admin/payouts', icon: <BankOutlined />, label: 'Chi trả' },
@@ -61,7 +63,7 @@ export default function AppLayout() {
   }
 
   function signOut() {
-    Modal.confirm({ title: 'Đăng xuất khỏi tài khoản?', content: 'Bạn sẽ cần đăng nhập lại để tiếp tục.',
+    confirmDialog({ title: 'Đăng xuất khỏi tài khoản?', content: 'Bạn sẽ cần đăng nhập lại để tiếp tục.',
       okText: 'Đăng xuất', cancelText: 'Ở lại', onOk: () => {
         const loginPath = loginForRole(user?.role);
         logout();
@@ -72,7 +74,10 @@ export default function AppLayout() {
   const accountItems = [
     { key: 'profile', icon: <UserOutlined />, label: 'Hồ sơ cá nhân', onClick: () => navigate('/me') },
     ...(user?.role === 'CUSTOMER'
-      ? [{ key: 'orders', icon: <InboxOutlined />, label: 'Đơn của tôi', onClick: () => navigate('/me/orders') }]
+      ? [
+          { key: 'address', icon: <EnvironmentOutlined />, label: 'Địa chỉ của tôi', onClick: () => navigate('/me/address') },
+          { key: 'orders', icon: <InboxOutlined />, label: 'Đơn của tôi', onClick: () => navigate('/me/orders') },
+        ]
       : []),
     ...(user?.role === 'CUSTOMER' || user?.role === 'STORE_OWNER'
       ? [{ key: 'store', icon: <ShopOutlined />, label: 'Cửa hàng của tôi', onClick: () => navigate('/me/store') }]
