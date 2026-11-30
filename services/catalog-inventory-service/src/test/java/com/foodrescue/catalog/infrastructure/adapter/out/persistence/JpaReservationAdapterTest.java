@@ -21,6 +21,7 @@ import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.Stoc
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -30,7 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** Test nhanh logic commit/release bằng mock repository (không cần Postgres). */
+/** Test nhanh logic commit/release báº±ng mock repository (khÃ´ng cáº§n Postgres). */
 class JpaReservationAdapterTest {
     private final ISpringDataRescueBatchRepository batches = mock(ISpringDataRescueBatchRepository.class);
     private final ISpringDataStockReservationRepository reservations = mock(ISpringDataStockReservationRepository.class);
@@ -51,8 +52,8 @@ class JpaReservationAdapterTest {
         r.setOrderId(7L);
         r.setStatus(status);
         r.setAggregateVersion(version);
-        r.setPickupStart(LocalDateTime.now());
-        r.setPickupEnd(LocalDateTime.now().plusHours(2));
+        r.setPickupStart(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")));
+        r.setPickupEnd(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusHours(2));
         r.setExpiresAt(OffsetDateTime.now().plusMinutes(15));
         r.setCreatedAt(OffsetDateTime.now());
         when(reservations.findForUpdateByReservationId(id)).thenReturn(Optional.of(r));
@@ -76,7 +77,7 @@ class JpaReservationAdapterTest {
         b.setId(5L);
         b.setStatus(status);
         b.setRemainingQuantity(remaining);
-        b.setPickupEnd(LocalDateTime.now().plusHours(3));
+        b.setPickupEnd(LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).plusHours(3));
         b.setAggregateVersion(1L);
         return b;
     }
