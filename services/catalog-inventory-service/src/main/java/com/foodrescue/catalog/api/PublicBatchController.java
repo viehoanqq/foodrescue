@@ -95,7 +95,7 @@ public class PublicBatchController {
             long reviewCount, java.time.LocalTime openTime, java.time.LocalTime closeTime,
             Double distanceKm, Double travelMinutes, String distanceSource) {
         static StoreResponse from(CatalogStoreSummary store, RouteMetrics route) {
-            Double distance = route == null ? store.distanceKm() : route.distanceKm();
+            Double distance = route == null ? store.distanceKm() : Double.valueOf(route.distanceKm());
             Double minutes = route == null ? null : route.travelMinutes();
             String source = distance == null ? null : route == null ? "STRAIGHT_LINE" : "OSRM";
             return new StoreResponse(store.id(), store.name(), store.description(), store.phone(),

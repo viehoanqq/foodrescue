@@ -177,4 +177,10 @@ public class PaymentEntity {
     public void setAggregateVersion(Long value) {
         aggregateVersion = value;
     }
+    @Column(name = "gateway_create_date", length = 14)
+    private String gatewayCreateDate;
+
+    public String getGatewayCreateDate() { return gatewayCreateDate; }
+
+    public void setGatewayCreateDate(String value) { gatewayCreateDate = value; }
 }

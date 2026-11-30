@@ -59,3 +59,10 @@
 .customer-order-item { display: flex; justify-content: space-between; gap: 14px; border-top: 1px solid #edf0eb; padding: 12px 0; margin: 0; }
 @media(max-width:760px){.checkout-layout,.checkout-cart-layout { grid-template-columns: 1fr; }.checkout-side-card,.checkout-main-card,.checkout-cart-layout .checkout-side-card,.checkout-cart-layout .checkout-main-card { grid-column: 1; grid-row: auto; }.checkout-main-card,.checkout-cart-layout .checkout-main-card { grid-row: 1; }.checkout-transfer-body { grid-template-columns: 1fr; }.customer-orders-page { padding: 18px; }}
 @media(max-width:500px){.checkout-page { width: calc(100% - 28px); }.checkout-product { grid-template-columns: 75px minmax(0, 1fr); }.checkout-product img { width: 75px; height: 75px; }.checkout-finish-actions { flex-direction: column; }}
+
+.checkout-loading { min-height: 180px; display: grid; place-items: center; }
+.checkout-page .ant-alert { margin-bottom: 16px; }
+.checkout-page .ant-space { margin-top: 16px; }
+.checkout-finish-actions { flex-wrap: wrap; }
+.checkout-product-body { min-width: 0; overflow-wrap: anywhere; }
+.checkout-finish-page h1 { overflow-wrap: anywhere; }

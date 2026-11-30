@@ -45,6 +45,14 @@ public class JpaFinanceLedger implements FinanceLedger {
         if (payment.isEmpty()) return null;
         if (payment.get().getOrderId() != order)
             throw FinanceException.conflict("IDEMPOTENCY_CONFLICT");
+        if ("PENDING".equals(payment.get().getStatus()) && (payment.get().getExpiresAt() == null
+                || !payment.get().getExpiresAt().isAfter(now()))) {
+            boolean review = !db.queryForList("SELECT payment_id FROM payment_reconciliations"
+                    + " WHERE payment_id=? AND state='MANUAL_REVIEW'", payment.get().getId()).isEmpty();
+            throw new FinanceException(409, review ? "PAYMENT_REVIEW_REQUIRED" : "PAYMENT_RECONCILIATION_PENDING",
+                    review ? "Giao dịch đang chờ kiểm tra. Vui lòng liên hệ hỗ trợ, không thanh toán lại."
+                            : "Link đã hết hạn. Hệ thống đang đối soát với VNPay; vui lòng chờ kết quả trước khi thử lại.");
+        }
         return link(row(payment.get()));
     }
 
@@ -60,6 +68,9 @@ public class JpaFinanceLedger implements FinanceLedger {
         lock("order:" + intent.orderId());
         Link old = existing(intent.customerId(), key, intent.orderId());
         if (old != null) return old;
+        if (!db.queryForList("SELECT p.id FROM payments p JOIN payment_reconciliations r ON r.payment_id=p.id"
+                + " WHERE p.order_id=? AND r.state='MANUAL_REVIEW'", intent.orderId()).isEmpty())
+            throw FinanceException.conflict("PAYMENT_REVIEW_REQUIRED");
         if (payments.existsByOrderIdAndStatusIn(intent.orderId(), Set.of("PENDING", "SUCCESS")))
             throw FinanceException.conflict("PAYMENT_ALREADY_FINAL");
         var payment = new PaymentEntity();
@@ -69,6 +80,8 @@ public class JpaFinanceLedger implements FinanceLedger {
         payment.setTxnRef(txnRef);
         payment.setIdempotencyKey(key);
         payment.setPaymentUrl(url);
+        var gatewayDate = java.util.regex.Pattern.compile("[?&]vnp_CreateDate=([0-9]{14})(?:&|$)").matcher(url);
+        if (gatewayDate.find()) payment.setGatewayCreateDate(gatewayDate.group(1));
         payment.setExpiresAt(expires);
         payment.setStatus("PENDING");
         payment.setCreatedAt(now());
@@ -96,7 +109,17 @@ public class JpaFinanceLedger implements FinanceLedger {
         var payment = found.get();
         db.refresh(payment);
         if (payment.getAmount().compareTo(c.amount()) != 0) return reply("04", "Invalid amount");
-        if (!"PENDING".equals(payment.getStatus())) return reply("02", "Already confirmed");
+        if (!"PENDING".equals(payment.getStatus())) {
+            if ((c.success() && !"SUCCESS".equals(payment.getStatus()))
+                    || ("02".equals(c.transactionStatus()) && "SUCCESS".equals(payment.getStatus())))
+                requirePaymentReview(payment, "CONFLICTING_GATEWAY_RESULT", correlation);
+            return reply("02", "Already confirmed");
+        }
+        if (!c.success() && !"02".equals(c.transactionStatus())) {
+            if (!"01".equals(c.transactionStatus()))
+                requirePaymentReview(payment, "GATEWAY_STATUS_REQUIRES_REVIEW", correlation);
+            return reply("00", "Awaiting definitive result");
+        }
         long id = payment.getId();
         var p = row(payment);
         payment.setStatus(c.success() ? "SUCCESS" : "FAILED");
@@ -106,6 +129,8 @@ public class JpaFinanceLedger implements FinanceLedger {
         payment.setPaidAt(c.paidAt());
         payment.setAggregateVersion(payment.getAggregateVersion() + 1);
         payments.saveAndFlush(payment);
+        db.update("UPDATE payment_reconciliations SET state='RESOLVED',claim_token=NULL,claim_until=NULL,"
+                + "next_attempt_at=NULL WHERE payment_id=?", id);
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("paymentId", id);
         payload.put("orderId", order);
@@ -138,6 +163,17 @@ public class JpaFinanceLedger implements FinanceLedger {
         return reply("00", "Confirm success");
     }
 
+    private void requirePaymentReview(PaymentEntity payment, String reason, UUID correlation) {
+        var updated = db.queryForList("""
+INSERT INTO payment_reconciliations(payment_id,state,last_checked_at,last_code)
+VALUES (?,'MANUAL_REVIEW',now(),?) ON CONFLICT(payment_id) DO UPDATE
+SET state='MANUAL_REVIEW',last_checked_at=now(),last_code=excluded.last_code,claim_token=NULL,claim_until=NULL
+WHERE payment_reconciliations.state<>'MANUAL_REVIEW' RETURNING payment_id
+""", payment.getId(), reason);
+        if (!updated.isEmpty()) audit("PAYMENT_REVIEW_REQUIRED", "Payment", payment.getId(),
+                payment.getAmount(), null, correlation);
+    }
+
     public Map<String, Object> paymentStatus(long order) {
         return payments.findFirstByOrderIdOrderByIdDesc(order)
                 .map(p -> paymentView(p, true))
@@ -163,6 +199,9 @@ public class JpaFinanceLedger implements FinanceLedger {
         view.put("amount", p.getAmount());
         view.put("txnRef", p.getTxnRef());
         view.put("status", p.getStatus());
+        var review = db.queryForList("SELECT state,last_code FROM payment_reconciliations WHERE payment_id=?", p.getId());
+        view.put("reconciliationState", review.isEmpty() ?
+                ("PENDING".equals(p.getStatus()) ? "WAITING" : "RESOLVED") : review.get(0).get("state"));
         if (paidAt)
             view.put(
                     "paidAt",
@@ -470,6 +509,8 @@ VALUES (?,?,?,?,?,CAST(? AS jsonb),?)
         return """
 s.status IN ('COMPLETED','NO_SHOW') AND s.payment_status='PAID'
 AND EXISTS(SELECT 1 FROM payments p WHERE p.order_id=s.order_id AND p.status='SUCCESS' AND p.amount=s.total_amount)
+AND NOT EXISTS(SELECT 1 FROM payment_reconciliations r JOIN payments p ON p.id=r.payment_id
+               WHERE p.order_id=s.order_id AND r.state='MANUAL_REVIEW')
 AND NOT EXISTS(SELECT 1 FROM refunds r WHERE r.order_id=s.order_id)
 AND NOT EXISTS(SELECT 1 FROM finance_refund_requests r WHERE r.order_id=s.order_id)
 """;

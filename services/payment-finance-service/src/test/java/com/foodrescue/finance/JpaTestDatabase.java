@@ -19,8 +19,11 @@ import javax.sql.DataSource;
 @Configuration
 @EnableJpaRepositories(basePackageClasses = PaymentRepository.class)
 @EnableTransactionManagement(proxyTargetClass = true)
-@Import({JpaFinanceQueries.class, JpaFinanceLedger.class})
+@Import({JpaFinanceQueries.class, JpaFinanceLedger.class, JpaPendingPaymentStore.class})
 class JpaTestDatabase {
+    @Bean
+    java.time.Clock financeClock() { return java.time.Clock.systemUTC(); }
+
     @Bean
     DataSource dataSource() {
         return new DriverManagerDataSource(

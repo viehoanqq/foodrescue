@@ -76,6 +76,43 @@ npm ci
 npm run dev
 ```
 
+## Local trên macOS với URL ngrok cố định
+
+Cài ngrok (`brew install ngrok`), đăng nhập [ngrok Dashboard](https://dashboard.ngrok.com/get-started/your-authtoken)
+và chạy `ngrok config add-authtoken TOKEN_CUA_BAN` một lần trên máy. Không đưa token vào Git hoặc gửi lên chat.
+Ngrok dùng dev domain cố định của tài khoản; xem [tài liệu domain](https://ngrok.com/docs/gateway/domains/index).
+
+Mở Docker Desktop, cấu hình `.env` rồi chạy tại thư mục gốc:
+
+```bash
+bash scripts/start-local.sh
+python3 scripts/local-payments.py status
+```
+
+Lệnh khởi động chạy nền: build/bật backend bằng Compose, chạy frontend riêng ở cổng 5174,
+và mở một tunnel ngrok tới frontend. Vite chuyển tiếp `/api` và `/uploads` tới gateway 8080.
+Chỉ hostname được ngrok cấp được thêm vào danh sách host của Vite; không bật cho phép mọi hostname.
+Frontend cũ ở 5173 có thể tiếp tục chạy độc lập.
+
+Khi trạng thái là `running`, dùng `url` làm địa chỉ website. IPN là `<url>/api/payments/vnpay/ipn`;
+đăng ký URL này với VNPay một lần cho merchant đang sử dụng. Script không thay cấu hình trên hệ thống VNPay.
+Script tự cập nhật `VNPAY_RETURN_URL=<url>/payment/result` trong `.env` trước khi Compose nạp cấu hình.
+Đơn/payment link đã tạo trước đó vẫn giữ Return URL và chữ ký cũ.
+
+Xem log khởi động tại `scripts/.runtime/payments/launcher.log`; log riêng có tên `frontend.log` và `ngrok.log`.
+Nếu khởi động báo lỗi, xem log, xử lý nguyên nhân rồi chạy lại lệnh bật. Cổng 4040 và 5174 phải đang trống.
+Nếu chưa đủ cấu hình VNPay, kiểm tra IPN sẽ báo lỗi thay vì công bố trạng thái sẵn sàng.
+
+Tắt các tiến trình do script quản lý và dừng container dự án, giữ nguyên database/volume:
+
+```bash
+bash scripts/stop-local.sh
+```
+
+URL vẫn cố định khi chạy lại cùng tài khoản ngrok. Máy phải đang bật và có mạng để nhận IPN;
+cách này không thay thế server chạy thường trực. Ngrok miễn phí có giới hạn sử dụng.
+Chỉ dừng các tunnel Cloudflare cũ sau khi IPN mới đã được đăng ký và kiểm thử thành công.
+
 ## Tài khoản mẫu
 
 Khi `SEED_ACCOUNTS_ENABLED=true` trong `.env`, `identity-service` tạo tài khoản mẫu lúc khởi động nếu email chưa tồn tại. Giá trị trong `.env.example`:
