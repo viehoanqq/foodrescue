@@ -39,6 +39,12 @@ public class ReservationController {
         return service.load(id);
     }
 
+    @PostMapping("/{id}/commit")
+    public ReservationResult commit(@RequestHeader("X-Internal-Key") String key, @PathVariable UUID id) {
+        verifier.verify(key);
+        return service.commit(id);
+    }
+
     @PostMapping("/{id}/release")
     public ReservationResult release(@RequestHeader("X-Internal-Key") String key, @PathVariable UUID id) {
         verifier.verify(key);

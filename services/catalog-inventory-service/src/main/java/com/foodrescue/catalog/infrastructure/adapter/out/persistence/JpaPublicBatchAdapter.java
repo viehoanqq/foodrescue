@@ -25,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JpaPublicBatchAdapter implements IPublicBatchRepository {
+    private static final int MAX_DISTANCE_RANKED_STORES = 200;
+
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -40,7 +42,7 @@ public class JpaPublicBatchAdapter implements IPublicBatchRepository {
         Root<RescueBatchEntity> batch = query.from(RescueBatchEntity.class);
         query.select(batch).where(predicates(builder, query, batch, approvedStoreIds, storeNameMatches, storeId,
                 categoryId, keyword, minPrice, maxPrice, pickupStartAfter, pickupEndBefore, now));
-        query.orderBy(orders(builder, batch, sort));
+        query.orderBy(orders(builder, batch, sort, approvedStoreIds));
         List<RescueBatchEntity> content = entityManager.createQuery(query)
                 .setFirstResult(Math.toIntExact(pageable.getOffset()))
                 .setMaxResults(pageable.getPageSize()).getResultList();
@@ -115,9 +117,19 @@ public class JpaPublicBatchAdapter implements IPublicBatchRepository {
     }
 
     private List<jakarta.persistence.criteria.Order> orders(CriteriaBuilder builder,
-            Root<RescueBatchEntity> batch, String sort) {
+            Root<RescueBatchEntity> batch, String sort, Collection<Long> approvedStoreIds) {
         List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
         switch (sort) {
+            case "distance" -> {
+                // approvedStoreIds đã được use case xếp gần -> xa; giới hạn số mệnh đề CASE để tránh quá nhiều tham số.
+                CriteriaBuilder.SimpleCase<Long, Integer> rank = builder.selectCase(batch.<Long>get("storeId"));
+                int position = 0;
+                for (Long id : approvedStoreIds) {
+                    if (position >= MAX_DISTANCE_RANKED_STORES) break;
+                    rank.when(id, position++);
+                }
+                orders.add(builder.asc(rank.otherwise(Integer.MAX_VALUE)));
+            }
             case "price_asc" -> orders.add(builder.asc(batch.get("rescuePrice")));
             case "price_desc" -> orders.add(builder.desc(batch.get("rescuePrice")));
             case "ending_soon" -> orders.add(builder.asc(batch.get("pickupEnd")));

@@ -12,7 +12,7 @@ Năm miền nghiệp vụ có quyền ghi dữ liệu độc lập:
 |---|---|---|---:|---|
 | `identity-service` | Tài khoản, JWT, vai trò, khóa tài khoản, audit | `identity_db` MySQL | 8082 | Auth, hồ sơ, admin user, audit đã có |
 | `store-service` | Hồ sơ/duyệt cửa hàng, nhân viên, đánh giá | `store_db` MySQL | 8083 | Schema, entity, publisher; API nghiệp vụ dự kiến |
-| `catalog-inventory-service` | Danh mục, túi, sổ kho, giữ/trả kho, tìm gần | `catalog_db` PostgreSQL | 8084 | CRUD cửa hàng/admin và sổ kho đã có; API khám phá công khai/OSRM còn dự kiến |
+| `catalog-inventory-service` | Danh mục, túi, sổ kho, giữ/trả kho, tìm gần | `catalog_db` PostgreSQL | 8084 | CRUD cửa hàng/admin, sổ kho, API khám phá công khai (lọc tọa độ/bán kính, sort gần nhất, OSRM ETA có fallback) và commit/release reservation đã có |
 | `order-service` | Giỏ, đơn, mã nhận hàng, hủy/giao, scheduler | `order_db` PostgreSQL | 8085 | Adapter gọi catalog và API nội bộ thử luồng đã có; đơn thật dự kiến |
 | `payment-finance-service` | VNPay, refund, doanh thu, payout, dashboard | `finance_db` PostgreSQL | 8086 | Schema, entity, publisher; API nghiệp vụ dự kiến |
 
@@ -119,7 +119,7 @@ Catalog có `V2__store_owned_categories.sql`: `categories.store_id` bắt buộc
 |---|---|---|
 | Identity | Đăng ký/đăng nhập, JWT, `/api/me`, đổi mật khẩu, khóa/mở khóa, reset tạm, danh sách user/audit; consumer `audit.action.v1` và `store.status-changed.v1` | Filter audit theo nhiều trường, producer Outbox identity |
 | Store | Đăng ký/duyệt/hồ sơ/staff/review, API công khai, Outbox publisher status và audit | API nội bộ policy/tài khoản chi trả/count |
-| Catalog | CRUD category/batch owner/admin, điều chỉnh tồn owner/staff với sổ kho, kiểm tra Store trước reservation, Outbox audit/stock/cancel, consumer projection status | API khám phá công khai/OSRM, commit/expire reservation |
+| Catalog | CRUD category/batch owner/admin, điều chỉnh tồn owner/staff với sổ kho, kiểm tra Store trước reservation, Outbox audit/stock/cancel, consumer projection status | Tự động expire reservation, đồng bộ vị trí cửa hàng qua projection |
 | Order | `IInventoryPort` và HTTP adapter gọi catalog; endpoint nội bộ để thử giữ/trả kho | Giỏ, đơn thật, mã nhận, saga, các consumer/producer nghiệp vụ |
 | Finance | DB schema/JPA entity, Outbox publisher | VNPay, refunds, payout, snapshot, dashboard, consumer/producer nghiệp vụ |
 | Gateway | Route identity, `/api/health` tổng hợp 5 DB, kiểm tra trạng thái token cho các route cần bảo vệ | Route từng API mới khi service tương ứng hoàn tất |
@@ -215,7 +215,7 @@ Approve, reject, lock và unlock đều cập nhật `stores.status` cùng hai O
 | **Đã có** | `POST /internal/reservations/{id}/release` | Order-service | `X-Internal-Key` | Reservation `RELEASED`; gọi lặp không cộng kho lần hai | Đã có Outbox `stock.released.v1`; V1 chưa có consumer nghiệp vụ (chỉ khi thực sự release) |
 | Đã có | `POST /internal/batches/checkout-store` | Order-service | Batch IDs + `X-Internal-Key` | Store duy nhất chứa các batch | Không |
 
-**Luồng catalog:** owner tạo túi → kiểm tra Store APPROVED qua `STORE_SERVICE_URL`, giá cứu ≤ 60% giá gốc, giờ lấy hợp lệ → lưu batch và `stock_movements.LISTED`. Staff/owner điều chỉnh `ADDED`/`REMOVED`; mỗi thay đổi tồn append sổ kho và audit Outbox trong cùng transaction. Khi order yêu cầu giữ nhiều túi, JPA adapter khóa row theo thứ tự batch ID, kiểm tra toàn bộ rồi trừ `remaining_quantity` trong **một transaction**, ghi reservation/items, `ORDERED` và `stock.reserved.v1` vào Outbox. Khi hủy/hết hạn, `release` cộng trả đúng một lần, ghi `RETURNED` và `stock.released.v1`. Reservation kiểm tra store APPROVED qua Store HTTP; commit/expire reservation và OSRM vẫn chưa có.
+**Luồng catalog:** owner tạo túi → kiểm tra Store APPROVED qua `STORE_SERVICE_URL`, giá cứu ≤ 60% giá gốc, giờ lấy hợp lệ → lưu batch và `stock_movements.LISTED`. Staff/owner điều chỉnh `ADDED`/`REMOVED`; mỗi thay đổi tồn append sổ kho và audit Outbox trong cùng transaction. Khi order yêu cầu giữ nhiều túi, JPA adapter khóa row theo thứ tự batch ID, kiểm tra toàn bộ rồi trừ `remaining_quantity` trong **một transaction**, ghi reservation/items, `ORDERED` và `stock.reserved.v1` vào Outbox. Khi hủy/hết hạn, `release` cộng trả đúng một lần, ghi `RETURNED` và `stock.released.v1`. Reservation kiểm tra store APPROVED qua Store HTTP; `commit` (HELD→COMMITTED) đã có; expire tự động chưa có. Tìm túi theo tọa độ lấy cửa hàng/khoảng cách từ Store HTTP, OSRM chỉ dùng cho quãng đường/ETA và tự fallback về đường chim bay.
 
 ### 5.4 Order API
 

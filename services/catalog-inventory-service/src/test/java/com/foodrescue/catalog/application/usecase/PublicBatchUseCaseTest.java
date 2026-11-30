@@ -130,6 +130,36 @@ class PublicBatchUseCaseTest {
         verifyNoInteractions(stores, batches);
     }
 
+    @Test
+    void sortByDistancePassesStoresNearestFirstToRepository() {
+        CatalogStoreSummary far = new CatalogStoreSummary(10L, "Xa", null, null, "Q1", null,
+                BigDecimal.TEN, BigDecimal.TEN, null, 0, 5.0, null, null);
+        CatalogStoreSummary near = new CatalogStoreSummary(20L, "Gần", null, null, "Q2", null,
+                BigDecimal.TEN, BigDecimal.TEN, null, 0, 1.0, null, null);
+        when(stores.findApprovedStores(BigDecimal.ONE, BigDecimal.ONE, null)).thenReturn(List.of(far, near));
+        when(batches.search(anyCollection(), anyCollection(), eq(null), eq(null), eq(null),
+                eq(null), eq(null), eq(null), eq(null), any(LocalDateTime.class),
+                eq("distance"), any())).thenReturn(new PageImpl<>(List.of(batch(BatchStatus.AVAILABLE, 3))));
+
+        useCase.search(new PublicBatchFilter(null, null, null, null, null, null, null,
+                BigDecimal.ONE, BigDecimal.ONE, null, "distance"), PageRequest.of(0, 20));
+
+        verify(batches).search(eq(List.of(20L, 10L)), anyCollection(), eq(null), eq(null), eq(null),
+                eq(null), eq(null), eq(null), eq(null), any(LocalDateTime.class), eq("distance"), any());
+    }
+
+    @Test
+    void sortByDistanceWithoutCoordinatesIsRejected() {
+        PublicBatchFilter filter = new PublicBatchFilter(null, null, null, null, null, null, null,
+                null, null, null, "distance");
+
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.search(filter, PageRequest.of(0, 20)));
+
+        assertEquals("VALIDATION_ERROR", error.code());
+        verifyNoInteractions(stores, batches);
+    }
+
     private RescueBatch batch(BatchStatus status, int remaining) {
         return new RescueBatch(5L, 10L, 2L, "Túi", "Mô tả", null,
                 BigDecimal.valueOf(100), BigDecimal.valueOf(50), 3, remaining,

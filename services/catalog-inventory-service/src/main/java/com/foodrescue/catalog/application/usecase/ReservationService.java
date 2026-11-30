@@ -25,6 +25,8 @@ public class ReservationService {
         }
         return reservations.reserve(request);
     }
+    /** Commit khi thanh toán xong; không kiểm tra Store vì cửa hàng bị LOCKED không được hủy đơn đã trả tiền. */
+    public ReservationResult commit(UUID id) { return reservations.commit(id); }
     public ReservationResult release(UUID id) { return reservations.release(id); }
     public ReservationResult load(UUID id) { return reservations.load(id); }
 }

@@ -20,6 +20,7 @@ import jakarta.persistence.PersistenceContext;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
@@ -143,20 +144,39 @@ public class JpaReservationAdapter implements IReservationPort {
                 pickupStart, pickupEnd);
     }
 
+    /** HELD -> COMMITTED khi thanh toán thành công. Idempotent: gọi lại trên COMMITTED trả kết quả cũ. */
+    @Override
+    @Transactional
+    public ReservationResult commit(UUID reservationId) {
+        StockReservationEntity reservation = reservations.findForUpdateByReservationId(reservationId)
+                .orElseThrow(() -> CatalogException.notFound("RESERVATION_NOT_FOUND", "Reservation not found"));
+        if (reservation.getStatus() == ReservationStatus.COMMITTED) return load(reservationId);
+        if (!reservation.getStatus().canCommit()) {
+            throw CatalogException.conflict("RESERVATION_CONFLICT", "Reservation cannot be committed");
+        }
+        reservation.setStatus(ReservationStatus.COMMITTED);
+        reservation.setAggregateVersion(reservation.getAggregateVersion() + 1);
+        reservations.saveAndFlush(reservation);
+        return load(reservationId);
+    }
+
+    /** HELD hoặc COMMITTED -> RELEASED, trả kho đúng một lần. Idempotent trên RELEASED. */
     @Override
     @Transactional
     public ReservationResult release(UUID reservationId) {
         StockReservationEntity reservation = reservations.findForUpdateByReservationId(reservationId)
                 .orElseThrow(() -> CatalogException.notFound("RESERVATION_NOT_FOUND", "Reservation not found"));
         if (reservation.getStatus() == ReservationStatus.RELEASED) return load(reservationId);
-        if (reservation.getStatus() != ReservationStatus.HELD) {
+        if (!reservation.getStatus().canRelease()) {
             throw CatalogException.conflict("RESERVATION_CONFLICT", "Reservation cannot be released");
         }
         LocalDateTime now = LocalDateTime.now(VIETNAM);
         for (StockReservationItemEntity item : reservationItems.findByReservationIdOrderByBatchId(reservationId)) {
-            RescueBatchEntity batch = batches.findForUpdateByIdAndDeletedAtIsNull(item.getBatchId())
-                    .orElseThrow(() -> CatalogException.conflict(
-                            "RESERVATION_CONFLICT", "A reserved batch is no longer available"));
+            // Batch đã bị hủy/xóa mềm: tồn còn lại đã được ghi REMOVED lúc hủy, không cộng trả nữa
+            // nhưng vẫn phải cho Order release reservation để không bị kẹt 409.
+            var locked = batches.findForUpdateByIdAndDeletedAtIsNull(item.getBatchId());
+            if (locked.isEmpty() || locked.get().getStatus() == BatchStatus.CANCELLED) continue;
+            RescueBatchEntity batch = locked.get();
             int remaining = batch.getRemainingQuantity() + item.getQuantity();
             batch.setRemainingQuantity(remaining);
             if (batch.getStatus() == BatchStatus.SOLD_OUT && batch.getPickupEnd().isAfter(now)) {
@@ -167,11 +187,13 @@ public class JpaReservationAdapter implements IReservationPort {
             appendMovement(batch.getId(), item.getQuantity(), StockMovementReason.RETURNED, reservation.getOrderId(),
                     null, remaining, "Release " + reservationId, now);
         }
+        long version = reservation.getAggregateVersion() + 1;
         reservation.setStatus(ReservationStatus.RELEASED);
+        reservation.setAggregateVersion(version);
         reservations.saveAndFlush(reservation);
-        appendEvent("stock.released.v1", reservationId, 2, null,
+        appendEvent("stock.released.v1", reservationId, version, null,
                 Map.of("reservationId", reservationId, "orderId", reservation.getOrderId(),
-                        "reason", "ORDER_RELEASED"));
+                        "reason", "ORDER_RELEASED", "releasedAt", Instant.now().toString()));
         return load(reservationId);
     }
 

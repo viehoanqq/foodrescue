@@ -38,6 +38,9 @@ public class StockReservationEntity {
     @Column(name = "created_at", nullable = false)
     private OffsetDateTime createdAt;
 
+    @Column(name = "aggregate_version", nullable = false)
+    private long aggregateVersion = 1;
+
     public UUID getReservationId() { return reservationId; }
     public void setReservationId(UUID reservationId) { this.reservationId = reservationId; }
 
@@ -61,4 +64,7 @@ public class StockReservationEntity {
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
+
+    public long getAggregateVersion() { return aggregateVersion; }
+    public void setAggregateVersion(long aggregateVersion) { this.aggregateVersion = aggregateVersion; }
 }
