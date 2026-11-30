@@ -7,6 +7,7 @@ import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.Stor
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JpaStoreProjectionRepository implements IStoreProjectionRepository {
@@ -27,6 +28,7 @@ public class JpaStoreProjectionRepository implements IStoreProjectionRepository 
     }
 
     @Override
+    @Transactional
     public boolean applyIfNewer(StoreStatusChange change) {
         Optional<StoreProjectionEntity> found = projections.findForUpdateByStoreId(change.storeId());
         if (found.isEmpty()) {
