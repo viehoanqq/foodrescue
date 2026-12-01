@@ -114,9 +114,10 @@ Store cần cung cấp `GET /internal/stores/by-owner/{ownerId}` cho Catalog tra
 
 | Nhóm | Endpoint/luồng |
 |---|---|
-| VNPay | `POST /api/payments/vnpay-url`: gọi Order payment-intent, kiểm tra trạng thái/số tiền, tạo `payments.PENDING` idempotent và trả URL **đồng bộ**. VNPay IPN/return xác minh chữ ký, `txnRef`, amount; IPN quyết định trạng thái tiền, return chỉ hiển thị kết quả |
+| VNPay | `POST /api/payments/vnpay-url` (alias tương thích: `POST /api/payments/create-url`): gọi Order payment-intent, kiểm tra trạng thái/số tiền, tạo `payments.PENDING` idempotent và trả URL **đồng bộ**. VNPay IPN/return xác minh chữ ký, `txnRef`, amount; IPN quyết định trạng thái tiền, return chỉ hiển thị kết quả |
 | Refund | `GET/POST /api/admin/refunds/**`: xem yêu cầu, xác nhận hoàn/ghi gatewayRef, chống hoàn lặp; không tự tạo refund từ dashboard |
 | Doanh thu cửa hàng | `GET /api/store/revenue`, `/api/store/statement`, `/api/store/payouts/**`; chỉ trả cửa hàng của caller |
+| Yêu cầu chi trả của chủ | `POST /api/store/payouts/request`, body `{from,to}` + `Idempotency-Key`; lấy cửa hàng qua Store profile bằng token, tạo kỳ PENDING bằng luồng payout hiện có; chỉ STORE_OWNER |
 | Chi trả kỳ | `GET/POST /api/admin/payouts/**`, đánh dấu PAID/hủy; chọn đơn đủ điều kiện từ snapshot + payment/refund thật, chụp tài khoản ngân hàng qua Store HTTP, giữ unique payout item |
 | Admin | `GET /api/admin/finance/**`, `GET /api/admin/dashboard?from&to`; dashboard lấy count nhẹ từ Identity/Store qua HTTP có timeout |
 | Nội bộ | `GET /internal/payments/orders/{orderId}/status` nếu Order cần đối soát thanh toán muộn |

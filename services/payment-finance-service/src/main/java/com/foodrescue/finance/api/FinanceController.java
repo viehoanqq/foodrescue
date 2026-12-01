@@ -47,7 +47,9 @@ public class FinanceController {
 
     public record Transfer(@NotBlank @Size(max = 100) String transferRef) {}
 
-    @PostMapping("/api/payments/vnpay-url")
+    public record StorePayoutRequest(@NotNull LocalDate from, @NotNull LocalDate to) {}
+
+    @PostMapping({"/api/payments/vnpay-url", "/api/payments/create-url"})
     public Link payment(
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestHeader("Idempotency-Key") String key,
@@ -135,6 +137,16 @@ public class FinanceController {
             @AuthenticationPrincipal AuthenticatedUser user,
             HttpServletRequest request) {
         return ledger.changePayout(id, "CANCELLED", null, user.id(), correlation(request));
+    }
+
+    @PostMapping("/api/store/payouts/request")
+    public Map<String, Object> requestStorePayout(
+            @RequestHeader("Authorization") String auth,
+            @RequestHeader("Idempotency-Key") String key,
+            @RequestBody @Valid StorePayoutRequest body,
+            @AuthenticationPrincipal AuthenticatedUser user,
+            HttpServletRequest request) {
+        return useCase.requestStorePayout(auth, body.from(), body.to(), user.id(), key, correlation(request));
     }
 
     @GetMapping("/api/store/payouts")

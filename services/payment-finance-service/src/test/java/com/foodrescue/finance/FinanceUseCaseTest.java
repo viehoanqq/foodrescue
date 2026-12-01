@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.*;
 import java.util.UUID;
+import java.util.Map;
 
 class FinanceUseCaseTest {
     final FinanceDependencies deps = mock(FinanceDependencies.class);
@@ -77,5 +78,45 @@ class FinanceUseCaseTest {
                         eq(LocalDateTime.of(2026, 11, 27, 7, 0)),
                         eq(LocalDateTime.of(2026, 11, 27, 7, 7)),
                         eq("127.0.0.1"));
+    }
+
+    @Test
+    void ownerPayoutUsesStoreResolvedFromAuthorizationAndExistingLedger() {
+        var from = LocalDate.of(2026, 11, 1);
+        var to = LocalDate.of(2026, 11, 30);
+        var request = new PayoutRequest(7, from, to);
+        var account = new Account(7L, "APPROVED", "Bank", "123456789", "Owner");
+        Map<String, Object> result = Map.of("id", 10L, "status", "PENDING");
+        when(deps.ownerStore("Bearer owner")).thenReturn(7L);
+        when(deps.account(7, correlation)).thenReturn(account);
+        when(ledger.createPayout(request, account, 42, "request-1", correlation)).thenReturn(result);
+
+        assertSame(result, useCase.requestStorePayout("Bearer owner", from, to, 42, "request-1", correlation));
+        verify(ledger).createPayout(request, account, 42, "request-1", correlation);
+    }
+
+    @Test
+    void ownerWithoutStoreCannotCreatePayout() {
+        when(deps.ownerStore("Bearer owner"))
+                .thenThrow(new FinanceException(403, "FORBIDDEN", "Không có cửa hàng"));
+        assertEquals(403, assertThrows(FinanceException.class,
+                () -> useCase.requestStorePayout("Bearer owner", LocalDate.now(), LocalDate.now(),
+                        42, "request-1", correlation)).status());
+        verifyNoInteractions(ledger);
+    }
+
+    @Test
+    void ownerPayoutRejectsInvalidPeriodAndMissingKey() {
+        var from = LocalDate.of(2026, 11, 30);
+        when(deps.ownerStore("Bearer owner")).thenReturn(7L);
+        for (LocalDate to : new LocalDate[] {null, from.minusDays(1)}) {
+            assertEquals("VALIDATION_ERROR", assertThrows(FinanceException.class,
+                    () -> useCase.requestStorePayout("Bearer owner", from, to, 42, "request-1", correlation))
+                    .code());
+        }
+        assertEquals("VALIDATION_ERROR", assertThrows(FinanceException.class,
+                () -> useCase.requestStorePayout("Bearer owner", from, from, 42, " ", correlation)).code());
+        verify(deps, never()).account(anyLong(), any());
+        verifyNoInteractions(ledger);
     }
 }

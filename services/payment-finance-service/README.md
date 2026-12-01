@@ -43,6 +43,7 @@ API public qua Gateway `http://localhost:8080`; `/internal/**` gọi trực ti�
 | Quyền | Endpoint | Đầu vào |
 |---|---|---|
 | CUSTOMER | `POST /api/payments/vnpay-url` | `{ "orderId": 1 }`, `Idempotency-Key` |
+| CUSTOMER | `POST /api/payments/create-url` | Alias tương thích của `/api/payments/vnpay-url`, cùng body và cơ chế idempotency |
 | Public | `GET /api/payments/vnpay/ipn` | Tham số VNPay có chữ ký |
 | Public | `GET /api/payments/vnpay/return` | Tham số VNPay có chữ ký; chỉ đọc |
 | ADMIN | `GET /api/admin/refunds`, `/{id}` | Danh sách có `status`, `page`, `size`; chi tiết có giao dịch VNPay gốc |
@@ -53,12 +54,19 @@ API public qua Gateway `http://localhost:8080`; `/internal/**` gọi trực ti�
 | ADMIN | `POST /api/admin/payouts/{id}/cancel` | Không body |
 | STORE_OWNER | `GET /api/store/revenue`, `/api/store/statement` | `from`, `to`; statement thêm `page`, `size` |
 | STORE_OWNER | `GET /api/store/payouts`, `/{id}` | Danh sách có `status`, `page`, `size` |
+| STORE_OWNER | `POST /api/store/payouts/request` | `{ "from": "2026-11-01", "to": "2026-11-27" }`, `Idempotency-Key`; cửa hàng lấy từ token qua Store profile |
 | ADMIN | `GET /api/admin/finance/reconciliation` | Số lũy kế, các khoản và `difference` |
 | ADMIN | `GET /api/admin/finance/payments` | `status`, `page`, `size` |
 | ADMIN | `GET /api/admin/dashboard` | `from`, `to` |
 | Internal | `GET /internal/payments/orders/{orderId}/status` | `X-Internal-Key` |
 
 Danh sách trả `{items,total,page,size}`, page từ 0, size 1–100. Ngày `from/to` gồm cả hai đầu. Số tài khoản trong response payout được che, bản đầy đủ chỉ lưu trong DB Finance. API ghi tiền phát audit; không có API tự tạo refund từ dashboard.
+
+Yêu cầu chi trả của chủ cửa hàng tạo kỳ `PENDING` bằng cùng luồng tính tiền, snapshot ngân hàng và chống
+trùng đơn của Admin. Body không nhận `storeId`, số tiền hoặc thông tin ngân hàng. Cùng actor/key và kỳ
+trả lại payout đã tạo; dùng lại key cho kỳ khác trả 409. Chỉ Admin được xác nhận `PAID` hoặc hủy kỳ.
+Nếu không còn đơn đủ điều kiện, API trả 409 `PAYOUT_ORDER_ALREADY_USED` theo luồng payout hiện hành.
+`/api/payments/vnpay-url` là path chính trong hợp đồng V1; `/api/payments/create-url` hỗ trợ bảng API cũ.
 
 ## Message và tích hợp
 

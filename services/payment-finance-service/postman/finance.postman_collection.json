@@ -89,6 +89,36 @@
       }
     },
     {
+      "name": "Tạo URL VNPay (alias create-url)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{customerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/payments/create-url",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"orderId\": {{orderId}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Danh sách hoàn tiền",
       "request": {
         "method": "GET",
@@ -285,6 +315,36 @@
           }
         ],
         "url": "{{baseUrl}}/api/admin/dashboard?from={{from}}&to={{to}}"
+      }
+    },
+    {
+      "name": "Chủ cửa hàng yêu cầu chi trả",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{ownerToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/api/store/payouts/request",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"from\": \"{{from}}\", \"to\": \"{{to}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
       }
     }
   ]
