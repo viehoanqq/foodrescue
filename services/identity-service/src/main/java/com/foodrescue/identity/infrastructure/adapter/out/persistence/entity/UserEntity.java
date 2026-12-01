@@ -66,6 +66,9 @@ public class UserEntity {
     @Column(name = "token_version", nullable = false)
     private Long tokenVersion;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -107,4 +110,7 @@ public class UserEntity {
 
     public Long getTokenVersion() { return tokenVersion; }
     public void setTokenVersion(Long tokenVersion) { this.tokenVersion = tokenVersion; }
+
+    public LocalDateTime getDeletedAt() { return deletedAt; }
+    public void setDeletedAt(LocalDateTime deletedAt) { this.deletedAt = deletedAt; }
 }

@@ -14,8 +14,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -57,15 +59,33 @@ public class InternalUserController {
 
     @GetMapping("/internal/staff")
     public StaffPage listStaff(@RequestHeader("X-Internal-Key") String key,
-            @org.springframework.web.bind.annotation.RequestParam Long actorId,
-            @org.springframework.web.bind.annotation.RequestParam Long storeId,
-            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "0") int page,
-            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int size) {
+            @RequestParam Long actorId,
+            @RequestParam Long storeId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
         verifier.verify(key);
-        var result = service.listStaff(actorId, storeId, page, size);
+        var result = service.listStaff(actorId, storeId, status, keyword, page, size);
         return new StaffPage(result.content().stream().map(user -> new StaffSummary(user.id(), user.email(),
                         user.fullName(), user.phone(), user.status().name())).toList(),
                 result.page(), result.size(), result.totalElements(), result.totalPages());
+    }
+
+    @PutMapping("/internal/staff/{id}")
+    public StaffSummary updateStaff(@RequestHeader("X-Internal-Key") String key,
+            @PathVariable Long id, @Valid @RequestBody UpdateStaffRequest request) {
+        verifier.verify(key);
+        var user = service.updateStaff(request.actorId(), request.storeId(), id,
+                request.email(), request.fullName(), request.phone());
+        return new StaffSummary(user.id(), user.email(), user.fullName(), user.phone(), user.status().name());
+    }
+
+    @PostMapping("/internal/staff/{id}/delete")
+    public StaffStatusResponse deleteStaff(@RequestHeader("X-Internal-Key") String key,
+            @PathVariable Long id, @Valid @RequestBody StaffStatusRequest request) {
+        verifier.verify(key);
+        return StaffStatusResponse.from(service.deleteStaff(request.actorId(), request.storeId(), id));
     }
 
     @PostMapping("/internal/staff/{id}/lock")
@@ -85,6 +105,10 @@ public class InternalUserController {
     public record UserStatus(Long userId, String status, String role, String fullName, Long storeId,
                              long tokenVersion, boolean mustChangePassword) {}
     public record CreateStaffRequest(@NotNull @Positive Long actorId, @NotNull @Positive Long storeId,
+                                     @NotBlank @Email @Size(max = 100) String email,
+                                     @NotBlank @Size(max = 100) String fullName,
+                                     @NotBlank @Size(max = 20) String phone) {}
+    public record UpdateStaffRequest(@NotNull @Positive Long actorId, @NotNull @Positive Long storeId,
                                      @NotBlank @Email @Size(max = 100) String email,
                                      @NotBlank @Size(max = 100) String fullName,
                                      @NotBlank @Size(max = 20) String phone) {}

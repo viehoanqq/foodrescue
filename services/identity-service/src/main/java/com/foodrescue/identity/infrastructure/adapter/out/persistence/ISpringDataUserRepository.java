@@ -15,7 +15,8 @@ import org.springframework.data.repository.query.Param;
 public interface ISpringDataUserRepository extends JpaRepository<UserEntity, Long>, JpaSpecificationExecutor<UserEntity> {
     Optional<UserEntity> findByEmailIgnoreCase(String email);
     Optional<UserEntity> findByGoogleSub(String googleSub);
-    long countByRoleAndStatus(UserRole role, UserStatus status);
+    long countByDeletedAtIsNull();
+    long countByRoleAndStatusAndDeletedAtIsNull(UserRole role, UserStatus status);
     Page<UserEntity> findByRoleAndStoreId(UserRole role, Long storeId, Pageable pageable);
 
     @Modifying

@@ -95,6 +95,66 @@ class IdentityServiceStaffTest {
         assertEquals("VALIDATION_ERROR", badStatus.code());
     }
 
+    @Test
+    void listStaffForwardsStatusAndKeywordAndRejectsInvalidStatus() {
+        when(users.findStaffByStoreId(5L, UserStatus.LOCKED, "huy", 0, 10))
+                .thenReturn(new com.foodrescue.identity.domain.model.PageResult<>(java.util.List.of(), 0, 10, 0, 0));
+
+        service.listStaff(1L, 5L, "locked", "huy", 0, 10);
+        verify(users).findStaffByStoreId(5L, UserStatus.LOCKED, "huy", 0, 10);
+
+        IdentityException badStatus = assertThrows(IdentityException.class,
+                () -> service.listStaff(1L, 5L, "DELETED", null, 0, 10));
+        assertEquals(400, badStatus.status());
+        assertEquals("VALIDATION_ERROR", badStatus.code());
+    }
+
+    @Test
+    void updatingStaffUpdatesFieldsAndIncrementsTokenVersionOnEmailChange() {
+        when(users.findByEmail("updated@example.com")).thenReturn(Optional.empty());
+
+        UserAccount updated = service.updateStaff(1L, 5L, 9L, " Updated@Example.com ", " Tên Mới ", " 0987654321 ");
+
+        assertEquals("updated@example.com", updated.email());
+        assertEquals("Tên Mới", updated.fullName());
+        assertEquals("0987654321", updated.phone());
+        assertEquals(3, updated.tokenVersion());
+        verify(audit).record(1L, "STORE_STAFF_UPDATED", "USER", 9L, "storeId=5");
+    }
+
+    @Test
+    void updatingStaffRejectsDuplicateEmail() {
+        when(users.findByEmail("taken@example.com"))
+                .thenReturn(Optional.of(account(12L, UserRole.CUSTOMER, null, UserStatus.ACTIVE, 0)));
+
+        IdentityException error = assertThrows(IdentityException.class,
+                () -> service.updateStaff(1L, 5L, 9L, "taken@example.com", "Name", "0987654321"));
+
+        assertEquals(409, error.status());
+        assertEquals("EMAIL_EXISTS", error.code());
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void softDeletingStaffMarksDeletedAtLocksRevokesTokensAndBlocksFindAndLogin() {
+        UserAccount deleted = service.deleteStaff(1L, 5L, 9L);
+
+        assertNotNull(deleted.deletedAt());
+        assertEquals(UserStatus.LOCKED, deleted.status());
+        assertEquals(3, deleted.tokenVersion());
+        verify(audit).record(1L, "STORE_STAFF_DELETED", "USER", 9L, "storeId=5");
+
+        when(users.findById(9L)).thenReturn(Optional.of(deleted));
+        when(users.findByEmail(deleted.email())).thenReturn(Optional.of(deleted));
+
+        IdentityException findError = assertThrows(IdentityException.class, () -> service.find(9L));
+        assertEquals(404, findError.status());
+
+        IdentityException loginError = assertThrows(IdentityException.class,
+                () -> service.login(deleted.email(), "any-pass"));
+        assertEquals(401, loginError.status());
+    }
+
     private UserAccount account(Long id, UserRole role, Long storeId, UserStatus status, long version) {
         return new UserAccount(id, "user" + id + "@example.com", "hash", "User " + id, "",
                 role, storeId, status, false, LocalDateTime.of(2026, 11, 22, 0, 0), version);

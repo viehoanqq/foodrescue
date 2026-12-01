@@ -3,6 +3,7 @@ package com.foodrescue.buildingblocks.http;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
@@ -31,6 +32,32 @@ public final class InternalServiceClient {
         try {
             return rest.get().uri(path).headers(headers -> headers(headers, correlationId))
                     .retrieve().body(responseType);
+        } catch (RestClientResponseException ex) {
+            throw new InternalServiceException(ex.getStatusCode().value(), ex.getResponseBodyAsString(), ex);
+        }
+    }
+
+    public <T> T get(String path, Map<String, ?> queryParams, UUID correlationId, Class<T> responseType) {
+        try {
+            return rest.get().uri(uriBuilder -> {
+                uriBuilder.path(path);
+                if (queryParams != null) {
+                    queryParams.forEach((key, value) -> {
+                        if (value != null) uriBuilder.queryParam(key, value);
+                    });
+                }
+                return uriBuilder.build();
+            }).headers(headers -> headers(headers, correlationId))
+                    .retrieve().body(responseType);
+        } catch (RestClientResponseException ex) {
+            throw new InternalServiceException(ex.getStatusCode().value(), ex.getResponseBodyAsString(), ex);
+        }
+    }
+
+    public <T> T put(String path, Object body, UUID correlationId, Class<T> responseType) {
+        try {
+            return rest.put().uri(path).headers(headers -> headers(headers, correlationId))
+                    .body(body).retrieve().body(responseType);
         } catch (RestClientResponseException ex) {
             throw new InternalServiceException(ex.getStatusCode().value(), ex.getResponseBodyAsString(), ex);
         }

@@ -77,6 +77,7 @@ public class IdentityService {
 
     private UserAccount findActiveUserByEmail(String normalizedEmail) {
         UserAccount user = users.findByEmail(normalizedEmail)
+                .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new IdentityException(404, "EMAIL_NOT_FOUND",
                         "Không tìm thấy tài khoản với email này"));
         if (!user.status().isActive()) {
@@ -106,6 +107,7 @@ public class IdentityService {
 
     public AuthResult login(String email, String password) {
         UserAccount user = users.findByEmail(normalize(email))
+                .filter(found -> !found.isDeleted())
                 .orElseThrow(() -> new IdentityException(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng"));
         if (user.passwordHash() == null || !passwords.matches(password, user.passwordHash())) {
             throw new IdentityException(401, "INVALID_CREDENTIALS", "Email hoặc mật khẩu không đúng");
@@ -140,7 +142,7 @@ public class IdentityService {
         if (!user.role().canUseGoogle()) {
             throw new IdentityException(403, "GOOGLE_ROLE_FORBIDDEN", "Tài khoản này không thể đăng nhập bằng Google");
         }
-        if (!user.status().isActive()) {
+        if (user.isDeleted() || !user.status().isActive()) {
             throw new IdentityException(403, "ACCOUNT_LOCKED", "Tài khoản đã bị khóa");
         }
         return new AuthResult(user, tokens.issue(user.id(), user.tokenVersion()));
@@ -181,15 +183,24 @@ public class IdentityService {
     }
 
     public UserAccount find(Long id) {
-        return users.findById(id).orElseThrow(() -> new IdentityException(404, "NOT_FOUND", "Không tìm thấy người dùng"));
+        UserAccount user = users.findById(id)
+                .orElseThrow(() -> new IdentityException(404, "NOT_FOUND", "Không tìm thấy người dùng"));
+        if (user.isDeleted()) {
+            throw new IdentityException(404, "NOT_FOUND", "Không tìm thấy người dùng");
+        }
+        return user;
     }
 
     public UserCounts countUsers() {
         return new UserCounts(users.countActiveCustomers(), users.countAll());
     }
 
-    public com.foodrescue.identity.domain.model.PageResult<UserAccount> listStaff(
-            Long actorId, Long storeId, int page, int size) {
+    public PageResult<UserAccount> listStaff(Long actorId, Long storeId, int page, int size) {
+        return listStaff(actorId, storeId, null, null, page, size);
+    }
+
+    public PageResult<UserAccount> listStaff(
+            Long actorId, Long storeId, String status, String keyword, int page, int size) {
         UserAccount actor = find(actorId);
         if (actor.role() != UserRole.STORE_OWNER || !actor.status().isActive()) {
             throw new IdentityException(403, "FORBIDDEN", "Chỉ chủ cửa hàng được xem nhân viên");
@@ -197,7 +208,12 @@ public class IdentityService {
         if (page < 0 || size < 1 || size > 100) {
             throw new IdentityException(400, "INVALID_PAGINATION", "Phân trang không hợp lệ");
         }
-        return users.findStaffByStoreId(storeId, page, size);
+        if (keyword != null && keyword.trim().length() > 100) {
+            throw new IdentityException(400, "VALIDATION_ERROR", "Từ khóa tìm kiếm tối đa 100 ký tự");
+        }
+        UserStatus parsedStatus = parseEnumFilter(() -> UserStatus.fromNullable(status),
+                "Trạng thái nhân viên không hợp lệ: " + status);
+        return users.findStaffByStoreId(storeId, parsedStatus, keyword, page, size);
     }
 
     public StaffResult createStaff(Long actorId, Long storeId, String email, String fullName, String phone) {
@@ -222,19 +238,53 @@ public class IdentityService {
         return new StaffResult(saved, temporaryPassword);
     }
 
+    public UserAccount updateStaff(Long actorId, Long storeId, Long staffId,
+                                   String email, String fullName, String phone) {
+        return unitOfWork.execute(() -> updateStaffTransaction(actorId, storeId, staffId, email, fullName, phone));
+    }
+
+    private UserAccount updateStaffTransaction(Long actorId, Long storeId, Long staffId,
+                                               String email, String fullName, String phone) {
+        UserAccount staff = requireActiveOwnerAndStaff(actorId, storeId, staffId,
+                "Chỉ chủ cửa hàng đang hoạt động được quản lý nhân viên");
+        String normalizedEmail = normalize(email);
+        if (!normalizedEmail.equals(staff.email()) && users.findByEmail(normalizedEmail).isPresent()) {
+            throw new IdentityException(409, "EMAIL_EXISTS", "Email đã được sử dụng");
+        }
+        boolean emailChanged = !normalizedEmail.equals(staff.email());
+        UserAccount saved = users.save(new UserAccount(
+                staff.id(), normalizedEmail, staff.passwordHash(), fullName.trim(), phone.trim(),
+                staff.role(), staff.storeId(), staff.status(), staff.mustChangePassword(),
+                staff.createdAt(), emailChanged ? staff.tokenVersion() + 1 : staff.tokenVersion(),
+                staff.address(), staff.latitude(), staff.longitude(), staff.googleSub(), staff.deletedAt()));
+        audit.record(actorId, "STORE_STAFF_UPDATED", "USER", staffId, "storeId=" + storeId);
+        return saved;
+    }
+
+    public UserAccount deleteStaff(Long actorId, Long storeId, Long staffId) {
+        return unitOfWork.execute(() -> deleteStaffTransaction(actorId, storeId, staffId));
+    }
+
+    private UserAccount deleteStaffTransaction(Long actorId, Long storeId, Long staffId) {
+        UserAccount staff = requireActiveOwnerAndStaff(actorId, storeId, staffId,
+                "Chỉ chủ cửa hàng đang hoạt động được quản lý nhân viên");
+        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        UserAccount saved = users.save(new UserAccount(
+                staff.id(), staff.email(), staff.passwordHash(), staff.fullName(), staff.phone(),
+                staff.role(), staff.storeId(), UserStatus.LOCKED, staff.mustChangePassword(),
+                staff.createdAt(), staff.tokenVersion() + 1,
+                staff.address(), staff.latitude(), staff.longitude(), staff.googleSub(), now));
+        audit.record(actorId, "STORE_STAFF_DELETED", "USER", staffId, "storeId=" + storeId);
+        return saved;
+    }
+
     public UserAccount setStaffLocked(Long actorId, Long storeId, Long staffId, boolean locked) {
         return unitOfWork.execute(() -> setStaffLockedTransaction(actorId, storeId, staffId, locked));
     }
 
     private UserAccount setStaffLockedTransaction(Long actorId, Long storeId, Long staffId, boolean locked) {
-        UserAccount actor = find(actorId);
-        if (actor.role() != UserRole.STORE_OWNER || !actor.status().isActive()) {
-            throw new IdentityException(403, "FORBIDDEN", "Chỉ chủ cửa hàng đang hoạt động được quản lý nhân viên");
-        }
-        UserAccount staff = find(staffId);
-        if (staff.role() != UserRole.STORE_STAFF || !storeId.equals(staff.storeId())) {
-            throw new IdentityException(404, "STAFF_NOT_FOUND", "Không tìm thấy nhân viên của cửa hàng");
-        }
+        UserAccount staff = requireActiveOwnerAndStaff(actorId, storeId, staffId,
+                "Chỉ chủ cửa hàng đang hoạt động được quản lý nhân viên");
         UserStatus nextStatus = UserStatus.fromLocked(locked);
         if (nextStatus == staff.status()) return staff;
         UserAccount saved = users.save(copy(staff, staff.passwordHash(), staff.fullName(), staff.phone(),
@@ -242,6 +292,18 @@ public class IdentityService {
         audit.record(actorId, locked ? "STORE_STAFF_LOCKED" : "STORE_STAFF_UNLOCKED", "USER", staffId,
                 "storeId=" + storeId);
         return saved;
+    }
+
+    private UserAccount requireActiveOwnerAndStaff(Long actorId, Long storeId, Long staffId, String forbiddenMessage) {
+        UserAccount actor = find(actorId);
+        if (actor.role() != UserRole.STORE_OWNER || !actor.status().isActive()) {
+            throw new IdentityException(403, "FORBIDDEN", forbiddenMessage);
+        }
+        UserAccount staff = find(staffId);
+        if (staff.role() != UserRole.STORE_STAFF || !storeId.equals(staff.storeId())) {
+            throw new IdentityException(404, "STAFF_NOT_FOUND", "Không tìm thấy nhân viên của cửa hàng");
+        }
+        return staff;
     }
 
     public UserAccount updateProfile(Long id, String fullName, String phone,
@@ -378,7 +440,7 @@ public class IdentityService {
                              UserStatus status, boolean mustChangePassword, long version) {
         return new UserAccount(old.id(), old.email(), passwordHash, fullName, phone, old.role(), old.storeId(),
                 status, mustChangePassword, old.createdAt(), version,
-                old.address(), old.latitude(), old.longitude(), old.googleSub());
+                old.address(), old.latitude(), old.longitude(), old.googleSub(), old.deletedAt());
     }
 
     private String normalize(String email) { return email.trim().toLowerCase(Locale.ROOT); }

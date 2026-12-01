@@ -5,6 +5,8 @@ import com.foodrescue.buildingblocks.http.InternalServiceException;
 import com.foodrescue.store.application.port.out.IStaffIdentityPort;
 import com.foodrescue.store.domain.exception.StoreException;
 import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -44,10 +46,16 @@ public class IdentityStaffClient implements IStaffIdentityPort {
     }
 
     @Override
-    public StaffPage list(Long actorId, Long storeId, int page, int size) {
+    public StaffPage list(Long actorId, Long storeId, String status, String keyword, int page, int size) {
         try {
-            StaffPage result = client.get("/internal/staff?actorId=" + actorId + "&storeId=" + storeId
-                    + "&page=" + page + "&size=" + size, UUID.randomUUID(), StaffPage.class);
+            Map<String, Object> query = new LinkedHashMap<>();
+            query.put("actorId", actorId);
+            query.put("storeId", storeId);
+            if (status != null && !status.isBlank()) query.put("status", status);
+            if (keyword != null && !keyword.isBlank()) query.put("keyword", keyword);
+            query.put("page", page);
+            query.put("size", size);
+            StaffPage result = client.get("/internal/staff", query, UUID.randomUUID(), StaffPage.class);
             if (result == null) throw new StoreException(502, "IDENTITY_ERROR", "Identity không trả danh sách nhân viên");
             return result;
         } catch (InternalServiceException ex) {
@@ -58,9 +66,36 @@ public class IdentityStaffClient implements IStaffIdentityPort {
     }
 
     @Override
-    public StaffStatus setLocked(Long actorId, Long storeId, Long staffId, boolean locked) {
+    public StaffSummary update(Long actorId, Long storeId, Long staffId, UpdateStaff staff) {
         try {
-            StaffStatus result = client.post("/internal/staff/" + staffId + (locked ? "/lock" : "/unlock"),
+            StaffSummary result = client.put("/internal/staff/" + staffId,
+                    new InternalStaffRequest(actorId, storeId, staff.email(), staff.fullName(), staff.phone()),
+                    UUID.randomUUID(), StaffSummary.class);
+            if (result == null) throw new StoreException(502, "IDENTITY_ERROR", "Identity không trả thông tin nhân viên");
+            return result;
+        } catch (InternalServiceException ex) {
+            if (ex.status() == 409) {
+                throw new StoreException(409, "EMAIL_EXISTS", "Email đã được sử dụng");
+            }
+            throw identityError(ex);
+        } catch (RestClientException ex) {
+            throw new StoreException(503, "IDENTITY_UNAVAILABLE", "Không kết nối được Identity");
+        }
+    }
+
+    @Override
+    public StaffStatus setLocked(Long actorId, Long storeId, Long staffId, boolean locked) {
+        return changeStatus(staffId, locked ? "/lock" : "/unlock", actorId, storeId);
+    }
+
+    @Override
+    public StaffStatus delete(Long actorId, Long storeId, Long staffId) {
+        return changeStatus(staffId, "/delete", actorId, storeId);
+    }
+
+    private StaffStatus changeStatus(Long staffId, String suffix, Long actorId, Long storeId) {
+        try {
+            StaffStatus result = client.post("/internal/staff/" + staffId + suffix,
                     new StaffStatusRequest(actorId, storeId), UUID.randomUUID(), StaffStatus.class);
             if (result == null) throw new StoreException(502, "IDENTITY_ERROR", "Identity không trả trạng thái nhân viên");
             return result;

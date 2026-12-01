@@ -2,10 +2,16 @@ package com.foodrescue.store.application.port.out;
 
 public interface IStaffIdentityPort {
     CreatedStaff create(Long actorId, Long storeId, NewStaff staff);
-    StaffPage list(Long actorId, Long storeId, int page, int size);
+    StaffPage list(Long actorId, Long storeId, String status, String keyword, int page, int size);
+    default StaffPage list(Long actorId, Long storeId, int page, int size) {
+        return list(actorId, storeId, null, null, page, size);
+    }
+    StaffSummary update(Long actorId, Long storeId, Long staffId, UpdateStaff staff);
     StaffStatus setLocked(Long actorId, Long storeId, Long staffId, boolean locked);
+    StaffStatus delete(Long actorId, Long storeId, Long staffId);
 
     record NewStaff(String email, String fullName, String phone) {}
+    record UpdateStaff(String email, String fullName, String phone) {}
 
     record CreatedStaff(Long userId, String email, String fullName, String phone, String role,
                         Long storeId, String status, boolean mustChangePassword,
