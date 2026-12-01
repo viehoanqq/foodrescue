@@ -9,6 +9,7 @@ import { orderApi, notifyCartChanged } from '../../services/orderApi';
 import { catalogApi } from '../../services/catalogApi';
 import { clearRequestKey, financeApi, hasRequestKey, requestKey } from '../../services/financeApi';
 import { useApiResource } from '../../hooks/useApiResource';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import './customerOrderFlow.css';
 
 const statusLabels = {
@@ -105,7 +106,7 @@ export function CustomerCartPage() {
       </aside><section className="checkout-main-card"><h2>Sản phẩm trong giỏ</h2>
         {rows.length === 0 && <Empty description="Giỏ hàng đang trống" />}
         {rows.map(row => <article className="checkout-product" key={row.batchId}>
-          <img src={row.batch?.imageUrl || row.batch?.category?.imageUrl || '/category-meal.svg'} alt={row.batch?.title || 'Túi thực phẩm'} />
+          <img src={resolveImageUrl(row.batch?.imageUrl || row.batch?.category?.imageUrl || '/category-meal.svg')} alt={row.batch?.title || 'Túi thực phẩm'} />
           <div className="checkout-product-body"><Link to={`/batches/${row.batchId}`}><strong>{row.batch?.title || `Túi #${row.batchId}`}</strong></Link>
             <span>{row.batch?.store?.name}</span>
             {row.batch ? <><span>Nhận {formatDate(row.batch.pickupStart)} – {formatDate(row.batch.pickupEnd)}</span>

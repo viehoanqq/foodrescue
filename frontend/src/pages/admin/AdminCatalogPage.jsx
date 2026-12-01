@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, message } from 'antd';
+import { Alert, Button, Form, Image, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, message } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { catalogApi } from '../../services/catalogApi';
 import { storeApi } from '../../services/storeApi';
+import CatalogImageUpload from '../../components/CatalogImageUpload';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export default function AdminCatalogPage() {
   const [stores, setStores] = useState([]);
@@ -27,9 +29,21 @@ export default function AdminCatalogPage() {
     setStoresLoading(true);
     setStoresError('');
     try {
-      const result = await storeApi.adminStores({ page: 0, size: 100 });
-      setStores(result.content || []);
-      if (result.content?.length) setStoreId((current) => current || result.content[0].id);
+      const allStores = [];
+      let page = 0;
+      let totalPages = 1;
+      do {
+        const result = await storeApi.adminStores({ page, size: 100 });
+        if (!Array.isArray(result.content) || !Number.isInteger(result.totalPages)
+          || result.totalPages < 0 || result.totalPages > 1000) {
+          throw new Error('Dữ liệu phân trang cửa hàng không hợp lệ');
+        }
+        allStores.push(...result.content);
+        totalPages = result.totalPages;
+        page += 1;
+      } while (page < totalPages);
+      setStores(allStores);
+      if (allStores.length) setStoreId((current) => current || allStores[0].id);
     } catch (failure) { setStoresError(failure.message || 'Không tải được danh sách cửa hàng'); }
     finally { setStoresLoading(false); }
   }, []);
@@ -101,6 +115,9 @@ export default function AdminCatalogPage() {
   }
 
   const categoryColumns = [
+    { title: 'Ảnh', dataIndex: 'imageUrl', render: (value) => value
+      ? <Image src={resolveImageUrl(value)} alt="" width={56} height={42} style={{ objectFit: 'cover' }} />
+      : '—' },
     { title: 'Tên danh mục', dataIndex: 'name' },
     { title: 'Mô tả', dataIndex: 'description', ellipsis: true },
     { title: 'Trạng thái', render: (_, row) => <Tag color={row.active ? 'green' : 'default'}>{row.active ? 'Đang dùng' : 'Đã ẩn'}</Tag> },
@@ -125,7 +142,7 @@ export default function AdminCatalogPage() {
     { title: 'Cửa hàng', dataIndex: 'storeId' },
     { title: 'Tồn', render: (_, row) => `${row.remainingQuantity} / ${row.quantity}` },
     { title: 'Trạng thái', dataIndex: 'status' },
-    { title: 'Thao tác', render: (_, row) => !row.deleted && <Button danger disabled={row.status === 'CANCELLED'}
+    { title: 'Thao tác', render: (_, row) => !row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status) && <Button danger
       onClick={() => { setCancelBatch(row); cancelForm.resetFields(); }}>Hủy túi</Button> },
   ];
 
@@ -160,7 +177,7 @@ export default function AdminCatalogPage() {
       <Form form={form} layout="vertical" onFinish={saveCategory}>
         <Form.Item name="name" label="Tên danh mục" rules={[{ required: true, whitespace: true }, { max: 100 }]}><Input maxLength={100} /></Form.Item>
         <Form.Item name="description" label="Mô tả" rules={[{ max: 1000 }]}><Input.TextArea rows={3} maxLength={1000} /></Form.Item>
-        <Form.Item name="imageUrl" label="URL ảnh" rules={[{ max: 255 }]}><Input maxLength={255} /></Form.Item>
+        <Form.Item name="imageUrl" label="Ảnh"><CatalogImageUpload /></Form.Item>
         <Form.Item name="sortOrder" label="Thứ tự"><InputNumber min={0} max={9999} style={{ width: '100%' }} /></Form.Item>
       </Form>
     </Modal>

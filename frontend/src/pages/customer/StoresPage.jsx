@@ -6,6 +6,7 @@ import { storeApi } from '../../services/storeApi';
 import { catalogApi } from '../../services/catalogApi';
 import StoreReviews from '../store/StoreReviews';
 import { money } from '../../demo/data';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import '../store/storePages.css';
 
 function pickupLabel(batch, store) {
@@ -51,7 +52,7 @@ export default function StoresPage() {
   return <main className="store-page"><div className="store-page-heading"><span>ĐỐI TÁC FOODRESCUE</span><h1>Cửa hàng quanh bạn</h1><p>Khám phá các cửa hàng đã được duyệt và đang tham gia giải cứu thực phẩm.</p></div>
     <div className="store-filters"><InputNumber min={-90} max={90} placeholder="Vĩ độ" value={lat} onChange={setLat} /><InputNumber min={-180} max={180} placeholder="Kinh độ" value={lon} onChange={setLon} /><InputNumber min={0.1} max={100} placeholder="Bán kính (km)" value={radiusKm} onChange={setRadiusKm} /><Button type="primary" onClick={search}>Tìm gần tôi</Button><Button onClick={() => { setLat(null); setLon(null); setRadiusKm(null); setFilters({}); setPage(0); }}>Xóa lọc</Button></div>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-    {loading ? <div className="store-center"><Spin size="large" /></div> : !data.content.length ? <Empty description="Chưa có cửa hàng phù hợp" /> : <><Row gutter={[20, 20]}>{data.content.map((store) => <Col xs={24} sm={12} lg={8} key={store.id}><Link to={`/stores/${store.id}`} className="store-list-link"><Card hoverable className="store-list-card" cover={store.imageUrl ? <img src={store.imageUrl} alt={store.name} /> : <div className="store-list-placeholder"><ShopOutlined /></div>}><h2>{store.name}</h2><p><EnvironmentOutlined /> {store.address}</p><div><Tag color="gold"><StarFilled /> {store.rating ?? 0}</Tag><span>{store.reviewCount} đánh giá</span>{store.distanceKm != null && <span> · {store.distanceKm.toFixed(1)} km</span>}</div></Card></Link></Col>)}</Row><Pagination style={{ marginTop: 24, textAlign: 'center' }} current={page + 1} pageSize={12} total={data.totalElements} showSizeChanger={false} onChange={(current) => setPage(current - 1)} /></>}
+    {loading ? <div className="store-center"><Spin size="large" /></div> : !data.content.length ? <Empty description="Chưa có cửa hàng phù hợp" /> : <><Row gutter={[20, 20]}>{data.content.map((store) => <Col xs={24} sm={12} lg={8} key={store.id}><Link to={`/stores/${store.id}`} className="store-list-link"><Card hoverable className="store-list-card" cover={store.imageUrl ? <img src={resolveImageUrl(store.imageUrl)} alt={store.name} /> : <div className="store-list-placeholder"><ShopOutlined /></div>}><h2>{store.name}</h2><p><EnvironmentOutlined /> {store.address}</p><div><Tag color="gold"><StarFilled /> {store.rating ?? 0}</Tag><span>{store.reviewCount} đánh giá</span>{store.distanceKm != null && <span> · {store.distanceKm.toFixed(1)} km</span>}</div></Card></Link></Col>)}</Row><Pagination style={{ marginTop: 24, textAlign: 'center' }} current={page + 1} pageSize={12} total={data.totalElements} showSizeChanger={false} onChange={(current) => setPage(current - 1)} /></>}
   </main>;
 }
 
@@ -100,7 +101,7 @@ export function StoreDetailPage() {
   return <main className="store-page store-detail-page"><Link className="store-back-link" to="/stores"><ArrowLeftOutlined /> Tất cả cửa hàng</Link>
     {error ? <Alert style={{ marginTop: 20 }} type="error" showIcon message={error} /> : !store ? <div className="store-center"><Spin size="large" /></div> : <>
       <section className="store-overview">
-        {store.imageUrl ? <img className="store-overview-image" src={store.imageUrl} alt={store.name} /> : <div className="store-overview-placeholder"><ShopOutlined /></div>}
+        {store.imageUrl ? <img className="store-overview-image" src={resolveImageUrl(store.imageUrl)} alt={store.name} /> : <div className="store-overview-placeholder"><ShopOutlined /></div>}
         <div className="store-overview-content"><span className="store-eyebrow">CỬA HÀNG ĐỐI TÁC</span><h1>{store.name}</h1>
           <p className="store-overview-description">{store.description || 'Cửa hàng đối tác FoodRescue'}</p>
           <div className="store-overview-meta"><span><EnvironmentOutlined /> {store.address}</span><span><ClockCircleOutlined /> {store.openTime?.slice(0, 5)} – {store.closeTime?.slice(0, 5)}</span>
@@ -112,12 +113,12 @@ export function StoreDetailPage() {
         {catalogLoading ? <div className="store-center"><Spin /></div> : <div className="store-catalog-layout"><aside className="store-category-sidebar"><h3>Danh mục</h3>
           <button className={categoryId == null ? 'active' : ''} onClick={() => setCategoryId(null)}>Tất cả <span>{batches.length}</span></button>
           {categories.map(category => <button key={category.id} className={categoryId === category.id ? 'active' : ''} onClick={() => setCategoryId(category.id)}>
-            <img src={category.imageUrl || '/category-meal.svg'} alt="" /><span>{category.name}</span><small>{batches.filter(batch => batch.categoryId === category.id).length}</small>
+            <img src={resolveImageUrl(category.imageUrl || '/category-meal.svg')} alt="" /><span>{category.name}</span><small>{batches.filter(batch => batch.categoryId === category.id).length}</small>
           </button>)}
         </aside><div className="store-product-grid">{visibleBatches.length ? visibleBatches.map(batch => {
           const category = batch.category || categories.find(item => item.id === batch.categoryId);
           return <Link className="store-product-card" to={`/batches/${batch.id}`} key={batch.id}>
-            <div className="store-product-image"><img src={batch.imageUrl || category?.imageUrl || '/category-meal.svg'} alt={batch.title} /><span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span></div>
+            <div className="store-product-image"><img src={resolveImageUrl(batch.imageUrl || category?.imageUrl || '/category-meal.svg')} alt={batch.title} /><span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span></div>
             <div className="store-product-info"><small>{category?.name || 'Túi giải cứu'}</small><h3>{batch.title}</h3><p><ClockCircleOutlined /> Nhận {pickupLabel(batch, store)} · Còn {batch.remainingQuantity} túi</p>
               <strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
           </Link>;

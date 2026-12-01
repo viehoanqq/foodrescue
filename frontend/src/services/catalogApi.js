@@ -3,6 +3,11 @@ import { api } from './axios';
 export const catalogApi = {
   publicBatches: (params) => api.get('/batches', { params }),
   publicBatch: (id, params) => api.get(`/batches/${id}`, { params }),
+  uploadImage: (file) => {
+    const form = new FormData();
+    form.append('file', file);
+    return api.post('/catalog/images', form);
+  },
   storeCategories: () => api.get('/store/categories'),
   publicCategories: (storeId) => api.get('/categories', { params: { storeId } }),
   createCategory: (values) => api.post('/store/categories', values),

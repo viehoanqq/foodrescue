@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Tag, message } from 'antd';
+import { Alert, Button, Form, Image, Input, InputNumber, Modal, Space, Table, Tag, message } from 'antd';
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
+import CatalogImageUpload from '../../components/CatalogImageUpload';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 export default function CatalogCategoriesPage() {
   const { user } = useAuth();
@@ -63,6 +65,9 @@ export default function CatalogCategoriesPage() {
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     <Table rowKey="id" loading={loading} dataSource={rows} columns={[
+      { title: 'Ảnh', dataIndex: 'imageUrl', render: (value) => value
+        ? <Image src={resolveImageUrl(value)} alt="" width={56} height={42} style={{ objectFit: 'cover' }} />
+        : '—' },
       { title: 'Tên danh mục', dataIndex: 'name' },
       { title: 'Mô tả', dataIndex: 'description', ellipsis: true },
       { title: 'Thứ tự', dataIndex: 'sortOrder' },
@@ -86,8 +91,8 @@ export default function CatalogCategoriesPage() {
         <Form.Item name="description" label="Mô tả" rules={[{ max: 1000 }]}>
           <Input.TextArea rows={3} maxLength={1000} />
         </Form.Item>
-        <Form.Item name="imageUrl" label="URL ảnh" rules={[{ max: 255 }]}>
-          <Input maxLength={255} />
+        <Form.Item name="imageUrl" label="Ảnh">
+          <CatalogImageUpload />
         </Form.Item>
         <Form.Item name="sortOrder" label="Thứ tự" rules={[{ type: 'number', min: 0, max: 9999 }]}>
           <InputNumber min={0} max={9999} style={{ width: '100%' }} />

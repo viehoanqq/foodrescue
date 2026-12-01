@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Pagination, Select, Space, Table, Tag, message } from 'antd';
+import { Alert, Button, Form, Image, Input, InputNumber, Modal, Pagination, Select, Space, Table, Tag, message } from 'antd';
 import { CopyOutlined, HistoryOutlined, PlusOutlined } from '@ant-design/icons';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
+import CatalogImageUpload from '../../components/CatalogImageUpload';
+import { resolveImageUrl } from '../../utils/imageUrl';
 
 const states = { AVAILABLE: 'Đang bán', SOLD_OUT: 'Hết hàng', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn' };
 const localInput = (value) => value ? value.slice(0, 16) : '';
@@ -164,6 +166,9 @@ export default function StoreCatalogPage() {
   }
 
   const columns = [
+    { title: 'Ảnh', dataIndex: 'imageUrl', render: (value) => value
+      ? <Image src={resolveImageUrl(value)} alt="" width={56} height={42} style={{ objectFit: 'cover' }} />
+      : '—' },
     { title: 'Túi', dataIndex: 'title' },
     { title: 'Danh mục', render: (_, row) => categories.find((category) => category.id === row.categoryId)?.name || 'Đã ẩn' },
     { title: 'Giá gốc / giá cứu', render: (_, row) => `${Number(row.originalPrice).toLocaleString('vi-VN')} / ${Number(row.rescuePrice).toLocaleString('vi-VN')} đ` },
@@ -176,7 +181,7 @@ export default function StoreCatalogPage() {
         && <Button onClick={() => { stockForm.resetFields(); setStockBatch(row); }}>Chỉnh tồn</Button>}
       {owner && row.status === 'AVAILABLE' && <Button onClick={() => showEditor(row)}>Sửa</Button>}
       {owner && <Button icon={<CopyOutlined />} onClick={() => showClone(row)}>Mở đợt mới</Button>}
-      {owner && !row.deleted && <Button danger onClick={() => Modal.confirm({
+      {owner && !row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status) && <Button danger onClick={() => Modal.confirm({
         title: `Hủy túi "${row.title}"?`,
         content: 'Tồn còn lại sẽ được ghi là REMOVED; túi được lưu lại và phát sự kiện hủy.',
         okText: 'Tiếp tục', cancelText: 'Quay lại', okButtonProps: { danger: true },
@@ -218,11 +223,23 @@ export default function StoreCatalogPage() {
           <Input maxLength={150} disabled={Boolean(cloneSource)} />
         </Form.Item>
         <Form.Item name="description" label="Mô tả"><Input.TextArea rows={3} maxLength={2000} disabled={Boolean(cloneSource)} /></Form.Item>
-        <Form.Item name="imageUrl" label="URL ảnh"><Input maxLength={255} disabled={Boolean(cloneSource)} /></Form.Item>
+        <Form.Item name="imageUrl" label="Ảnh">
+          <CatalogImageUpload disabled={Boolean(cloneSource)} />
+        </Form.Item>
         <Form.Item name="originalPrice" label="Giá gốc" rules={[{ required: true }]}>
           <InputNumber min={1} precision={0} disabled={Boolean(cloneSource)} style={{ width: '100%' }} />
         </Form.Item>
-        <Form.Item name="rescuePrice" label="Giá giải cứu (tối đa 60% giá gốc)" rules={[{ required: true }]}>
+        <Form.Item name="rescuePrice" label="Giá giải cứu (tối đa 60% giá gốc)" dependencies={['originalPrice']}
+          rules={[
+            { required: true },
+            ({ getFieldValue }) => ({
+              validator(_, value) {
+                const originalPrice = getFieldValue('originalPrice');
+                if (value == null || originalPrice == null || value <= originalPrice * 0.6) return Promise.resolve();
+                return Promise.reject(new Error('Giá giải cứu không được vượt quá 60% giá gốc'));
+              },
+            }),
+          ]}>
           <InputNumber min={1} precision={0} disabled={Boolean(cloneSource)} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="quantity" label={cloneSource ? 'Số lượng đợt mới' : 'Số lượng ban đầu'}

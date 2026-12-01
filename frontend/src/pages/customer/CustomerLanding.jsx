@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 import { money } from '../../demo/data';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import './customerLanding.css';
 
 const { Title, Paragraph, Text } = Typography;
@@ -12,7 +13,7 @@ const productPath = '/batches';
 
 function ProductCard({ batch, compact = false }) {
   const store = batch.store;
-  const imageUrl = batch.imageUrl || batch.category?.imageUrl;
+  const imageUrl = resolveImageUrl(batch.imageUrl || batch.category?.imageUrl);
   return <Link className={`home-product ${compact ? 'home-product-compact' : ''}`} to={`/batches/${batch.id}`}>
     <div className="home-product-media">
       {imageUrl ? <img src={imageUrl} alt={batch.title} /> : <GiftOutlined />}
