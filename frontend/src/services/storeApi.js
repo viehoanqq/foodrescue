@@ -19,6 +19,20 @@ export const storeApi = {
   createStaff: (values) => api.post('/store/staff', values),
   setStaffLocked: (id, locked) => api.post(`/store/staff/${id}/${locked ? 'lock' : 'unlock'}`),
   adminStores: (params) => api.get('/admin/stores', { params }),
+  adminAllStores: async () => {
+    const list = [];
+    let page = 0;
+    let totalPages = 1;
+    do {
+      const result = await api.get('/admin/stores', { params: { page, size: 100 } });
+      if (!Array.isArray(result?.content)) break;
+      list.push(...result.content);
+      totalPages = Number.isInteger(result.totalPages) ? Math.min(result.totalPages, 200) : 1;
+      page += 1;
+    } while (page < totalPages);
+    const byId = Object.fromEntries(list.map((store) => [store.id, store]));
+    return { list, byId };
+  },
   adminStore: (id) => api.get(`/admin/stores/${id}`),
   updateAdminStore: (id, values) => api.put(`/admin/stores/${id}`, values),
   adminLicense: (id) => api.get(`/admin/stores/${id}/license`, { responseType: 'blob' }),

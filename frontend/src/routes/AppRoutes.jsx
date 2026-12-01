@@ -7,6 +7,11 @@ import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
 import AdminStoresPage from '../pages/admin/AdminStoresPage';
 import AdminCatalogPage from '../pages/admin/AdminCatalogPage';
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminOrdersPage from '../pages/admin/AdminOrdersPage';
+import AdminRefundsPage from '../pages/admin/AdminRefundsPage';
+import AdminPayoutsPage from '../pages/admin/AdminPayoutsPage';
+import AdminFinancePage from '../pages/admin/AdminFinancePage';
 import PaymentReconciliationPage from '../pages/admin/PaymentReconciliationPage';
 import ProfilePage from '../pages/ProfilePage';
 import AddressPage from '../pages/AddressPage';
@@ -27,7 +32,6 @@ import StorePickupPage from '../pages/store/StorePickupPage';
 import StoreRevenuePage from '../pages/store/StoreRevenuePage';
 import { AnonymousRoute, PasswordChangeRoute, ProtectedRoute, RoleRoute } from './RouteGuards';
 import { STORE_ROLES } from './paths';
-import DemoAdminPage from '../demo/DemoAdminPage';
 
 function OldCustomerOrderRedirect() {
   const { orderId } = useParams();
@@ -100,12 +104,16 @@ export default function AppRoutes() {
           <Route path="/store/reviews" element={<OwnerReviewsPage />} />
         </Route>
         <Route element={<RoleRoute roles={['ADMIN']} />}>
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/orders" element={<AdminOrdersPage />} />
+          <Route path="/admin/refunds" element={<AdminRefundsPage />} />
+          <Route path="/admin/payouts" element={<AdminPayoutsPage />} />
+          <Route path="/admin/finance" element={<AdminFinancePage />} />
           <Route path="/admin/payment-reconciliation" element={<PaymentReconciliationPage />} />
           <Route path="/admin/audit" element={<AdminAuditLogsPage />} />
           <Route path="/admin/stores" element={<AdminStoresPage />} />
           <Route path="/admin/categories" element={<AdminCatalogPage />} />
-          {['dashboard', 'orders', 'refunds', 'payouts', 'finance'].map(section => <Route key={section} path={`/admin/${section}`} element={<DemoAdminPage section={section} />} />)}
         </Route>
       </Route>
     </Route>

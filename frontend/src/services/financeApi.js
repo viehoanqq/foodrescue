@@ -33,4 +33,19 @@ export const financeApi = {
   storeStatement: (params) => api.get('/store/statement', { params }),
   storePayouts: (params) => api.get('/store/payouts', { params }),
   storePayout: (id) => api.get(`/store/payouts/${id}`),
+  requestStorePayout: (from, to, key) => api.post('/store/payouts/request', { from, to }, {
+    headers: { 'Idempotency-Key': key },
+  }),
+  adminDashboard: (params) => api.get('/admin/dashboard', { params }),
+  reconciliation: () => api.get('/admin/finance'),
+  adminRefunds: (params) => api.get('/admin/refunds', { params }),
+  adminRefund: (id) => api.get(`/admin/refunds/${id}`),
+  completeAdminRefund: (id, gatewayRef) => api.post(`/admin/refunds/${id}/complete`, { gatewayRef }),
+  adminPayouts: (params) => api.get('/admin/payouts', { params }),
+  adminPayout: (id) => api.get(`/admin/payouts/${id}`),
+  createAdminPayout: (payload, key) => api.post('/admin/payouts', payload, {
+    headers: { 'Idempotency-Key': key },
+  }),
+  markAdminPayoutPaid: (id, transferRef) => api.post(`/admin/payouts/${id}/paid`, { transferRef }),
+  cancelAdminPayout: (id) => api.post(`/admin/payouts/${id}/cancel`),
 };

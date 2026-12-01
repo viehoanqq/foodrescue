@@ -1,30 +1,32 @@
 import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Alert, Button, Card, Col, DatePicker, Descriptions, Modal, Row, Select, Space, Spin, Statistic, Table, Tabs, Tag,
 } from 'antd';
-import { ReloadOutlined } from '@ant-design/icons';
+import { BankOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useApiResource } from '../../hooks/useApiResource';
-import { financeApi } from '../../services/financeApi';
+import { clearRequestKey, financeApi, requestKey } from '../../services/financeApi';
+import { storeApi } from '../../services/storeApi';
 import { toast } from '../../components/feedback';
 import { formatDateTime, formatVnd as money } from '../../utils/format';
+import { financeErrorMessage, payoutStatusMeta } from '../../utils/financeMeta';
 import './storePages.css';
 
 const { RangePicker } = DatePicker;
 
-const payoutStatusMeta = {
-  PENDING: { label: 'Chờ chi trả', color: 'gold' },
-  PAID: { label: 'Đã chi trả', color: 'green' },
-  CANCELLED: { label: 'Đã hủy', color: 'red' },
-};
-
 export default function StoreRevenuePage() {
   const [range, setRange] = useState([dayjs().subtract(29, 'day'), dayjs()]);
+  const [activeTab, setActiveTab] = useState('daily');
   const [statementPage, setStatementPage] = useState(0);
   const [payoutPage, setPayoutPage] = useState(0);
   const [payoutStatus, setPayoutStatus] = useState();
   const [selectedPayout, setSelectedPayout] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [requestRange, setRequestRange] = useState([dayjs().subtract(29, 'day'), dayjs()]);
+  const [requestError, setRequestError] = useState('');
+  const [requesting, setRequesting] = useState(false);
 
   const from = range?.[0]?.format('YYYY-MM-DD');
   const to = range?.[1]?.format('YYYY-MM-DD');
@@ -38,10 +40,16 @@ export default function StoreRevenuePage() {
     () => financeApi.storePayouts({ ...(payoutStatus ? { status: payoutStatus } : {}), page: payoutPage, size: 10 }),
     [payoutStatus, payoutPage],
   );
+  const loadProfile = useCallback(() => storeApi.profile(), []);
 
   const revenue = useApiResource(loadRevenue);
   const statement = useApiResource(loadStatement);
   const payouts = useApiResource(loadPayouts);
+  const profile = useApiResource(loadProfile);
+
+  const bankMissing = !profile.loading && profile.data && (
+    !profile.data.bankName || !profile.data.bankAccountNoMasked || !profile.data.bankAccountName
+  );
 
   async function openPayout(id) {
     setLoadingDetail(true);
@@ -58,6 +66,40 @@ export default function StoreRevenuePage() {
     revenue.reload();
     statement.reload();
     payouts.reload();
+  }
+
+  function openRequestModal() {
+    setRequestRange(range);
+    setRequestError('');
+    setRequestOpen(true);
+  }
+
+  async function submitPayoutRequest() {
+    if (requesting || !requestRange?.[0] || !requestRange?.[1]) return;
+    const reqFrom = requestRange[0].format('YYYY-MM-DD');
+    const reqTo = requestRange[1].format('YYYY-MM-DD');
+    const scope = `store_payout:${reqFrom}:${reqTo}`;
+    const key = requestKey(scope);
+    setRequesting(true);
+    setRequestError('');
+    try {
+      const created = await financeApi.requestStorePayout(reqFrom, reqTo, key);
+      clearRequestKey(scope);
+      setRequestOpen(false);
+      setActiveTab('payouts');
+      setPayoutStatus(undefined);
+      setPayoutPage(0);
+      reloadAll();
+      toast.success(`Đã tạo yêu cầu chi trả ${created?.payoutCode || ''}`.trim());
+      if (created?.id) openPayout(created.id);
+    } catch (failure) {
+      if (failure.status >= 400 && failure.status < 500) clearRequestKey(scope);
+      const message = financeErrorMessage(failure, 'Không tạo được yêu cầu chi trả');
+      setRequestError(message);
+      toast.error(message);
+    } finally {
+      setRequesting(false);
+    }
   }
 
   return <main className="store-page">
@@ -79,6 +121,7 @@ export default function StoreRevenuePage() {
             }
           }}
         />
+        <Button type="primary" icon={<BankOutlined />} onClick={openRequestModal}>Yêu cầu chi trả</Button>
         <Button icon={<ReloadOutlined />} onClick={reloadAll}>Làm mới</Button>
       </Space>
     </div>
@@ -109,7 +152,7 @@ export default function StoreRevenuePage() {
     </Row>
 
     <Card className="store-card">
-      <Tabs items={[
+      <Tabs activeKey={activeTab} onChange={setActiveTab} items={[
         {
           key: 'daily',
           label: 'Theo ngày',
@@ -167,7 +210,7 @@ export default function StoreRevenuePage() {
           key: 'payouts',
           label: 'Kỳ chi trả',
           children: <>
-            <Space style={{ marginBottom: 14 }}>
+            <Space wrap style={{ marginBottom: 14, width: '100%', justifyContent: 'space-between' }}>
               <Select
                 allowClear
                 placeholder="Trạng thái kỳ chi trả"
@@ -176,6 +219,7 @@ export default function StoreRevenuePage() {
                 onChange={(value) => { setPayoutStatus(value); setPayoutPage(0); }}
                 options={Object.entries(payoutStatusMeta).map(([value, meta]) => ({ value, label: meta.label }))}
               />
+              <Button type="primary" icon={<BankOutlined />} onClick={openRequestModal}>Tạo yêu cầu chi trả</Button>
             </Space>
             {payouts.error && <Alert type="error" showIcon message={payouts.error} style={{ marginBottom: 12 }} />}
             <Table
@@ -250,6 +294,56 @@ export default function StoreRevenuePage() {
           ]}
         />
       </>}
+    </Modal>
+
+    <Modal
+      title="Yêu cầu tạo kỳ chi trả"
+      open={requestOpen}
+      onCancel={() => { if (!requesting) setRequestOpen(false); }}
+      onOk={submitPayoutRequest}
+      okText="Gửi yêu cầu chi trả"
+      cancelText="Đóng"
+      confirmLoading={requesting}
+      okButtonProps={{ disabled: bankMissing || !requestRange?.[0] || !requestRange?.[1] }}
+      width={560}
+    >
+      <Alert
+        type="info"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="Gom đơn hàng đủ điều kiện chưa chi trả"
+        description="Hệ thống sẽ tổng hợp các đơn đã hoàn tất, đã thanh toán trong khoảng ngày đã chọn mà chưa thuộc kỳ chi trả nào để tạo kỳ chi trả chờ Admin xử lý."
+      />
+      {bankMissing && <Alert
+        type="warning"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message="Chưa có thông tin tài khoản ngân hàng"
+        description={<>Vui lòng cập nhật tên ngân hàng, số tài khoản và chủ tài khoản tại <Link to="/store/profile">Hồ sơ cửa hàng</Link> trước khi gửi yêu cầu.</>}
+      />}
+      {requestError && <Alert type="error" showIcon message={requestError} style={{ marginBottom: 16 }} />}
+      <div style={{ display: 'grid', gap: 14 }}>
+        <div>
+          <div style={{ fontWeight: 600, marginBottom: 6 }}>Khoảng ngày đối soát</div>
+          <RangePicker
+            allowClear={false}
+            format="DD/MM/YYYY"
+            style={{ width: '100%' }}
+            value={requestRange}
+            onChange={(next) => {
+              if (next?.[0] && next?.[1]) {
+                setRequestRange(next);
+                setRequestError('');
+              }
+            }}
+          />
+        </div>
+        {profile.data && <Descriptions bordered size="small" column={1} items={[
+          { key: 'bankName', label: 'Ngân hàng nhận', children: profile.data.bankName || 'Chưa cập nhật' },
+          { key: 'bankNo', label: 'Số tài khoản', children: profile.data.bankAccountNoMasked || 'Chưa cập nhật' },
+          { key: 'bankHolder', label: 'Chủ tài khoản', children: profile.data.bankAccountName || 'Chưa cập nhật' },
+        ]} />}
+      </div>
     </Modal>
   </main>;
 }
