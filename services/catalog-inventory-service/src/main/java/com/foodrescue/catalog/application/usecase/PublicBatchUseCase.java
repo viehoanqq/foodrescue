@@ -4,7 +4,9 @@ import com.foodrescue.catalog.application.port.out.ICategoryRepository;
 import com.foodrescue.catalog.application.port.out.IPublicBatchRepository;
 import com.foodrescue.catalog.application.port.out.IRouteDistancePort;
 import com.foodrescue.catalog.application.port.out.IStoreDirectoryPort;
+import com.foodrescue.catalog.application.port.out.IStoreProjectionRepository;
 import com.foodrescue.catalog.domain.exception.CatalogException;
+import com.foodrescue.catalog.domain.model.CatalogStore;
 import com.foodrescue.catalog.domain.model.CatalogStoreSummary;
 import com.foodrescue.catalog.domain.model.Category;
 import com.foodrescue.catalog.domain.model.RescueBatch;
@@ -35,13 +37,15 @@ public class PublicBatchUseCase {
     private final IPublicBatchRepository batches;
     private final ICategoryRepository categories;
     private final IStoreDirectoryPort stores;
+    private final IStoreProjectionRepository projections;
     private final IRouteDistancePort routes;
 
     public PublicBatchUseCase(IPublicBatchRepository batches, ICategoryRepository categories,
-            IStoreDirectoryPort stores, IRouteDistancePort routes) {
+            IStoreDirectoryPort stores, IStoreProjectionRepository projections, IRouteDistancePort routes) {
         this.batches = batches;
         this.categories = categories;
         this.stores = stores;
+        this.projections = projections;
         this.routes = routes;
     }
 
@@ -86,12 +90,7 @@ public class PublicBatchUseCase {
         RescueBatch batch = batches.findById(batchId).filter(row -> isPublic(row, now))
                 .orElseThrow(this::notFound);
         CatalogStoreSummary store = stores.findApprovedStore(batch.storeId()).orElseThrow(this::notFound);
-        if (latitude != null) {
-            store = new CatalogStoreSummary(store.id(), store.name(), store.description(), store.phone(),
-                    store.address(), store.imageUrl(), store.latitude(), store.longitude(), store.rating(),
-                    store.reviewCount(), distanceKm(latitude, longitude, store.latitude(), store.longitude()),
-                    store.openTime(), store.closeTime());
-        }
+        store = projectedLocation(store, projections.findByStoreId(store.id()).orElse(null), latitude, longitude);
         Category category = categories.findByStore(batch.storeId()).stream()
                 .filter(row -> row.id().equals(batch.categoryId())).findFirst().orElse(null);
         Map<Long, RouteMetrics> route = latitude == null ? Map.of()
@@ -116,6 +115,14 @@ public class PublicBatchUseCase {
                                 summary.distanceKm(), details.openTime(), details.closeTime()));
                     }
                 }));
+        Map<Long, CatalogStore> projectedLocations = projections.findApprovedByStoreIds(storeIds).stream()
+                .collect(Collectors.toMap(CatalogStore::storeId, Function.identity()));
+        for (Long storeId : storeIds) {
+            CatalogStoreSummary summary = storeById.get(storeId);
+            if (summary != null) {
+                storeById.put(storeId, projectedLocation(summary, projectedLocations.get(storeId), latitude, longitude));
+            }
+        }
         Map<Long, Category> categoryById = categories.findByStores(storeIds).stream().collect(
                 Collectors.toMap(Category::id, Function.identity()));
         List<CatalogStoreSummary> pageStores = storeIds.stream().map(storeById::get)
@@ -187,6 +194,17 @@ public class PublicBatchUseCase {
         double value = Math.sin(deltaLat / 2) * Math.sin(deltaLat / 2)
                 + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2) * Math.sin(deltaLon / 2);
         return 6371 * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
+    }
+
+    private CatalogStoreSummary projectedLocation(CatalogStoreSummary summary, CatalogStore projection,
+            BigDecimal latitude, BigDecimal longitude) {
+        if (projection == null || !projection.approved()
+                || projection.latitude() == null || projection.longitude() == null) return summary;
+        Double distance = latitude == null ? summary.distanceKm()
+                : distanceKm(latitude, longitude, projection.latitude(), projection.longitude());
+        return new CatalogStoreSummary(summary.id(), summary.name(), summary.description(), summary.phone(),
+                summary.address(), summary.imageUrl(), projection.latitude(), projection.longitude(),
+                summary.rating(), summary.reviewCount(), distance, summary.openTime(), summary.closeTime());
     }
 
     private CatalogException notFound() {

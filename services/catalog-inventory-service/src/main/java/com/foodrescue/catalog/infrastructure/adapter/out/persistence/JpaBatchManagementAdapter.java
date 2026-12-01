@@ -10,6 +10,7 @@ import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.Stoc
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

@@ -9,6 +9,7 @@ import com.foodrescue.catalog.application.usecase.StoreStatusProjectionUseCase;
 import com.foodrescue.catalog.domain.model.StoreStatusChange;
 import com.foodrescue.catalog.domain.model.enums.StoreProjectionStatus;
 import java.util.UUID;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 
@@ -33,6 +34,21 @@ class StoreStatusConsumerTest {
     }
 
     @Test
+    void profileEventIsForwardedWithCoordinates() {
+        String message = """
+                {"eventId":"%s","eventType":"store.profile-changed.v1","schemaVersion":1,
+                 "aggregateType":"Store","aggregateId":"15","aggregateVersion":3,
+                 "payload":{"storeId":15,"ownerId":7,"status":"APPROVED","latitude":10.78,
+                 "longitude":106.69,"version":3,"changedAt":"2026-12-01T10:00:00Z"}}
+                """.formatted(eventId);
+
+        consumer.receive(message);
+
+        verify(useCase).apply(eventId, new StoreStatusChange(15L, 7L, StoreProjectionStatus.APPROVED,
+                new BigDecimal("10.78"), new BigDecimal("106.69"), 3L));
+    }
+
+    @Test
     void malformedOrMismatchedEventsGoToDeadLetterQueue() {
         assertThrows(AmqpRejectAndDontRequeueException.class, () -> consumer.receive("not json"));
         assertThrows(AmqpRejectAndDontRequeueException.class,
@@ -42,7 +58,13 @@ class StoreStatusConsumerTest {
         assertThrows(AmqpRejectAndDontRequeueException.class,
                 () -> consumer.receive(message("store.status-changed.v1", "15", 3, "APPROVED", 2)));
         assertThrows(AmqpRejectAndDontRequeueException.class,
-                () -> consumer.receive(message("store.status-changed.v1", "15", 2, "PENDING", 2)));
+                () -> consumer.receive(message("store.status-changed.v1", "15", 2, "UNKNOWN", 2)));
+        assertThrows(AmqpRejectAndDontRequeueException.class, () -> consumer.receive("""
+                {"eventId":"%s","eventType":"store.profile-changed.v1","schemaVersion":1,
+                 "aggregateType":"Store","aggregateId":"15","aggregateVersion":3,
+                 "payload":{"storeId":15,"ownerId":7,"status":"APPROVED","latitude":100,
+                 "longitude":106.69,"version":3}}
+                """.formatted(eventId)));
         verify(useCase, never()).apply(any(), any());
     }
 }

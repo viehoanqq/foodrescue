@@ -4,6 +4,7 @@ import java.util.Optional;
 
 /** Trạng thái cửa hàng đồng bộ sang Catalog qua store.status-changed.v1 (store_status_projection.status). */
 public enum StoreProjectionStatus {
+    PENDING,
     APPROVED,
     REJECTED,
     LOCKED;

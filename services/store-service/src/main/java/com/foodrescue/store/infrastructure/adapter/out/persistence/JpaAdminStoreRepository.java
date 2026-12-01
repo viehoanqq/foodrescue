@@ -54,10 +54,12 @@ public class JpaAdminStoreRepository implements IAdminStoreRepository {
         stores.saveAndFlush(s);
         long version = s.getAggregateVersion();
         UUID correlationId = UUID.randomUUID();
+        Instant changedAt = Instant.now();
         outbox.append(EventEnvelope.create(MessagingNames.STORE_STATUS_CHANGED_EVENT, "Store", id.toString(),
                 version, correlationId, null, actorId, Map.of("storeId", id, "ownerId", s.getOwnerId(),
                         "status", nextStatus.name(), "commissionRate", s.getCommissionRate(), "version", version,
-                        "changedAt", Instant.now().toString())));
+                        "latitude", s.getLatitude(), "longitude", s.getLongitude(),
+                        "changedAt", changedAt.toString())));
         String action = expectedStatus == StoreStatus.LOCKED && nextStatus == StoreStatus.APPROVED
                 ? "STORE_UNLOCKED" : "STORE_" + nextStatus.name();
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", id.toString(),
@@ -88,8 +90,15 @@ public class JpaAdminStoreRepository implements IAdminStoreRepository {
         JpaStoreRepository.apply(s, input);
         s.setAggregateVersion(s.getAggregateVersion() + 1);
         stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        Instant changedAt = Instant.now();
+        outbox.append(EventEnvelope.create(MessagingNames.STORE_PROFILE_CHANGED_EVENT, "Store", id.toString(),
+                s.getAggregateVersion(), correlationId, null, actorId,
+                Map.of("storeId", id, "ownerId", s.getOwnerId(), "status", s.getStatus().name(),
+                        "latitude", s.getLatitude(), "longitude", s.getLongitude(),
+                        "version", s.getAggregateVersion(), "changedAt", changedAt.toString())));
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", id.toString(),
-                s.getAggregateVersion(), UUID.randomUUID(), null, actorId,
+                s.getAggregateVersion(), correlationId, null, actorId,
                 Map.of("action", "STORE_PROFILE_UPDATED_BY_ADMIN", "entityType", "STORE",
                         "entityId", id, "detail", "Admin updated store profile")));
         return admin(s);

@@ -11,6 +11,7 @@ public final class MessagingNames {
 
     public static final String AUDIT_ACTION_EVENT = "audit.action.v1";
     public static final String STORE_STATUS_CHANGED_EVENT = "store.status-changed.v1";
+    public static final String STORE_PROFILE_CHANGED_EVENT = "store.profile-changed.v1";
     public static final String ORDER_STATE_CHANGED_EVENT = "order.state-changed.v1";
     public static final String ORDER_REFUND_REQUIRED_EVENT = "order.refund-required.v1";
     public static final String PAYMENT_SUCCEEDED_EVENT = "payment.succeeded.v1";

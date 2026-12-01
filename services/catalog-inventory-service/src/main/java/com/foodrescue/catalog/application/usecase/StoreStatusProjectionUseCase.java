@@ -7,7 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Cập nhật projection cửa hàng từ store.status-changed.v1; Inbox và projection cùng một transaction. */
+/** Applies Store snapshots idempotently; the Inbox marker and projection share one transaction. */
 @Service
 public class StoreStatusProjectionUseCase {
     public static final String CONSUMER_NAME = "catalog.store-status";

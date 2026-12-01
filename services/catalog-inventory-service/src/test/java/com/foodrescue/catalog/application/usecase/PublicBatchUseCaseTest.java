@@ -11,7 +11,9 @@ import com.foodrescue.catalog.application.port.out.ICategoryRepository;
 import com.foodrescue.catalog.application.port.out.IPublicBatchRepository;
 import com.foodrescue.catalog.application.port.out.IRouteDistancePort;
 import com.foodrescue.catalog.application.port.out.IStoreDirectoryPort;
+import com.foodrescue.catalog.application.port.out.IStoreProjectionRepository;
 import com.foodrescue.catalog.domain.exception.CatalogException;
+import com.foodrescue.catalog.domain.model.CatalogStore;
 import com.foodrescue.catalog.domain.model.CatalogStoreSummary;
 import com.foodrescue.catalog.domain.model.RescueBatch;
 import com.foodrescue.catalog.domain.model.RouteMetrics;
@@ -23,6 +25,7 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
@@ -31,8 +34,38 @@ class PublicBatchUseCaseTest {
     private final IPublicBatchRepository batches = mock(IPublicBatchRepository.class);
     private final ICategoryRepository categories = mock(ICategoryRepository.class);
     private final IStoreDirectoryPort stores = mock(IStoreDirectoryPort.class);
+    private final IStoreProjectionRepository projections = mock(IStoreProjectionRepository.class);
     private final IRouteDistancePort routes = mock(IRouteDistancePort.class);
-    private final PublicBatchUseCase useCase = new PublicBatchUseCase(batches, categories, stores, routes);
+    private final PublicBatchUseCase useCase = new PublicBatchUseCase(batches, categories, stores, projections, routes);
+
+    @BeforeEach
+    void setUp() {
+        when(projections.findApprovedByStoreIds(anyCollection())).thenReturn(List.of());
+    }
+
+    @Test
+    void searchUsesProjectedCoordinatesForPublicStoreResults() {
+        CatalogStoreSummary directoryStore = new CatalogStoreSummary(10L, "Bếp Xanh", null, null, "Quận 1",
+                null, BigDecimal.TEN, BigDecimal.TEN, null, 0, null, null, null);
+        CatalogStore projectedStore = new CatalogStore(10L, 8L, "APPROVED",
+                BigDecimal.valueOf(10.5), BigDecimal.valueOf(106.5), 3L);
+        RescueBatch batch = batch(BatchStatus.AVAILABLE, 3);
+        BigDecimal latitude = BigDecimal.valueOf(10.5);
+        BigDecimal longitude = BigDecimal.valueOf(106.5);
+        when(stores.findApprovedStores(latitude, longitude, null)).thenReturn(List.of(directoryStore));
+        when(projections.findApprovedByStoreIds(List.of(10L))).thenReturn(List.of(projectedStore));
+        when(batches.search(anyCollection(), anyCollection(), eq(null), eq(null), eq(null),
+                eq(null), eq(null), eq(null), eq(null), any(LocalDateTime.class),
+                eq("distance"), any())).thenReturn(new PageImpl<>(List.of(batch), PageRequest.of(0, 20), 1));
+
+        var result = useCase.search(new PublicBatchFilter(null, null, null, null, null,
+                null, null, latitude, longitude, null, "distance"),
+                PageRequest.of(0, 20));
+
+        assertEquals(BigDecimal.valueOf(10.5), result.getContent().get(0).store().latitude());
+        assertEquals(BigDecimal.valueOf(106.5), result.getContent().get(0).store().longitude());
+        assertEquals(0.0, result.getContent().get(0).store().distanceKm(), 0.0001);
+    }
 
     @Test
     void searchIncludesApprovedStoreNameMatchesAndUsesCurrentStoreDirectory() {

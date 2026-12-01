@@ -10,6 +10,7 @@ import com.foodrescue.store.domain.model.enums.StoreStatus;
 import com.foodrescue.store.infrastructure.adapter.out.persistence.entity.StoreEntity;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -53,8 +54,15 @@ public class JpaStoreRepository implements IStoreRepository {
         apply(s, input);
         s.setAggregateVersion(s.getAggregateVersion() + 1);
         stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        String changedAt = java.time.Instant.now().toString();
+        outbox.append(EventEnvelope.create(MessagingNames.STORE_PROFILE_CHANGED_EVENT, "Store",
+                s.getId().toString(), s.getAggregateVersion(), correlationId, null, ownerId,
+                Map.of("storeId", s.getId(), "ownerId", s.getOwnerId(), "status", s.getStatus().name(),
+                        "latitude", s.getLatitude(), "longitude", s.getLongitude(),
+                        "version", s.getAggregateVersion(), "changedAt", changedAt)));
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", s.getId().toString(),
-                s.getAggregateVersion(), UUID.randomUUID(), null, ownerId,
+                s.getAggregateVersion(), correlationId, null, ownerId,
                 Map.of("action", "STORE_PROFILE_UPDATED", "entityType", "STORE", "entityId", s.getId(),
                         "detail", "Store profile updated")));
         return profile(s);
@@ -109,6 +117,13 @@ public class JpaStoreRepository implements IStoreRepository {
         catch (DataIntegrityViolationException ex) {
             throw new StoreException(409, "STORE_ALREADY_EXISTS", "Tài khoản đã đăng ký cửa hàng");
         }
+        UUID correlationId = UUID.randomUUID();
+        String changedAt = Instant.now().toString();
+        outbox.append(EventEnvelope.create(MessagingNames.STORE_PROFILE_CHANGED_EVENT, "Store",
+                s.getId().toString(), s.getAggregateVersion(), correlationId, null, ownerId,
+                Map.of("storeId", s.getId(), "ownerId", s.getOwnerId(), "status", s.getStatus().name(),
+                        "latitude", s.getLatitude(), "longitude", s.getLongitude(),
+                        "version", s.getAggregateVersion(), "changedAt", changedAt)));
         return new Registered(s.getId(), s.getCreatedAt());
     }
 

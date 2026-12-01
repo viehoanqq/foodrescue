@@ -37,11 +37,15 @@ class StoreStatusProjectionUseCaseTest {
 
     @Test
     void rejectsUnknownStatusAndInvalidIds() {
-        assertThrows(IllegalArgumentException.class, () -> StoreProjectionStatus.parseRequired("PENDING"));
+        assertEquals(StoreProjectionStatus.PENDING, StoreProjectionStatus.parseRequired("PENDING"));
+        assertThrows(IllegalArgumentException.class, () -> StoreProjectionStatus.parseRequired("UNKNOWN"));
         assertThrows(IllegalArgumentException.class, () -> new StoreStatusChange(15L, 7L, null, 1L));
         assertThrows(IllegalArgumentException.class,
                 () -> new StoreStatusChange(0L, 7L, StoreProjectionStatus.APPROVED, 1L));
         assertThrows(IllegalArgumentException.class,
                 () -> new StoreStatusChange(15L, 7L, StoreProjectionStatus.APPROVED, 0L));
+        assertThrows(IllegalArgumentException.class,
+                () -> new StoreStatusChange(15L, 7L, StoreProjectionStatus.APPROVED,
+                        new java.math.BigDecimal("100"), java.math.BigDecimal.ZERO, 1L));
     }
 }

@@ -40,6 +40,12 @@ public class RabbitConfiguration {
     }
 
     @Bean
+    public Binding catalogStoreProfileChangedBinding(Queue catalogStoreStatus, TopicExchange foodrescueEvents) {
+        return BindingBuilder.bind(catalogStoreStatus).to(foodrescueEvents)
+                .with(MessagingNames.STORE_PROFILE_CHANGED_EVENT);
+    }
+
+    @Bean
     public Queue catalogStoreStatusDeadLetters() {
         return new Queue(CatalogMessaging.STORE_STATUS_DEAD_QUEUE, true);
     }
