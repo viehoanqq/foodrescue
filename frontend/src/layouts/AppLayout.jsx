@@ -11,7 +11,7 @@ import { homeForRole, loginForRole } from '../routes/paths';
 import { orderApi } from '../services/orderApi';
 import { confirmDialog } from '../components/feedback';
 import './layout.css';
-
+import CustomerChatWidget from '../components/CustomerChatWidget';
 const customerMenu = [
   { key: '/', icon: <ShopOutlined />, label: 'Trang chủ' },
   { key: '/stores', icon: <ShopOutlined />, label: 'Cửa hàng' },
@@ -151,5 +151,9 @@ export default function AppLayout() {
     <Drawer title="FoodRescue" placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={264} className="app-mobile-drawer">
       <div className="app-sidebar-inner">{navigation}</div>
     </Drawer>
+    <Drawer title="FoodRescue" placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={264} className="app-mobile-drawer">
+      <div className="app-sidebar-inner">{navigation}</div>
+    </Drawer>
+    <CustomerChatWidget />
   </Layout>;
 }
