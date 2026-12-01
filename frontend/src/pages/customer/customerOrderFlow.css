@@ -2,19 +2,29 @@
 .checkout-page h1,.customer-orders-page h1 { margin: 0 0 20px; color: #173e30; font-size: 30px; }
 .checkout-page h2,.customer-orders-page h2 { margin: 0 0 12px; color: #173e30; font-size: 20px; }
 .checkout-steps { max-width: 860px; margin: 0 auto 30px; }
-.checkout-layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.checkout-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
 .checkout-side-card,.checkout-main-card { background: #fff; border: 1px solid #e5eae4; border-radius: 14px; padding: 24px; }
 .checkout-side-card { grid-column: 2; grid-row: 1; }
 .checkout-main-card { grid-column: 1; grid-row: 1; min-width: 0; }
-.checkout-cart-layout { grid-template-columns: minmax(0, 1fr) 290px; }
+.checkout-cart-layout { grid-template-columns: minmax(0, 1fr) 340px; }
 .checkout-cart-layout .checkout-main-card { grid-column: 1; }
 .checkout-cart-layout .checkout-side-card { grid-column: 2; }
 .checkout-side-card p,.checkout-main-card>p { color: #66756c; line-height: 1.5; }
 .checkout-side-card .ant-alert { margin: 14px 0; }
+.checkout-summary-count { margin: 0 0 12px; color: #566477; font-size: 13px; }
+.checkout-summary-items { display: grid; gap: 10px; border-top: 1px solid #edf0eb; padding-top: 12px; }
+.checkout-summary-item { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.checkout-summary-item img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 1px solid #edf0eb; }
+.checkout-summary-meta { display: grid; gap: 2px; min-width: 0; }
+.checkout-summary-title { color: #173e30; font-size: 13px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checkout-summary-meta span { color: #66756c; font-size: 12px; }
+.checkout-summary-line-total { color: #173e30; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.checkout-side-actions { display: grid; gap: 10px; margin-top: 14px; }
+.checkout-side-actions a { display: block; }
 .checkout-total { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #e5eae4; padding: 16px 0; margin-top: 16px; }
 .checkout-total strong { color: #d66d2c; font-size: 19px; }
 .checkout-help { font-size: 13px; }
-.checkout-continue { display: block; text-align: center; margin-top: 16px; color: #286348; }
+.checkout-continue { display: block; text-align: center; margin-top: 6px; color: #286348; }
 .checkout-card-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 12px; }
 .checkout-card-heading span { color: #66756c; }
 .checkout-product { display: grid; grid-template-columns: 105px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid #edf0eb; }

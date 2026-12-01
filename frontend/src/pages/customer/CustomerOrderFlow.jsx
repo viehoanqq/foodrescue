@@ -68,10 +68,35 @@ function useOrder(orderId) {
 }
 
 function CartSummary({ rows }) {
+  const totalCount = rows.reduce((sum, row) => sum + row.quantity, 0);
   const total = rows.reduce((sum, row) => sum + (row.batch?.rescuePrice || 0) * row.quantity, 0);
-  return <><p>{rows.reduce((sum, row) => sum + row.quantity, 0)} túi</p>
+  const storeName = rows[0]?.batch?.store?.name;
+  return <>
+    <p className="checkout-summary-count">
+      {totalCount} túi{storeName ? ` · ${storeName}` : ''}
+    </p>
+    {rows.length > 0 && <div className="checkout-summary-items">
+      {rows.map((row) => (
+        <div className="checkout-summary-item" key={row.batchId}>
+          <img
+            src={resolveImageUrl(row.batch?.imageUrl || row.batch?.category?.imageUrl || '/category-meal.svg')}
+            alt={row.batch?.title || `Túi #${row.batchId}`}
+          />
+          <div className="checkout-summary-meta">
+            <strong className="checkout-summary-title">{row.batch?.title || `Túi #${row.batchId}`}</strong>
+            <span>
+              SL: {row.quantity} × {row.batch ? money(row.batch.rescuePrice) : '—'}
+            </span>
+          </div>
+          <b className="checkout-summary-line-total">
+            {row.batch ? money(row.batch.rescuePrice * row.quantity) : '—'}
+          </b>
+        </div>
+      ))}
+    </div>}
     <div className="checkout-total"><span>Tạm tính</span><strong>{money(total)}</strong></div>
-    <p className="checkout-help">Giá và số lượng được xác nhận khi tạo đơn. Mỗi đơn nhận tại một cửa hàng.</p></>;
+    <p className="checkout-help">Giá và số lượng được xác nhận khi tạo đơn. Mỗi đơn nhận tại một cửa hàng.</p>
+  </>;
 }
 
 function validCart(rows) {
@@ -100,9 +125,11 @@ export function CustomerCartPage() {
     <ResourceState resource={cart} />
     {cart.data && <div className="checkout-layout checkout-cart-layout">
       <aside className="checkout-side-card"><h2>Thông tin đơn hàng</h2><CartSummary rows={rows} />
-        <Link to="/customer/checkout"><Button type="primary" block disabled={busy || !validCart(rows)}>Tiếp tục đặt đơn</Button></Link>
-        {hasRequestKey(checkoutScope(user)) && <p><Link to="/customer/checkout/payment">Kiểm tra yêu cầu đặt đơn trước</Link></p>}
-        <Link className="checkout-continue" to="/batches">Tiếp tục chọn túi</Link>
+        <div className="checkout-side-actions">
+          <Link to="/customer/checkout"><Button type="primary" block disabled={busy || !validCart(rows)}>Tiếp tục đặt đơn</Button></Link>
+          {hasRequestKey(checkoutScope(user)) && <Link to="/customer/checkout/payment"><Button block>Kiểm tra yêu cầu đặt đơn trước</Button></Link>}
+          <Link className="checkout-continue" to="/batches">Tiếp tục chọn túi</Link>
+        </div>
       </aside><section className="checkout-main-card"><h2>Sản phẩm trong giỏ</h2>
         {rows.length === 0 && <Empty description="Giỏ hàng đang trống" />}
         {rows.map(row => <article className="checkout-product" key={row.batchId}>
@@ -126,16 +153,28 @@ export function CheckoutInfoPage() {
   const { user } = useAuth();
   const cart = useCart();
   const rows = cart.data?.rows || [];
+  const firstBatch = rows[0]?.batch;
   return <main className="checkout-page"><h1>Thông tin nhận hàng</h1><FlowHeader current={1} />
     <ResourceState resource={cart} />
-    {cart.data && <div className="checkout-layout"><section className="checkout-main-card">
-      <h2>Nhận tại cửa hàng</h2><p>{rows[0]?.batch?.store?.name || 'Cửa hàng của túi đã chọn'}</p>
-      <p>{rows[0]?.batch?.store?.address}</p><p>Tài khoản đặt đơn: {user.fullName}</p>
-      <p>Bạn đến cửa hàng trong khung giờ nhận và cung cấp mã nhận hàng sau khi thanh toán thành công.</p>
-      {!validCart(rows) && <Alert type="warning" message="Vui lòng kiểm tra lại sản phẩm trong giỏ" />}
-      <Space wrap><Link to="/customer/cart"><Button>Quay lại giỏ</Button></Link>
-        <Link to="/customer/checkout/payment"><Button type="primary" disabled={!validCart(rows)}>Tiếp tục thanh toán</Button></Link></Space>
-    </section><aside className="checkout-side-card"><CartSummary rows={rows} /></aside></div>}
+    {cart.data && <div className="checkout-layout">
+      <section className="checkout-main-card">
+        <h2>Nhận tại cửa hàng</h2>
+        <p><strong>{firstBatch?.store?.name || 'Cửa hàng của túi đã chọn'}</strong></p>
+        {firstBatch?.store?.address && <p>Địa chỉ: {firstBatch.store.address}</p>}
+        {firstBatch && <p>Khung giờ nhận: {formatDate(firstBatch.pickupStart)} – {formatDate(firstBatch.pickupEnd)}</p>}
+        <p>Tài khoản đặt đơn: {user.fullName}</p>
+        <p>Bạn đến cửa hàng trong khung giờ nhận và cung cấp mã nhận hàng sau khi thanh toán thành công.</p>
+        {!validCart(rows) && <Alert type="warning" message="Vui lòng kiểm tra lại sản phẩm trong giỏ" />}
+      </section>
+      <aside className="checkout-side-card">
+        <h2>Thông tin đơn hàng</h2>
+        <CartSummary rows={rows} />
+        <div className="checkout-side-actions">
+          <Link to="/customer/checkout/payment"><Button type="primary" block disabled={!validCart(rows)}>Tiếp tục thanh toán</Button></Link>
+          <Link to="/customer/cart"><Button block>Quay lại giỏ</Button></Link>
+        </div>
+      </aside>
+    </div>}
   </main>;
 }
 
@@ -148,6 +187,7 @@ export function CheckoutPaymentPage() {
   const scope = checkoutScope(user);
   const rows = cart.data?.rows || [];
   const pending = hasRequestKey(scope);
+  const firstBatch = rows[0]?.batch;
   async function createOrder() {
     if (submitting.current) return;
     submitting.current = true;
@@ -165,15 +205,29 @@ export function CheckoutPaymentPage() {
   }
   return <main className="checkout-page"><h1>Xác nhận đặt đơn</h1><FlowHeader current={2} />
     <ResourceState resource={cart} />
-    {cart.data && <Card><h2>Thanh toán qua VNPay</h2><CartSummary rows={rows} />
-      <p>Sau khi tạo đơn, bạn sẽ mở trang VNPay để chọn ngân hàng và thanh toán. Đơn chỉ được xác nhận khi hệ thống nhận kết quả thanh toán.</p>
-      {pending && <Alert showIcon type="info" message="Có yêu cầu đặt đơn chưa nhận được kết quả"
-        description="Bấm kiểm tra lại để lấy đơn đã tạo hoặc tiếp tục cùng yêu cầu, tránh tạo trùng." />}
-      <Space wrap><Link to="/customer/cart"><Button disabled={busy}>Quay lại giỏ</Button></Link>
-        <Button type="primary" loading={busy} disabled={!pending && !validCart(rows)} onClick={createOrder}>
-          {pending ? 'Kiểm tra lại yêu cầu đặt đơn' : 'Tạo đơn và tiếp tục'}
-        </Button></Space>
-    </Card>}
+    {cart.data && <div className="checkout-layout">
+      <section className="checkout-main-card">
+        <h2>Thanh toán qua VNPay</h2>
+        {firstBatch?.store?.name && <p><strong>{firstBatch.store.name}</strong>{firstBatch.store.address ? ` · ${firstBatch.store.address}` : ''}</p>}
+        {firstBatch && <p>Khung giờ nhận: {formatDate(firstBatch.pickupStart)} – {formatDate(firstBatch.pickupEnd)}</p>}
+        <p>Tài khoản đặt đơn: {user.fullName}</p>
+        <p>Sau khi tạo đơn, bạn sẽ mở trang VNPay để chọn ngân hàng và thanh toán. Đơn chỉ được xác nhận khi hệ thống nhận kết quả thanh toán.</p>
+        {pending && <Alert showIcon type="info" message="Có yêu cầu đặt đơn chưa nhận được kết quả"
+          description="Bấm kiểm tra lại để lấy đơn đã tạo hoặc tiếp tục cùng yêu cầu, tránh tạo trùng." />}
+        {!pending && !validCart(rows) && <Alert type="warning" message="Vui lòng kiểm tra lại sản phẩm trong giỏ" />}
+      </section>
+      <aside className="checkout-side-card">
+        <h2>Thông tin đơn hàng</h2>
+        <CartSummary rows={rows} />
+        <div className="checkout-side-actions">
+          <Button type="primary" block loading={busy} disabled={!pending && !validCart(rows)} onClick={createOrder}>
+            {pending ? 'Kiểm tra lại yêu cầu đặt đơn' : 'Tạo đơn và tiếp tục'}
+          </Button>
+          <Link to="/customer/checkout"><Button block disabled={busy}>Quay lại thông tin nhận</Button></Link>
+          <Link to="/customer/cart"><Button block disabled={busy}>Quay lại giỏ</Button></Link>
+        </div>
+      </aside>
+    </div>}
   </main>;
 }
 
@@ -209,18 +263,44 @@ export function CustomerPaymentPage() {
   }
   return <main className="checkout-page checkout-payment-page"><h1>Thanh toán VNPay</h1><FlowHeader current={2} />
     <ResourceState resource={resource} />
-    {order && <Card className="checkout-transfer-card"><h2>Đơn {order.orderCode || `#${order.id}`}</h2>
-      <p>Số tiền: <strong>{money(order.totalAmount)}</strong></p><p>Hạn thanh toán đơn: {formatDate(order.paymentExpiresAt)}</p>
-      {error && <Alert type="error" showIcon message={error} />}
-      {recorded && <Alert type="success" showIcon message="Giao dịch đã thanh toán thành công"
-        description="Đơn hàng đang được cập nhật. Xem trạng thái đơn để lấy mã nhận hàng hoặc thông tin hoàn tiền." />}
-      {order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'UNPAID' && !recorded
-        ? <><p>Bạn sẽ được chuyển đến trang VNPay. Không chia sẻ thông tin ngân hàng với người khác.</p>
-          <Button type="primary" size="large" loading={busy} onClick={pay}>Thanh toán qua VNPay</Button></>
-        : !recorded && <Alert type="info" showIcon message={paymentLabels[order.paymentStatus] || statusLabels[order.status]}
-          description={`Trạng thái đơn: ${statusLabels[order.status] || order.status}`} />}
-      <p><Link to={`/me/orders/${order.id}`}>Xem trạng thái đơn hàng</Link></p>
-    </Card>}
+    {order && <div className="checkout-layout">
+      <section className="checkout-main-card">
+        <h2>Đơn {order.orderCode || `#${order.id}`}</h2>
+        <p>Hạn thanh toán đơn: {formatDate(order.paymentExpiresAt)}</p>
+        <p>Khung giờ nhận: {formatDate(order.pickupStart)} – {formatDate(order.pickupEnd)}</p>
+        <p>Bạn sẽ được chuyển đến trang VNPay. Không chia sẻ thông tin ngân hàng với người khác.</p>
+        {error && <Alert type="error" showIcon message={error} />}
+        {recorded && <Alert type="success" showIcon message="Giao dịch đã thanh toán thành công"
+          description="Đơn hàng đang được cập nhật. Xem trạng thái đơn để lấy mã nhận hàng hoặc thông tin hoàn tiền." />}
+        {!(order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'UNPAID' && !recorded) && !recorded && (
+          <Alert type="info" showIcon message={paymentLabels[order.paymentStatus] || statusLabels[order.status]}
+            description={`Trạng thái đơn: ${statusLabels[order.status] || order.status}`} />
+        )}
+      </section>
+      <aside className="checkout-side-card">
+        <h2>Thông tin đơn hàng</h2>
+        <p className="checkout-summary-count">{order.itemCount || 0} túi · Cửa hàng #{order.storeId}</p>
+        {(order.items || []).length > 0 && <div className="checkout-summary-items">
+          {order.items.map((item) => (
+            <div className="checkout-summary-item" key={item.id || item.batchId}>
+              <img src="/category-meal.svg" alt={`Túi #${item.batchId}`} />
+              <div className="checkout-summary-meta">
+                <strong className="checkout-summary-title">Túi #{item.batchId}</strong>
+                <span>SL: {item.quantity} × {money(item.unitPrice)}</span>
+              </div>
+              <b className="checkout-summary-line-total">{money(item.subtotal)}</b>
+            </div>
+          ))}
+        </div>}
+        <div className="checkout-total"><span>Tổng thanh toán</span><strong>{money(order.totalAmount)}</strong></div>
+        <div className="checkout-side-actions">
+          {order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'UNPAID' && !recorded && (
+            <Button type="primary" block size="large" loading={busy} onClick={pay}>Thanh toán qua VNPay</Button>
+          )}
+          <Link to={`/me/orders/${order.id}`}><Button block>Xem trạng thái đơn hàng</Button></Link>
+        </div>
+      </aside>
+    </div>}
   </main>;
 }
 
