@@ -15,7 +15,6 @@ import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrd
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,96 +75,8 @@ public class CustomerOrderUseCase {
             throw OrderException.conflict("ORDER_STATUS_CONFLICT", "Đơn hàng ở trạng thái " + currentStatus + " không thể huỷ");
         }
 
-        LocalDateTime now = LocalDateTime.now();
-        order.setStatus(OrderStatus.CANCELLED);
-        order.setCancelReason(reason != null && !reason.isBlank() ? reason : "Khách hàng huỷ đơn");
-        order.setCancelledBy(customerId);
-        order.setCancelledAt(now);
-        order.setAggregateVersion(order.getAggregateVersion() + 1);
-
-        boolean wasPaid = order.getPaymentStatus() != null && order.getPaymentStatus().isPaid();
-        if (wasPaid) {
-            order.setPaymentStatus(PaymentStatus.REFUND_PENDING);
-        }
-
-        OrderEntity savedOrder = orderRepository.save(order);
-
-        // Trả tồn kho
-        if (savedOrder.getReservationId() != null) {
-            try {
-                inventoryPort.release(savedOrder.getReservationId(), UUID.randomUUID());
-            } catch (Exception ex) {
-                log.warn("Failed to release reservation on cancel orderId={}: {}", orderId, ex.getMessage());
-            }
-        }
-
-        UUID correlationId = UUID.randomUUID();
-
-        // 1. Ghi Outbox: order.state-changed.v1
-        List<OrderItemEntity> items = orderItemRepository.findByOrderId(savedOrder.getId());
-        Map<String, Object> statePayload = new LinkedHashMap<>();
-        statePayload.put("orderId", savedOrder.getId());
-        statePayload.put("storeId", savedOrder.getStoreId());
-        statePayload.put("customerId", savedOrder.getCustomerId());
-        statePayload.put("status", savedOrder.getStatus().name());
-        statePayload.put("paymentStatus", savedOrder.getPaymentStatus().name());
-        statePayload.put("totalAmount", savedOrder.getTotalAmount().longValue());
-        statePayload.put("commissionAmount", savedOrder.getCommissionAmount().longValue());
-        statePayload.put("storeEarning", savedOrder.getStoreEarning().longValue());
-        statePayload.put("completedAt", null);
-        statePayload.put("reservationId", savedOrder.getReservationId() != null ? savedOrder.getReservationId().toString() : null);
-        statePayload.put("items", items.stream()
-                .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))
-                .toList());
-
-        outboxPort.append(EventEnvelope.create(
-                MessagingNames.ORDER_STATE_CHANGED_EVENT,
-                "Order",
-                savedOrder.getId().toString(),
-                savedOrder.getAggregateVersion(),
-                correlationId,
-                null,
-                customerId,
-                statePayload));
-
-        // 2. Nếu đã thu tiền, gửi order.refund-required.v1 sang Finance
-        if (wasPaid) {
-            Map<String, Object> refundPayload = Map.of(
-                    "orderId", savedOrder.getId(),
-                    "amount", savedOrder.getTotalAmount().longValue(),
-                    "reason", savedOrder.getCancelReason(),
-                    "cancelledAt", now.format(DateTimeFormatter.ISO_DATE_TIME) + "Z"
-            );
-            outboxPort.append(EventEnvelope.create(
-                    MessagingNames.ORDER_REFUND_REQUIRED_EVENT,
-                    "Order",
-                    savedOrder.getId().toString(),
-                    savedOrder.getAggregateVersion(),
-                    correlationId,
-                    null,
-                    customerId,
-                    refundPayload));
-        }
-
-        // 3. Ghi audit.action.v1 sang Identity
-        Map<String, Object> auditPayload = Map.of(
-                "action", "ORDER_CANCELLED",
-                "entityType", "ORDER",
-                "entityId", savedOrder.getId().toString(),
-                "amount", savedOrder.getTotalAmount().longValue(),
-                "detail", savedOrder.getCancelReason()
-        );
-        outboxPort.append(EventEnvelope.create(
-                MessagingNames.AUDIT_ACTION_EVENT,
-                "Order",
-                savedOrder.getId().toString(),
-                savedOrder.getAggregateVersion(),
-                correlationId,
-                null,
-                customerId,
-                auditPayload));
-
-        return toResponse(savedOrder);
+        String displayReason = reason != null && !reason.isBlank() ? reason : "Khách hàng huỷ đơn";
+        return cancelAndNotify(order, customerId, displayReason, "CUSTOMER_CANCELLED", "ORDER_CANCELLED");
     }
 
     @Transactional(readOnly = true)
@@ -210,10 +121,16 @@ public class CustomerOrderUseCase {
             throw OrderException.conflict("ORDER_STATUS_CONFLICT", "Đơn hàng ở trạng thái " + currentStatus + " không thể huỷ");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        String displayReason = reason != null && !reason.isBlank() ? reason : "Quản trị viên huỷ đơn";
+        return cancelAndNotify(order, adminId, displayReason, "ADMIN_CANCELLED", "ADMIN_ORDER_CANCELLED");
+    }
+
+    private OrderResponse cancelAndNotify(
+            OrderEntity order, Long actorId, String displayReason, String refundReasonCode, String auditAction) {
+        LocalDateTime now = LocalDateTime.now(OrderOutboxSupport.VIETNAM_ZONE);
         order.setStatus(OrderStatus.CANCELLED);
-        order.setCancelReason(reason != null && !reason.isBlank() ? reason : "Quản trị viên huỷ đơn");
-        order.setCancelledBy(adminId);
+        order.setCancelReason(displayReason);
+        order.setCancelledBy(actorId);
         order.setCancelledAt(now);
         order.setAggregateVersion(order.getAggregateVersion() + 1);
 
@@ -224,66 +141,25 @@ public class CustomerOrderUseCase {
 
         OrderEntity savedOrder = orderRepository.save(order);
 
-        // Trả tồn kho
         if (savedOrder.getReservationId() != null) {
             try {
                 inventoryPort.release(savedOrder.getReservationId(), UUID.randomUUID());
             } catch (Exception ex) {
-                log.warn("Failed to release reservation on admin cancel orderId={}: {}", orderId, ex.getMessage());
+                log.warn("Failed to release reservation on cancel orderId={}: {}", savedOrder.getId(), ex.getMessage());
             }
         }
 
         UUID correlationId = UUID.randomUUID();
-
-        // 1. Ghi Outbox: order.state-changed.v1
         List<OrderItemEntity> items = orderItemRepository.findByOrderId(savedOrder.getId());
-        Map<String, Object> statePayload = new LinkedHashMap<>();
-        statePayload.put("orderId", savedOrder.getId());
-        statePayload.put("storeId", savedOrder.getStoreId());
-        statePayload.put("customerId", savedOrder.getCustomerId());
-        statePayload.put("status", savedOrder.getStatus().name());
-        statePayload.put("paymentStatus", savedOrder.getPaymentStatus().name());
-        statePayload.put("totalAmount", savedOrder.getTotalAmount().longValue());
-        statePayload.put("commissionAmount", savedOrder.getCommissionAmount().longValue());
-        statePayload.put("storeEarning", savedOrder.getStoreEarning().longValue());
-        statePayload.put("completedAt", null);
-        statePayload.put("reservationId", savedOrder.getReservationId() != null ? savedOrder.getReservationId().toString() : null);
-        statePayload.put("items", items.stream()
-                .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))
-                .toList());
+        outboxPort.append(OrderOutboxSupport.stateChangedEvent(savedOrder, items, correlationId, actorId));
 
-        outboxPort.append(EventEnvelope.create(
-                MessagingNames.ORDER_STATE_CHANGED_EVENT,
-                "Order",
-                savedOrder.getId().toString(),
-                savedOrder.getAggregateVersion(),
-                correlationId,
-                null,
-                adminId,
-                statePayload));
-
-        // 2. Nếu đã thu tiền, gửi order.refund-required.v1 sang Finance
         if (wasPaid) {
-            Map<String, Object> refundPayload = Map.of(
-                    "orderId", savedOrder.getId(),
-                    "amount", savedOrder.getTotalAmount().longValue(),
-                    "reason", savedOrder.getCancelReason(),
-                    "cancelledAt", now.format(DateTimeFormatter.ISO_DATE_TIME) + "Z"
-            );
-            outboxPort.append(EventEnvelope.create(
-                    MessagingNames.ORDER_REFUND_REQUIRED_EVENT,
-                    "Order",
-                    savedOrder.getId().toString(),
-                    savedOrder.getAggregateVersion(),
-                    correlationId,
-                    null,
-                    adminId,
-                    refundPayload));
+            outboxPort.append(OrderOutboxSupport.refundRequiredEvent(
+                    savedOrder, refundReasonCode, savedOrder.getCancelledAt(), correlationId, actorId));
         }
 
-        // 3. Ghi audit.action.v1 sang Identity
         Map<String, Object> auditPayload = Map.of(
-                "action", "ADMIN_ORDER_CANCELLED",
+                "action", auditAction,
                 "entityType", "ORDER",
                 "entityId", savedOrder.getId().toString(),
                 "amount", savedOrder.getTotalAmount().longValue(),
@@ -296,7 +172,7 @@ public class CustomerOrderUseCase {
                 savedOrder.getAggregateVersion(),
                 correlationId,
                 null,
-                adminId,
+                actorId,
                 auditPayload));
 
         return toResponse(savedOrder);

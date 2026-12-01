@@ -263,7 +263,7 @@ export function BatchDetailPage() {
     </section>
     <section className="batch-detail-section"><div className="batch-section-head"><div><span>TỪ CÙNG CỬA HÀNG</span><h2>Túi khác của {store?.name || 'cửa hàng'}</h2></div><Link to={`/stores/${batch.storeId}`}>Xem cửa hàng</Link></div>
       {related.length > 0 && <div className="batch-grid">{related.map(row => <BatchCard key={row.id} batch={row} />)}</div>}
-      {related.length === 0 && <Empty description="Ch?a c? t?i kh?c ?ang b?n" />}
+      {related.length === 0 && <Empty description="Chưa có túi khác đang bán" />}
     </section>
   </main>;
 }

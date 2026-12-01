@@ -2,11 +2,11 @@ package com.foodrescue.order.infrastructure.messaging.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.application.port.out.IInboxPort;
+import com.foodrescue.order.application.usecase.OrderOutboxSupport;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
@@ -14,7 +14,6 @@ import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrd
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -92,9 +91,10 @@ public class BatchCancelledConsumer {
             OrderStatus status = order.getStatus();
             if (status != null && status.isActiveForBatchCancel()) {
                 boolean wasPaid = order.getPaymentStatus() != null && order.getPaymentStatus().isPaid();
+                LocalDateTime cancelledAt = LocalDateTime.now(OrderOutboxSupport.VIETNAM_ZONE);
                 order.setStatus(OrderStatus.CANCELLED);
                 order.setCancelReason("Túi cứu trợ bị huỷ: " + reason);
-                order.setCancelledAt(LocalDateTime.now());
+                order.setCancelledAt(cancelledAt);
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
 
                 if (wasPaid) {
@@ -115,21 +115,8 @@ public class BatchCancelledConsumer {
                 emitOrderStateChanged(savedOrder, correlationId);
 
                 if (wasPaid) {
-                    Map<String, Object> refundPayload = Map.of(
-                            "orderId", savedOrder.getId(),
-                            "amount", savedOrder.getTotalAmount().longValue(),
-                            "reason", "BATCH_CANCELLED",
-                            "cancelledAt", LocalDateTime.now().toString()
-                    );
-                    outboxPort.append(EventEnvelope.create(
-                            MessagingNames.ORDER_REFUND_REQUIRED_EVENT,
-                            "Order",
-                            savedOrder.getId().toString(),
-                            savedOrder.getAggregateVersion(),
-                            correlationId,
-                            null,
-                            null,
-                            refundPayload));
+                    outboxPort.append(OrderOutboxSupport.refundRequiredEvent(
+                            savedOrder, "BATCH_CANCELLED", cancelledAt, correlationId, null));
                 }
 
                 log.info("Cancelled order {} due to batch {} cancellation", savedOrder.getOrderCode(), batchId);
@@ -138,32 +125,7 @@ public class BatchCancelledConsumer {
     }
 
     private void emitOrderStateChanged(OrderEntity order, UUID correlationId) {
-        List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
-        Map<String, Object> statePayload = new LinkedHashMap<>();
-        statePayload.put("orderId", order.getId());
-        statePayload.put("storeId", order.getStoreId());
-        statePayload.put("customerId", order.getCustomerId());
-        statePayload.put("status", order.getStatus().name());
-        statePayload.put("paymentStatus", order.getPaymentStatus().name());
-        statePayload.put("totalAmount", order.getTotalAmount().longValue());
-        statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
-        statePayload.put("storeEarning", order.getStoreEarning().longValue());
-        statePayload.put("completedAt", order.getCompletedAt() != null
-                ? order.getCompletedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toOffsetDateTime().toString()
-                : null);
-        statePayload.put("reservationId", order.getReservationId() != null ? order.getReservationId().toString() : null);
-        statePayload.put("items", items.stream()
-                .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))
-                .toList());
-
-        outboxPort.append(EventEnvelope.create(
-                MessagingNames.ORDER_STATE_CHANGED_EVENT,
-                "Order",
-                order.getId().toString(),
-                order.getAggregateVersion(),
-                correlationId,
-                null,
-                null,
-                statePayload));
+        outboxPort.append(OrderOutboxSupport.stateChangedEvent(
+                order, orderItemRepository.findByOrderId(order.getId()), correlationId, null));
     }
 }

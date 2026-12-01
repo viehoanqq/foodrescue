@@ -1,0 +1,757 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Ma hoa tieng Viet tuong thich pdfLaTeX / Overleaf ---
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% --- Bo cuc trang chuan do an mon hoc ---
+\usepackage{geometry}
+\geometry{left=3.0cm, right=2.0cm, top=2.5cm, bottom=2.5cm}
+\usepackage{setspace}
+\onehalfspacing
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0.8cm}
+
+% --- Bang bieu, Hinh anh, So do, Lien ket ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage[unicode,hidelinks]{hyperref}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textit{Đồ án môn học J2EE --- Hệ thống FoodRescue}}
+\fancyhead[R]{\small\textit{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{\thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% --- Macro khung chen anh (bien dich PDF ngay ca khi chua chup anh PNG) ---
+% Khi da chup anh luu vao thu muc images/, bo chu thich dong \includegraphics va xoa khoi \fbox
+\newcommand{\anhsanpham}[3]{%
+  \begin{figure}[H]
+    \centering
+    %\includegraphics[width=0.92\textwidth]{images/#1}
+    \fbox{%
+      \begin{minipage}{0.92\textwidth}
+        \vspace{0.75cm}
+        \centering
+        \textbf{[KHUNG CHÈN ẢNH MINH HỌA]}\\[4pt]
+        \texttt{\detokenize{images/#1}}\\[4pt]
+        \small\textit{#2}
+        \vspace{0.75cm}
+      \end{minipage}%
+    }
+    \caption{#3}
+    \label{fig:#1}
+  \end{figure}%
+}
+
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+% ==============================================================================
+% TRANG BIA
+% ==============================================================================
+\begin{titlepage}
+  \centering
+  {\large\textbf{[TÊN TRƯỜNG ĐẠI HỌC]}}\\[4pt]
+  {\large\textbf{[KHOA CÔNG NGHỆ THÔNG TIN]}}\\[0.5cm]
+  {\normalsize\textbf{--- o0o ---}}\\[1.4cm]
+
+  \rule{\textwidth}{1.5pt}\\[0.5cm]
+  {\Large\textbf{BÁO CÁO ĐỒ ÁN MÔN HỌC J2EE}}\\[0.5cm]
+  {\LARGE\textbf{XÂY DỰNG HỆ THỐNG THƯƠNG MẠI ĐIỆN TỬ GIẢI CỨU THỰC PHẨM DƯ THỪA (FOODRESCUE) THEO KIẾN TRÚC MICROSERVICES}}\\[0.4cm]
+  \rule{\textwidth}{1.5pt}\\[1.6cm]
+
+  \begin{flushleft}
+  \begin{tabularx}{\textwidth}{L{5.0cm} Y}
+    \textbf{Giảng viên hướng dẫn:} & [Học hàm/Học vị, Họ và tên GVHD] \\[8pt]
+    \textbf{Nhóm sinh viên thực hiện:} & 1. [Họ và tên Thành viên A] --- MSSV: [...] \\
+                                         & 2. [Họ và tên Thành viên B] --- MSSV: [...] \\
+                                         & 3. [Họ và tên Thành viên C] --- MSSV: [...] \\
+                                         & 4. [Họ và tên Thành viên D] --- MSSV: [...] \\[8pt]
+    \textbf{Lớp học phần:} & [Mã lớp --- Học kỳ ... --- Năm học 2025--2026] \\
+  \end{tabularx}
+  \end{flushleft}
+
+  \vfill
+  {\large TP. Hồ Chí Minh, tháng ... năm 2026}
+\end{titlepage}
+
+% ==============================================================================
+% PHAN MO DAU
+% ==============================================================================
+\pagenumbering{roman}
+
+\chapter*{Lời nhận xét của Giảng viên hướng dẫn}
+\addcontentsline{toc}{chapter}{Lời nhận xét của Giảng viên hướng dẫn}
+\vspace{6cm}
+\noindent\dotfill\\[0.8cm]
+\noindent\dotfill\\[0.8cm]
+\noindent\dotfill\\[0.8cm]
+\noindent\dotfill
+
+\begin{flushright}
+\textit{TP. Hồ Chí Minh, ngày ... tháng ... năm 2026}\\
+\textbf{Giảng viên hướng dẫn}\\[1.8cm]
+\textit{(Ký và ghi rõ họ tên)}
+\end{flushright}
+
+\chapter*{Lời cảm ơn}
+\addcontentsline{toc}{chapter}{Lời cảm ơn}
+Nhóm thực hiện xin gửi lời cảm ơn chân thành đến [Tên Giảng viên hướng dẫn] đã tận tình giảng dạy, định hướng kiến trúc hệ thống và góp ý chuyên môn giúp nhóm nắm vững cách thiết kế, xây dựng ứng dụng doanh nghiệp theo công nghệ Java/Spring Boot hiện đại.
+
+Xin cảm ơn quý thầy cô Khoa Công nghệ Thông tin đã tạo điều kiện về tài liệu và môi trường học tập để nhóm nghiên cứu các bài toán phân tán thực tế như tách cơ sở dữ liệu theo dịch vụ, giao tiếp sự kiện tin cậy qua hàng đợi thông điệp, kiểm soát tranh chấp tồn kho và tích hợp cổng thanh toán trực tuyến. Mặc dù nhóm đã nỗ lực hoàn thiện hệ thống và kiểm thử kỹ lưỡng, đồ án khó tránh khỏi những thiếu sót; nhóm rất mong nhận được ý kiến đóng góp từ thầy cô để hoàn thiện sản phẩm hơn nữa.
+
+\chapter*{Tóm tắt đề tài}
+\addcontentsline{toc}{chapter}{Tóm tắt đề tài}
+Lãng phí thực phẩm cuối ngày tại các cửa hàng bánh ngọt, siêu thị thực phẩm và quán ăn diễn ra thường xuyên do hàng hóa không thể bảo quản sang ngày hôm sau, trong khi người tiêu dùng lại có nhu cầu tìm mua thực phẩm chất lượng với chi phí hợp lý. Đề tài \textbf{FoodRescue} giải quyết bài toán này thông qua mô hình thương mại điện tử bán ``túi giải cứu'' (\textit{rescue batch}) với mức giảm tối thiểu 40\% so với giá gốc và hẹn khung giờ nhận hàng trực tiếp tại quầy.
+
+Về mặt kỹ thuật, hệ thống được xây dựng trên nền tảng \textbf{Java 17} và \textbf{Spring Boot 3.3.5} theo kiến trúc \textbf{Microservices} gồm 7 module Maven: \texttt{api-gateway} (Spring Cloud Gateway cổng \texttt{8080}), thư viện hạ tầng dùng chung \texttt{building-blocks} và 5 dịch vụ nghiệp vụ độc lập (\texttt{identity-service}, \texttt{store-service}, \texttt{catalog-inventory-service}, \texttt{order-service}, \texttt{payment-finance-service}), kết hợp giao diện người dùng \textbf{React 18 + Ant Design 6}.
+
+Hệ thống áp dụng nguyên tắc \textit{Database-per-Service} trên hai hệ quản trị cơ sở dữ liệu là \textbf{MySQL 8.4} (\texttt{identity\_db}, \texttt{store\_db}, \texttt{order\_db}) và \textbf{PostgreSQL 17} (\texttt{catalog\_db}, \texttt{finance\_db}) cùng cơ chế quản trị schema bằng \textbf{Flyway}. Tính nhất quán phân tán được bảo đảm qua giao tiếp bất đồng bộ \textbf{RabbitMQ 4} với mẫu \textit{Transactional Outbox / Idempotent Inbox} và \textit{Dead-Letter Queue (DLQ)}. Ngoài các luồng nghiệp vụ cốt lõi, hệ thống còn tích hợp thanh toán \textbf{VNPay HMAC-SHA512}, ước lượng quãng đường/thời gian di chuyển qua \textbf{OSRM}, đăng nhập Google OAuth/OTP email và trợ lý \textbf{AI Chatbot} sử dụng Google Gemini API.
+
+\tableofcontents
+\clearpage
+\listoffigures
+\clearpage
+\listoftables
+\clearpage
+
+\chapter*{Danh mục từ viết tắt và Thuật ngữ}
+\addcontentsline{toc}{chapter}{Danh mục từ viết tắt và Thuật ngữ}
+\begin{tabularx}{\textwidth}{L{3.5cm} Y}
+  \toprule
+  \textbf{Ký hiệu / Thuật ngữ} & \textbf{Giải thích} \\
+  \midrule
+  AMQP & Advanced Message Queuing Protocol (giao thức hàng đợi tin nhắn dùng trên RabbitMQ) \\
+  API / REST & Application Programming Interface / Representational State Transfer \\
+  CQRS & Command Query Responsibility Segregation (tách mô hình đọc projection và mô hình ghi) \\
+  DB & Database (Cơ sở dữ liệu) \\
+  DLQ / DLX & Dead-Letter Queue / Dead-Letter Exchange (hàng đợi lưu thông điệp lỗi) \\
+  DTO & Data Transfer Object (đối tượng truyền tải dữ liệu giữa các tầng) \\
+  ERD & Entity Relationship Diagram (sơ đồ quan hệ thực thể) \\
+  ETA & Estimated Time of Arrival (thời gian di chuyển dự kiến đến cửa hàng) \\
+  FE / BE & Frontend (giao diện người dùng) / Backend (hệ thống dịch vụ máy chủ) \\
+  HMAC & Hash-based Message Authentication Code (mã xác thực chữ ký thông điệp) \\
+  IPN & Instant Payment Notification (webhook thông báo kết quả thanh toán từ cổng VNPay) \\
+  JWT & JSON Web Token (chuỗi mã xác thực phiên làm việc không trạng thái) \\
+  OSRM & Open Source Routing Machine (dịch vụ định tuyến bản đồ và tính quãng đường) \\
+  OTP & One-Time Password (mã xác thực dùng một lần gửi qua email) \\
+  RBAC & Role-Based Access Control (kiểm soát truy cập theo vai trò) \\
+  SPA & Single Page Application (ứng dụng web một trang xây dựng bằng React) \\
+  \bottomrule
+\end{tabularx}
+
+% ==============================================================================
+% NOI DUNG CHINH
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+
+% ------------------------------------------------------------------------------
+\chapter{Tổng quan đề tài}
+% ------------------------------------------------------------------------------
+
+\section{Đặt vấn đề và Lý do chọn đề tài}
+Tại các đô thị lớn, một lượng đáng kể thực phẩm tươi sống, bánh ngọt và đồ ăn chế biến sẵn tại các cửa hàng bán lẻ thường bị tồn đọng vào cuối ngày. Do đặc thù hạn sử dụng ngắn và tiêu chuẩn trưng bày, số thực phẩm còn nguyên giá trị dinh dưỡng này thường bị tiêu hủy, gây tổn thất kinh tế cho đơn vị kinh doanh và gia tăng rác thải hữu cơ. Ở chiều ngược lại, nhiều sinh viên và người lao động mong muốn tiếp cận nguồn thực phẩm an toàn với mức giá tiết kiệm hơn.
+
+Nền tảng \textbf{FoodRescue} được đề xuất nhằm giải quyết bài toán cung -- cầu này thông qua cơ chế mở bán các ``túi giải cứu'' (\textit{rescue batch}) trong khung giờ cố định cuối ngày (\texttt{pickup\_start} đến \texttt{pickup\_end}). Để đảm bảo ý nghĩa giải cứu thực phẩm và thu hút người mua, hệ thống ràng buộc giá giải cứu phải lớn hơn 0 và không vượt quá 60\% giá gốc.
+
+Xét trên góc độ kỹ thuật của môn học \textbf{Phát triển ứng dụng J2EE}, bài toán có nhiều miền nghiệp vụ với đặc tính kỹ thuật khác nhau: miền định danh cần bảo mật và kiểm toán chặt; miền tồn kho đòi hỏi khả năng khóa đồng thời cao nhằm tránh bán vượt số lượng khi nhiều khách chốt đơn cùng lúc; miền tài chính đòi hỏi tính toàn vẹn tuyệt đối khi tạo giao dịch thanh toán VNPay, hoàn tiền và đối soát chi trả. Do đó, nhóm lựa chọn kiến trúc \textbf{Microservices trên hệ sinh thái Spring Boot 3} thay vì kiến trúc nguyên khối (\textit{Monolith}) để phân tách ranh giới trách nhiệm rõ ràng, rèn luyện các kỹ thuật phân tán thực tế như giao tiếp qua hàng đợi sự kiện, đồng bộ bất đồng bộ và kiểm soát bất biến dữ liệu.
+
+\section{Mục tiêu đề tài}
+Đề tài hướng tới hai nhóm mục tiêu chính:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Mục tiêu nghiệp vụ:}
+  \begin{itemize}[leftmargin=1.2em]
+    \item Hỗ trợ cửa hàng đăng ký tham gia hệ thống kèm giấy phép kinh doanh, quản lý nhân viên, thiết lập danh mục và mở bán các lô túi giải cứu theo khung giờ nhận.
+    \item Hỗ trợ khách hàng tìm kiếm cửa hàng và túi giải cứu quanh vị trí hiện tại kèm khoảng cách, thời gian di chuyển ước tính (ETA), thêm giỏ hàng, đặt đơn, thanh toán VNPay và nhận hàng tại cửa hàng bằng mã nhận diện.
+    \item Hỗ trợ quản trị viên kiểm duyệt cửa hàng, thiết lập tỷ lệ hoa hồng, giám sát nhật ký hệ thống, xử lý hoàn tiền và lập kỳ chi trả định kỳ cho cửa hàng.
+  \end{itemize}
+  \item \textbf{Mục tiêu kỹ thuật J2EE:}
+  \begin{itemize}[leftmargin=1.2em]
+    \item Thiết kế từng service theo mô hình \textit{Clean Architecture (Ports \& Adapters)}, tách biệt hoàn toàn luật miền nghiệp vụ khỏi tầng giao tiếp và cơ sở dữ liệu.
+    \item Áp dụng \textit{Database-per-Service} (3 cơ sở dữ liệu MySQL 8.4 và 2 cơ sở dữ liệu PostgreSQL 17) kết hợp Flyway quản lý phiên bản schema.
+    \item Bảo đảm tính tin cậy trong giao dịch phân tán thông qua \textit{Transactional Outbox}, \textit{Idempotent Inbox}, \textit{Idempotency-Key}, khóa nguyên tử và hàng đợi lỗi \textit{Dead-Letter Queue}.
+  \end{itemize}
+\end{enumerate}
+
+\section{Đối tượng sử dụng và Phạm vi hệ thống}
+Hệ thống phân quyền truy cập chặt chẽ cho 4 nhóm tác nhân chính (RBAC):
+
+\begin{table}[H]
+  \centering
+  \caption{Phạm vi chức năng theo 4 nhóm tác nhân trong hệ thống}
+  \label{tab:actors}
+  \begin{tabularx}{\textwidth}{L{3.2cm} L{3.0cm} Y}
+    \toprule
+    \textbf{Tác nhân} & \textbf{Mã vai trò} & \textbf{Chức năng chính đảm nhiệm} \\
+    \midrule
+    Khách hàng (và khách vãng lai) & \texttt{CUSTOMER} & Đăng ký OTP/Google, cập nhật hồ sơ \& vị trí; tìm cửa hàng/túi theo bán kính \& ETA; hỏi đáp Chatbot AI; quản lý giỏ hàng, đặt đơn, thanh toán VNPay, hủy đơn, xem mã pickup và gửi đánh giá. \\
+    Chủ cửa hàng & \texttt{STORE\_OWNER} & Nộp hồ sơ đăng ký cửa hàng, cập nhật thông tin cửa hàng \& tài khoản ngân hàng, tạo/khóa nhân viên, quản lý danh mục \& lô túi giải cứu, xem đánh giá, đơn hàng, doanh thu và sao kê chi trả. \\
+    Nhân viên cửa hàng & \texttt{STORE\_STAFF} & Xem danh mục/túi thuộc cửa hàng, điều chỉnh tăng/giảm tồn kho kèm lý do, tra cứu mã pickup và xác nhận bàn giao túi cho khách tại quầy. \\
+    Quản trị viên & \texttt{ADMIN} & Quản lý người dùng (khóa/mở khóa/reset mật khẩu), tra cứu nhật ký kiểm toán, duyệt/từ chối/khóa cửa hàng, chỉnh hoa hồng, xử lý hoàn tiền, tạo/xác nhận kỳ chi trả và xem dashboard tổng quan. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân công công việc và Hiện trạng hoàn thiện hệ thống}
+Dự án được phân chia trách nhiệm cho 4 thành viên theo từng miền microservice kết hợp các phần việc hạ tầng chung (\texttt{contracts/phan-cong-4-nguoi-theo-service.md}): Thành viên A phụ trách \texttt{identity-service}, \texttt{store-service} và cấu hình Gateway/Compose tích hợp; Thành viên B phụ trách \texttt{catalog-inventory-service}; Thành viên C phụ trách \texttt{order-service}; Thành viên D phụ trách \texttt{payment-finance-service}.
+
+\begin{table}[H]
+  \centering
+  \caption{Đánh giá trung thực hiện trạng hoàn thiện các phân hệ đến thời điểm báo cáo}
+  \label{tab:status}
+  \begin{tabularx}{\textwidth}{L{3.6cm} L{4.8cm} Y}
+    \toprule
+    \textbf{Phân hệ} & \textbf{Backend, DB \& Kiểm thử} & \textbf{Frontend \& Ghi chú hoàn thiện} \\
+    \midrule
+    \texttt{api-gateway} \& \texttt{building-blocks} & Đã hoàn thiện định tuyến, bộ lọc JWT, kiểm tra nội bộ, \texttt{/api/health} và API AI Chatbot Gemini & Đã có widget chat \texttt{CustomerChatWidget.jsx} trên nhánh phát triển \texttt{feat-chatbot}. \\
+    \texttt{identity-service} & Hoàn thiện API, Flyway \texttt{V1..V7}, OTP email, Google OAuth, Audit triggers, Consumers \& 8 lớp Test & Đã nối API thật đầy đủ cho đăng nhập, đăng ký, quên mật khẩu, hồ sơ, quản trị user \& audit. \\
+    \texttt{store-service} & Hoàn thiện API, Flyway \texttt{V1..V4}, Outbox lease/claim, Internal endpoints \& 4 lớp Test & Đã nối API thật cho đăng ký mở cửa hàng, hồ sơ, nhân viên, đánh giá và admin duyệt cửa hàng. \\
+    \texttt{catalog-inventory} & Hoàn thiện API, Flyway \texttt{V1..V4}, OSRM + fallback, khóa tồn kho nguyên tử, 4 Enum miền \& 6 lớp Test & Đã nối API thật tìm túi (\texttt{/batches}) và quản lý danh mục/túi; Outbox backoff cần đồng bộ như Store/Finance. \\
+    \texttt{order-service} & Hoàn thiện API, Flyway \texttt{V1..V3}, \texttt{Idempotency-Key}, Recovery Worker, Scheduler, 3 Consumers \& 6 lớp Test & Giao diện FE Order/Pickup hiện minh họa bằng \texttt{useDemo()}; luồng \texttt{COMMITTED}/\texttt{EXPIRED} với Catalog đang hoàn thiện tiếp. \\
+    \texttt{payment-finance} & Hoàn thiện VNPay HMAC-SHA512, Refund + Reconciliation, Payout + Bank Snapshot, 4 lớp Integration Test & Có bộ \texttt{finance.postman\_collection.json}; giao diện FE doanh thu/tài chính Admin dùng \texttt{useDemo()}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\chapter{Cơ sở lý thuyết và Công nghệ sử dụng}
+% ------------------------------------------------------------------------------
+
+\section{Nền tảng Java 17, Spring Boot 3 và Spring Cloud Gateway}
+Dự án sử dụng \textbf{Java 17 (LTS)} làm ngôn ngữ phát triển chính, khai thác các tính năng hiện đại như \texttt{record} để định nghĩa DTO bất biến (\textit{immutable}) ở tầng giao tiếp và miền nghiệp vụ, kết hợp gói \texttt{java.time} chuẩn hóa múi giờ \texttt{Asia/Ho\_Chi\_Minh}. Toàn bộ 7 module được quản lý tập trung qua Maven multi-module tại \texttt{services/pom.xml} trên nền \textbf{Spring Boot 3.3.5}.
+
+Tại cửa ngõ hệ thống, \textbf{Spring Cloud Gateway 2023.0.2} chạy trên mô hình lập trình phản ứng (\textit{Reactive / WebFlux}) tại cổng \texttt{8080}, đảm nhiệm định tuyến yêu cầu từ phía khách đến 5 dịch vụ phía sau, tổng hợp trạng thái kết nối cơ sở dữ liệu qua \texttt{/api/health} và phục vụ điểm cuối trợ lý AI \texttt{POST /api/chat}.
+
+\section{Bảo mật phân tán và Xác thực đa phương thức}
+Do hệ thống tách thành nhiều tiến trình chạy độc lập, cơ chế bảo mật được thiết kế theo hai lớp:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Xác thực người dùng đầu cuối (Stateless JWT + Live Token Check):} \texttt{identity-service} cấp phát JWT bằng thư viện \texttt{jjwt 0.12.6}. Tại từng dịch vụ tài nguyên, bộ lọc \texttt{BearerUserFilter} (nằm trong \texttt{building-blocks}) sử dụng \texttt{AccessTokenVerifier} để giải mã token, đồng thời gọi \texttt{IdentityStatusClient} tới \texttt{/internal/users/\{id\}/status} nhằm kiểm tra tài khoản có bị khóa hay \texttt{token\_version} đã bị tăng (do đổi mật khẩu/reset mật khẩu/nâng quyền chủ cửa hàng) hay chưa. Nhờ đó, hệ thống vẫn khắc phục được nhược điểm ``không thể thu hồi JWT trước hạn'' của mô hình stateless truyền thống.
+  \item \textbf{Xác thực dịch vụ nội bộ (\texttt{/internal/**}):} Mọi API service-to-service không đi qua Gateway và bắt buộc truyền header \texttt{X-Internal-Key}, được kiểm tra qua \texttt{InternalKeyVerifier}. Riêng endpoint nhạy cảm đọc tài khoản ngân hàng chi trả (\texttt{GET /internal/stores/\{id\}/payout-account}) sử dụng khóa riêng \texttt{FINANCE\_STORE\_API\_KEY} để hạn chế phạm vi truy cập chỉ cho \texttt{payment-finance-service}.
+  \item \textbf{Google Sign-In và OTP Email:} Hỗ trợ đăng nhập nhanh qua xác thực Google ID Token (\texttt{/api/auth/google}), và quy trình xác thực email bằng mã OTP 6 chữ số có thời hạn gửi qua SMTP. Mã OTP được băm một chiều (lưu trong cột \texttt{code\_hash CHAR(64)}) kèm giới hạn số lần thử (\texttt{attempts}) và thời gian gửi lại (\texttt{resend\_after}).
+\end{itemize}
+
+\section{Kiến trúc sạch (Clean Architecture) và Các Design Pattern áp dụng}
+Mỗi microservice được tổ chức thống nhất thành 4 tầng phụ thuộc hướng tâm theo nguyên lý \textit{Clean Architecture / Hexagonal Architecture}:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{\texttt{api}:} Chứa các \texttt{RestController}, Request/Response DTO, Validation và Exception Handler. Tầng này chỉ giao tiếp với tầng \texttt{application}.
+  \item \textbf{\texttt{application}:} Chứa các lớp \texttt{UseCase} điều phối luồng nghiệp vụ và các interface Port vào/ra (\texttt{port.in}, \texttt{port.out}).
+  \item \textbf{\texttt{domain}:} Chứa thực thể thuần Java (\texttt{model}), các miền trạng thái (\texttt{enums}) và ngoại lệ miền (\texttt{exception}), hoàn toàn độc lập với JPA, HTTP hay RabbitMQ.
+  \item \textbf{\texttt{infrastructure}:} Cài đặt các Port ra thông qua Spring Data JPA/JDBC Adapter, HTTP Client nội bộ/ngoài (OSRM, VNPay) và RabbitMQ Publisher/Consumer.
+\end{itemize}
+
+Bên cạnh kiến trúc phân tầng, đồ án áp dụng các \textbf{Design Pattern} thiết thực giải quyết trực tiếp các vấn đề thực tế của mã nguồn:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Strategy Pattern (\texttt{PaymentGateway} $\rightarrow$ \texttt{VnPayGateway}):} Trong \texttt{payment-finance-service}, tầng \texttt{application} chỉ làm việc qua giao diện \texttt{PaymentGateway} với hai phương thức \texttt{url(...)} và \texttt{verify(...)}. Lớp \texttt{VnPayGateway} cài đặt riêng quy tắc tạo chữ ký HMAC-SHA512 và kiểm tra phản hồi của VNPay. Thiết kế này tách biệt hoàn toàn logic thanh toán khỏi nghiệp vụ sổ cái \texttt{FinanceUseCase}, giúp dễ dàng mở rộng thêm cổng thanh toán khác (như MoMo hoặc môi trường Sandbox mô phỏng) mà không sửa đổi UseCase.
+  \item \textbf{Rich Domain Enum (Thay thế State Pattern phân mảnh):} Các thực thể như \texttt{OrderStatus}, \texttt{PaymentStatus}, \texttt{StoreStatus}, \texttt{BatchStatus} và \texttt{ReservationStatus} đóng gói trực tiếp các phương thức kiểm tra hợp lệ nghiệp vụ (như \texttt{canCancelByCustomer()}, \texttt{isLatePaymentRefundable()}, \texttt{isStockAdjustable()}, \texttt{canCommit()}). Giải pháp này gom toàn bộ luật trạng thái về một nơi trong Domain nhưng gọn nhẹ hơn State Pattern truyền thống khi số lượng trạng thái hữu hạn và không cần tách nhiều lớp con xử lý hành vi phức tạp.
+  \item \textbf{Shared Kernel (\texttt{building-blocks}):} Gom các thành phần hạ tầng dùng chung không chứa nghiệp vụ như \texttt{EventEnvelope}, \texttt{MessagingNames}, \texttt{BearerUserFilter}, \texttt{InternalServiceClient} và \texttt{DatabaseHealthController} vào một thư viện Maven dùng chung cho toàn bộ các service.
+  \item \textbf{Transactional Outbox và Idempotent Inbox:} Khi một service thay đổi trạng thái nghiệp vụ (ví dụ duyệt cửa hàng hoặc xác nhận thanh toán), dữ liệu nghiệp vụ và bản ghi sự kiện vào bảng \texttt{outbox\_events} được lưu trong \textit{cùng một local database transaction}. Tiến trình nền đọc Outbox đẩy lên RabbitMQ sau khi commit thành công. Ở đầu nhận, bảng \texttt{inbox\_events} có khóa chính kép \texttt{(consumer\_name, event\_id)} giúp phát hiện và bỏ qua thông điệp gửi lặp từ broker.
+  \item \textbf{Compensation và Recovery Worker:} Do không dùng khóa phân tán hai pha (2PC), quy trình đặt đơn và tài chính sử dụng cơ chế bù trừ. Nếu \texttt{CreateOrderUseCase} đã gọi Catalog giữ tồn kho thành công nhưng bước lưu đơn vào MySQL thất bại, hệ thống ghi nhận vào bảng \texttt{reservation\_recovery} để \texttt{ReservationRecoveryWorker} tự động gọi API trả lại tồn kho. Tương tự, \texttt{RefundReconciliation} quét mỗi 30 giây để phát hiện đơn đã thanh toán muộn khi đơn đã hủy/hết hạn nhằm sinh yêu cầu hoàn tiền bù.
+\end{enumerate}
+
+\section{Polyglot Persistence, Flyway và Giao tiếp bất đồng bộ RabbitMQ}
+\begin{table}[H]
+  \centering
+  \caption{Lý do lựa chọn công nghệ CSDL và Hạ tầng cho từng phân hệ}
+  \label{tab:tech-stack}
+  \begin{tabularx}{\textwidth}{L{3.6cm} L{4.0cm} Y}
+    \toprule
+    \textbf{Công nghệ} & \textbf{Phân hệ áp dụng} & \textbf{Đặc điểm khai thác thực tế} \\
+    \midrule
+    \textbf{MySQL 8.4} & \texttt{identity\_db}, \texttt{store\_db}, \texttt{order\_db} & Lưu trữ dữ liệu giao dịch tài khoản, hồ sơ cửa hàng, giỏ hàng và đơn hàng với \texttt{CHECK} constraints và Trigger append-only. \\
+    \textbf{PostgreSQL 17} & \texttt{catalog\_db}, \texttt{finance\_db} & Khai thác \textit{Partial Unique Index} (\texttt{WHERE published\_at IS NULL}, \texttt{uq\_payment\_live\_order}), kiểu \texttt{JSONB} và khóa \texttt{pg\_advisory\_xact\_lock}. \\
+    \textbf{Flyway Migration} & Cả 5 microservices & Tự động hóa tiến hóa schema theo từng phiên bản \texttt{V1..Vn} khi khởi động, bảo đảm đồng nhất giữa môi trường dev, test và Docker. \\
+    \textbf{RabbitMQ 4 (AMQP)} & Giao tiếp liên dịch vụ & Sử dụng Topic Exchange \texttt{foodrescue.events} kết hợp Dead-Letter Exchange \texttt{foodrescue.dlx} và Dead-Letter Queue lưu message lỗi. \\
+    \textbf{React 18 + Vite 8 + Ant Design 6} & \texttt{frontend/} & Giao diện SPA phân quyền theo route, tích hợp bản đồ Leaflet, mã QR nhận hàng \texttt{qrcode.react} và biểu đồ doanh thu \texttt{recharts}. \\
+    \textbf{Docker Compose} & Toàn hệ thống & Điều phối MySQL (\texttt{3307}), PostgreSQL (\texttt{5433}), RabbitMQ (\texttt{5672}/\texttt{15672}), tùy chọn MongoDB (\texttt{27018}) và 6 dịch vụ Java. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\chapter{Phân tích và Thiết kế hệ thống}
+% ------------------------------------------------------------------------------
+
+\section{Phân tích yêu cầu chức năng và phi chức năng}
+\subsection*{Yêu cầu chức năng}
+Các yêu cầu nghiệp vụ được phân rã theo 6 miền chức năng chính:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Quản lý định danh và bảo mật:} Đăng ký qua OTP email, đăng nhập mật khẩu/Google OAuth, quên mật khẩu OTP, cập nhật hồ sơ/tọa độ, khóa/mở khóa/reset mật khẩu tài khoản và ghi nhận nhật ký kiểm toán tập trung.
+  \item \textbf{Quản lý cửa hàng và nhân sự:} Gửi hồ sơ mở cửa hàng kèm giấy phép, quản trị viên duyệt/từ chối/khóa và cài đặt tỷ lệ hoa hồng (0--50\%), chủ cửa hàng quản lý thông tin ngân hàng và tài khoản nhân viên, khách hàng xem và viết đánh giá.
+  \item \textbf{Quản lý danh mục và tồn kho giải cứu:} Quản lý danh mục theo cửa hàng (hỗ trợ ẩn không ảnh hưởng túi cũ), tạo/cập nhật/hủy lô túi (giá cứu $\le 60\%$ giá gốc), điều chỉnh tồn kho kèm sổ kho bất biến, tìm kiếm túi theo bán kính và quãng đường/ETA từ OSRM.
+  \item \textbf{Giỏ hàng, Đặt đơn và Nhận hàng tại quầy:} Thêm/sửa/xóa giỏ hàng theo một cửa hàng, đặt đơn giữ tồn kho nguyên tử, hủy đơn theo điều kiện trạng thái, cấp mã nhận hàng 6 ký tự (\texttt{pickup\_code}), tra cứu/bàn giao tại cửa hàng và tự động hết hạn thanh toán hoặc \texttt{NO\_SHOW}.
+  \item \textbf{Thanh toán, Hoàn tiền và Chi trả:} Sinh URL VNPay có thời hạn, tiếp nhận webhook IPN và Return URL, xử lý yêu cầu hoàn tiền khi hủy đơn đã trả hoặc thanh toán muộn, tạo kỳ chi trả (\textit{payout}) kèm danh sách đơn chi tiết, sao kê doanh thu cửa hàng và đối soát Admin.
+  \item \textbf{Hỗ trợ thông minh và Giám sát:} Tư vấn túi giải cứu qua Chatbot AI (\texttt{POST /api/chat}) có nhận thức vị trí và đơn hàng của khách; kiểm tra sức khỏe 5 cơ sở dữ liệu qua \texttt{GET /api/health}.
+\end{enumerate}
+
+\subsection*{Yêu cầu phi chức năng}
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Chống bán vượt tồn kho (\textit{Concurrency Control}):} Khi nhiều khách hàng đặt mua cùng một lô túi, tầng Catalog phải khóa bản ghi theo thứ tự ID tăng dần kết hợp \texttt{pg\_advisory\_xact\_lock} nhằm loại bỏ deadlock và bảo đảm \texttt{remaining\_quantity} không bao giờ âm.
+  \item \textbf{Tính bất biến và chống lặp (\textit{Idempotency}):} Các thao tác tạo đơn, giữ tồn kho, tạo link VNPay và tạo kỳ chi trả bắt buộc sử dụng khóa chống lặp (\texttt{Idempotency-Key} / \texttt{reservation\_id}); đầu nhận RabbitMQ chống trùng qua \texttt{inbox\_events}.
+  \item \textbf{Truy vết phân tán và Tính cô lập dữ liệu:} Mỗi dịch vụ không được phép truy vấn trực tiếp vào CSDL của dịch vụ khác; mọi giao dịch xuyên dịch vụ truyền \texttt{X-Correlation-Id} để đối chiếu log khi xảy ra sự cố.
+\end{itemize}
+
+\section{Đặc tả các Use Case cốt lõi}
+\begin{table}[H]
+  \centering
+  \caption{Đặc tả các Use Case trọng tâm của hệ thống FoodRescue}
+  \label{tab:usecases}
+  \begin{tabularx}{\textwidth}{L{3.2cm} L{2.3cm} L{3.0cm} Y}
+    \toprule
+    \textbf{Use Case} & \textbf{Tác nhân} & \textbf{Tiền điều kiện} & \textbf{Luồng xử lý chính \& Hậu điều kiện} \\
+    \midrule
+    UC01: Đăng ký \& Duyệt cửa hàng & \texttt{CUSTOMER}, \texttt{ADMIN} & Tài khoản \texttt{CUSTOMER} đang hoạt động, chưa sở hữu cửa hàng & Khách gửi form \texttt{multipart} kèm giấy phép $\rightarrow$ lưu \texttt{stores} ở trạng thái \texttt{PENDING}. Admin duyệt $\rightarrow$ chuyển \texttt{APPROVED}, lưu Outbox \texttt{store.status-changed.v1}. \texttt{identity-service} nhận sự kiện, đổi role chủ thành \texttt{STORE\_OWNER} và tăng \texttt{token\_version}. \\
+    UC02: Mở bán \& Tìm túi theo OSRM & \texttt{STORE\_OWNER}, Khách hàng & Cửa hàng \texttt{APPROVED}; danh mục thuộc cửa hàng đang hoạt động & Chủ tạo lô túi (giá cứu $\le 60\%$ giá gốc) $\rightarrow$ ghi \texttt{stock\_movements} (\texttt{LISTED}). Khi khách tìm trên \texttt{/api/batches}, hệ thống lọc túi hợp lệ và gọi OSRM Table API tính quãng đường/ETA (nếu lỗi OSRM tự fallback về khoảng cách chim bay \texttt{STRAIGHT\_LINE}). \\
+    UC03: Đặt đơn giữ tồn kho & \texttt{CUSTOMER} & Giỏ hàng có từ 1 sản phẩm thuộc cùng 1 cửa hàng; có \texttt{Idempotency-Key} & Order kiểm tra \texttt{checkout-policy} của Store, gọi \texttt{POST /internal/reservations} giữ tồn kho, tính hoa hồng và lưu \texttt{orders}, \texttt{order\_items}, \texttt{outbox\_events} (\texttt{order.state-changed.v1}). Nếu lưu DB lỗi, \texttt{ReservationRecoveryWorker} tự gọi trả tồn kho. \\
+    UC04: Thanh toán VNPay \& Xác nhận đơn & \texttt{CUSTOMER}, Hệ thống VNPay & Đơn ở trạng thái \texttt{PENDING\_PAYMENT}, \texttt{UNPAID}, còn hạn & Client gọi \texttt{POST /api/payments/vnpay-url}; Finance kiểm tra \texttt{payment-intent}, tạo bản ghi \texttt{payments.PENDING} và trả URL ký HMAC-SHA512. Khi VNPay gọi IPN hợp lệ, Finance cập nhật \texttt{SUCCESS} và phát \texttt{payment.succeeded.v1}; Order chuyển đơn sang \texttt{CONFIRMED}. \\
+    UC05: Giao túi \& Chi trả Payout & \texttt{STORE\_STAFF}, \texttt{ADMIN} & Đơn đã \texttt{CONFIRMED}; cuối kỳ có đơn \texttt{COMPLETED}/\texttt{NO\_SHOW} đã trả tiền & Nhân viên tra cứu mã pickup 6 ký tự và bấm bàn giao $\rightarrow$ đơn sang \texttt{COMPLETED}. Admin tạo \texttt{payouts} (khóa \texttt{PESSIMISTIC\_WRITE} các \texttt{order\_snapshots} hợp lệ, lấy tài khoản ngân hàng trực tiếp từ Store) rồi xác nhận \texttt{PAID} kèm mã chuyển khoản. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Kiến trúc tổng thể và Luồng tương tác liên dịch vụ}
+Hệ thống sử dụng một \texttt{api-gateway} duy nhất tại cổng \texttt{8080} làm điểm vào cho giao diện React (\texttt{:5173}). Mọi cuộc gọi đồng bộ giữa các dịch vụ sử dụng đường dẫn nội bộ \texttt{/internal/**} có kiểm tra khóa \texttt{X-Internal-Key}, trong khi cập nhật trạng thái không đồng bộ được truyền qua RabbitMQ (Hình~\ref{fig:arch}).
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    box/.style={draw, rounded corners=3pt, minimum width=2.5cm, minimum height=0.95cm, align=center, font=\scriptsize, fill=blue!5},
+    gw/.style={draw, rounded corners=3pt, minimum width=10.2cm, minimum height=0.85cm, align=center, font=\scriptsize\bfseries, fill=orange!12},
+    infra/.style={draw, rounded corners=3pt, minimum width=5.6cm, minimum height=0.85cm, align=center, font=\scriptsize, fill=green!7},
+    ext/.style={draw, dashed, rounded corners=3pt, minimum width=2.3cm, minimum height=0.75cm, align=center, font=\scriptsize, fill=gray!8},
+    arr/.style={-{Stealth[scale=0.8]}, thick},
+    darr/.style={-{Stealth[scale=0.8]}, dashed}
+  ]
+    \node[box, fill=gray!10, minimum width=4.8cm] (fe) at (0, 3.0) {\textbf{React 18 SPA Frontend}\\(Vite + Ant Design, \texttt{:5173})};
+    \node[ext] (gem) at (-4.3, 3.0) {Gemini API};
+    \node[gw] (gw) at (0, 1.65) {\textbf{API Gateway (\texttt{:8080})} --- JWT Filter, Routing, \texttt{/api/health}, Chatbot API};
+
+    \node[box] (id)  at (-3.6, 0.0) {\textbf{identity-service}\\\texttt{:8082} (MySQL)};
+    \node[box] (st)  at (0.0,  0.0) {\textbf{store-service}\\\texttt{:8083} (MySQL)};
+    \node[box] (cat) at (3.6,  0.0) {\textbf{catalog-inventory}\\\texttt{:8084} (PostgreSQL)};
+    \node[ext] (osrm) at (6.4, 0.0) {OSRM API};
+
+    \node[box, minimum width=2.6cm] (ord) at (-1.8, -1.65) {\textbf{order-service}\\\texttt{:8085} (MySQL)};
+    \node[box, minimum width=2.6cm] (fin) at (1.8,  -1.65) {\textbf{payment-finance}\\\texttt{:8086} (PostgreSQL)};
+    \node[ext] (vnp) at (5.3, -1.65) {VNPay Sandbox};
+
+    \node[infra] (rmq) at (0, -3.2) {\textbf{RabbitMQ 4} (\texttt{:5672 / :15672}) --- Exchange \texttt{foodrescue.events} \& \texttt{foodrescue.dlx}};
+
+    \draw[arr] (fe.south) -- node[right, font=\tiny]{REST + JWT} (gw.north);
+    \draw[darr] (gem.south) -- ([xshift=-4.3cm]gw.north);
+
+    % Gateway -> 5 services
+    \draw[arr] ([xshift=-3.6cm]gw.south) -- (id.north);
+    \draw[arr] (gw.south) -- (st.north);
+    \draw[arr] ([xshift=3.6cm]gw.south) -- (cat.north);
+    \draw[arr] ([xshift=-1.8cm]gw.south) -- (ord.north);
+    \draw[arr] ([xshift=1.8cm]gw.south) -- (fin.north);
+
+    % External & internal HTTP
+    \draw[darr] (cat.east) -- (osrm.west);
+    \draw[darr] (fin.east) -- (vnp.west);
+    \draw[arr, blue!70!black] (ord.east) -- node[above, font=\tiny]{\texttt{/internal}} (fin.west);
+    \draw[arr, blue!70!black] (ord.north east) -- (cat.south west);
+
+    % Async RabbitMQ
+    \draw[arr, purple!70!black] (id.south) |- ([yshift=0.15cm]rmq.west);
+    \draw[arr, purple!70!black] (ord.south) -- ([xshift=-1.8cm]rmq.north);
+    \draw[arr, purple!70!black] (fin.south) -- ([xshift=1.8cm]rmq.north);
+    \draw[arr, purple!70!black] (cat.south) |- ([yshift=0.15cm]rmq.east);
+  \end{tikzpicture}
+  \caption{Kiến trúc tổng thể hệ thống Microservices FoodRescue}
+  \label{fig:arch}
+\end{figure}
+
+Hình~\ref{fig:sequence} minh họa trình tự tương tác giữa các dịch vụ trong kịch bản cốt lõi: Khách hàng đặt đơn giữ tồn kho, tạo đường dẫn thanh toán VNPay và tiếp nhận callback IPN xác nhận đơn hoặc hoàn tiền nếu đơn đã hết hạn/bị hủy trước đó.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+    actor/.style={draw, fill=blue!6, rounded corners=2pt, minimum width=2.3cm, minimum height=0.65cm, align=center, font=\scriptsize\bfseries},
+    msg/.style={-{Stealth[scale=0.75]}, thick},
+    ret/.style={-{Stealth[scale=0.75]}, dashed},
+    lbl/.style={font=\tiny, fill=white, inner sep=1pt}
+  ]
+    \node[actor] (u) at (0, 0) {Khách hàng / FE};
+    \node[actor] (o) at (4.1, 0) {\texttt{order-service}};
+    \node[actor] (c) at (8.2, 0) {\texttt{catalog-inventory}};
+    \node[actor] (f) at (12.3, 0) {\texttt{payment-finance}};
+
+    % Lifelines
+    \draw[gray, dashed] (0,-0.35) -- (0,-6.6);
+    \draw[gray, dashed] (4.1,-0.35) -- (4.1,-6.6);
+    \draw[gray, dashed] (8.2,-0.35) -- (8.2,-6.6);
+    \draw[gray, dashed] (12.3,-0.35) -- (12.3,-6.6);
+
+    % Step 1: Create order & reserve
+    \draw[msg] (0,-0.9) -- node[above, lbl]{1. \texttt{POST /api/orders} (Idempotency-Key)} (4.1,-0.9);
+    \draw[msg] (4.1,-1.55) -- node[above, lbl]{2. \texttt{POST /internal/reservations} (khóa atomic)} (8.2,-1.55);
+    \draw[ret] (8.2,-2.1) -- node[above, lbl]{3. Trả \texttt{reservationId}, giá \& khung giờ} (4.1,-2.1);
+    \draw[ret] (4.1,-2.65) -- node[above, lbl]{4. Lưu đơn \texttt{PENDING\_PAYMENT} + Outbox} (0,-2.65);
+
+    % Step 2: Get VNPay URL
+    \draw[msg] (0,-3.35) -- node[above, lbl]{5. \texttt{POST /api/payments/vnpay-url}} (12.3,-3.35);
+    \draw[msg] (12.3,-3.95) -- node[above, lbl]{6. \texttt{GET /internal/orders/\{id\}/payment-intent}} (4.1,-3.95);
+    \draw[ret] (12.3,-4.5) -- node[above, lbl]{7. Lưu \texttt{payments.PENDING}, trả URL ký HMAC} (0,-4.5);
+
+    % Step 3: VNPay IPN -> RabbitMQ
+    \draw[msg, blue!70!black] (0,-5.15) -- node[above, lbl]{8. Callback \texttt{GET /api/payments/vnpay/ipn}} (12.3,-5.15);
+    \draw[msg, purple!70!black] (12.3,-5.8) -- node[above, lbl]{9. RabbitMQ: \texttt{payment.succeeded.v1} (Outbox)} (4.1,-5.8);
+    \draw[ret, purple!70!black] (4.1,-6.35) -- node[above, lbl]{10. Cập nhật \texttt{CONFIRMED} (hoặc hoàn tiền nếu đã hủy)} (0,-6.35);
+  \end{tikzpicture}
+  \caption{Biểu đồ tuần tự luồng Đặt đơn giữ tồn kho và Thanh toán VNPay}
+  \label{fig:sequence}
+\end{figure}
+
+\section{Thiết kế Cơ sở dữ liệu (Database-per-Service)}
+Mỗi dịch vụ sở hữu hoàn toàn một cơ sở dữ liệu độc lập, không có khóa ngoại xuyên DB (các trường \texttt{store\_id}, \texttt{order\_id}, \texttt{customer\_id} giữa các dịch vụ chỉ lưu ở dạng khóa tham chiếu vô hướng). Schema được quản lý hoàn toàn bằng Flyway qua các script \texttt{V1\_\_baseline.sql} đến \texttt{Vn\_\_...sql}.
+
+\begin{table}[H]
+  \centering
+  \caption{Chi tiết cơ sở dữ liệu, các bảng và ràng buộc toàn vẹn chính của 5 dịch vụ}
+  \label{tab:db-details}
+  \begin{tabularx}{\textwidth}{L{3.1cm} L{2.6cm} Y}
+    \toprule
+    \textbf{Database (Engine)} & \textbf{Các bảng chính} & \textbf{Khóa, Ràng buộc dữ liệu \& Điểm thiết kế nổi bật} \\
+    \midrule
+    \texttt{identity\_db} (MySQL 8.4, \texttt{V1..V7}) & \texttt{users}, \texttt{audit\_logs}, \texttt{email\_otps}, \texttt{store\_status\_projection}, \texttt{outbox\_events}, \texttt{inbox\_events} &
+      \texttt{users} có \texttt{email UNIQUE}, \texttt{google\_sub UNIQUE}, \texttt{token\_version}, ràng buộc nhân viên phải có \texttt{store\_id}. \texttt{email\_otps} dùng khóa kép \texttt{(otp\_type, email)} lưu mã băm \texttt{code\_hash CHAR(64)}. \texttt{audit\_logs} gắn trigger \texttt{trg\_audit\_no\_update}/\texttt{delete} bảo vệ chỉ ghi thêm (\textit{append-only}). \\
+    \texttt{store\_db} (MySQL 8.4, \texttt{V1..V4}) & \texttt{stores}, \texttt{reviews}, \texttt{outbox\_events}, \texttt{inbox\_events} &
+      \texttt{stores} có \texttt{owner\_id UNIQUE}, \texttt{aggregate\_version}, ràng buộc \texttt{close\_time > open\_time}, hoa hồng \texttt{0..50\%}. \texttt{reviews} ràng buộc \texttt{order\_id UNIQUE} (mỗi đơn chỉ đánh giá 1 lần) và điểm \texttt{1..5}. Outbox \texttt{V2} bổ sung \texttt{claim\_token}, \texttt{claim\_until}. \\
+    \texttt{catalog\_db} (PostgreSQL 17, \texttt{V1..V4}) & \texttt{categories}, \texttt{rescue\_batches}, \texttt{stock\_movements}, \texttt{stock\_reservations}, \texttt{stock\_reservation\_items}, \texttt{store\_status\_projection}, Outbox/Inbox &
+      \texttt{rescue\_batches} ép giá \texttt{rescue\_price <= original\_price * 0.6}, \texttt{remaining\_quantity} trong \texttt{[0, quantity]}, xóa mềm \texttt{deleted\_at}. \texttt{stock\_movements} có trigger \texttt{reject\_stock\_change()} ngăn sửa/xóa sổ kho. \texttt{categories} hỗ trợ ẩn mềm \texttt{archived\_at} bằng Partial Unique Index. \\
+    \texttt{order\_db} (MySQL 8.4, \texttt{V1..V3}) & \texttt{cart\_items}, \texttt{orders}, \texttt{order\_items}, \texttt{idempotency\_keys}, \texttt{reservation\_recovery}, Outbox/Inbox &
+      \texttt{orders} có \texttt{order\_code}, \texttt{pickup\_code}, \texttt{reservation\_id} đều \texttt{UNIQUE}, \texttt{aggregate\_version}; ràng buộc \texttt{CHECK} bảo đảm \texttt{commission\_amount}, \texttt{store\_earning} khớp công thức; số lượng mỗi túi \texttt{1..5}. \texttt{reservation\_recovery} theo dõi hoàn tác giữ chỗ bị kẹt. \\
+    \texttt{finance\_db} (PostgreSQL 17, \texttt{V1..V2}) & \texttt{payments}, \texttt{refunds}, \texttt{payouts}, \texttt{payout\_items}, \texttt{order\_snapshots}, \texttt{finance\_refund\_requests}, Outbox/Inbox &
+      \texttt{payments} dùng Partial Unique Index \texttt{uq\_payment\_live\_order} bảo đảm tối đa 1 giao dịch đang sống (\texttt{PENDING}/\texttt{SUCCESS}) mỗi đơn và \texttt{uq\_payment\_request}. \texttt{refunds} có \texttt{order\_id UNIQUE}; \texttt{payouts} kiểm tra công thức net = gross - commission; Outbox \texttt{V2} hỗ trợ lease \texttt{claim\_token}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\anhsanpham{erd-5db.png}{Sơ đồ quan hệ thực thể (ERD) xuất trực tiếp từ MySQL Workbench cho 3 DB MySQL và pgAdmin/DBeaver cho 2 DB PostgreSQL}{Sơ đồ cơ sở dữ liệu phân tách theo từng Microservice}
+
+\section{Thiết kế máy trạng thái và Giao tiếp bất đồng bộ}
+Tất cả các vòng đời trạng thái nghiệp vụ được chuẩn hóa thành quy tắc chuyển trạng thái chặt chẽ (Bảng~\ref{tab:states}), đồng thời đồng bộ xuyên dịch vụ qua Exchange \texttt{foodrescue.events} và Dead-Letter Exchange \texttt{foodrescue.dlx} (Bảng~\ref{tab:events}).
+
+\begin{table}[H]
+  \centering
+  \caption{Quy tắc chuyển trạng thái các thực thể nghiệp vụ}
+  \label{tab:states}
+  \begin{tabularx}{\textwidth}{L{3.5cm} Y}
+    \toprule
+    \textbf{Thực thể / Enum} & \textbf{Tập trạng thái và quy tắc chuyển hợp lệ} \\
+    \midrule
+    \texttt{StoreStatus} & \texttt{PENDING} $\rightarrow$ \texttt{APPROVED} / \texttt{REJECTED}; \texttt{APPROVED} $\leftrightarrow$ \texttt{LOCKED}. Chỉ \texttt{APPROVED} được bán hàng và nhận đơn mới. \\
+    \texttt{BatchStatus} & \texttt{AVAILABLE} $\leftrightarrow$ \texttt{SOLD\_OUT} (theo tồn còn lại); chuyển kết thúc sang \texttt{CANCELLED} hoặc \texttt{EXPIRED}. \\
+    \texttt{ReservationStatus} & \texttt{HELD} $\rightarrow$ \texttt{RELEASED} (đã cài đặt); thiết kế đích hỗ trợ \texttt{HELD} $\rightarrow$ \texttt{COMMITTED} / \texttt{EXPIRED}. \\
+    \texttt{OrderStatus} & \texttt{PENDING\_PAYMENT} $\rightarrow$ \texttt{CONFIRMED} / \texttt{CANCELLED} / \texttt{EXPIRED}; \texttt{CONFIRMED} $\rightarrow$ \texttt{COMPLETED} / \texttt{CANCELLED} / \texttt{NO\_SHOW}. \\
+    \texttt{PaymentStatus} (Order) & \texttt{UNPAID} $\rightarrow$ \texttt{PAID} $\rightarrow$ \texttt{REFUND\_PENDING} $\rightarrow$ \texttt{REFUNDED}. \\
+    \texttt{payments} / \texttt{refunds} / \texttt{payouts} & Payment: \texttt{PENDING} $\rightarrow$ \texttt{SUCCESS} / \texttt{FAILED}; Refund: \texttt{PENDING} $\rightarrow$ \texttt{COMPLETED}; Payout: \texttt{PENDING} $\rightarrow$ \texttt{PAID} / \texttt{CANCELLED}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Ma trận sự kiện RabbitMQ chuẩn hóa trong \texttt{MessagingNames.java}}
+  \label{tab:events}
+  \begin{tabularx}{\textwidth}{L{3.8cm} L{2.8cm} Y}
+    \toprule
+    \textbf{Event Type} & \textbf{Producer} & \textbf{Queue nhận, Dead-Letter Queue và Nghiệp vụ xử lý} \\
+    \midrule
+    \texttt{store.status-changed.v1} & \texttt{store-service} & \texttt{identity.store-status} (nâng vai trò \texttt{STORE\_OWNER} khi \texttt{APPROVED}); \texttt{catalog.store-status} (cập nhật projection). \\
+    \texttt{audit.action.v1} & Store, Catalog, Order, Finance & \texttt{identity.audit-events} (DLQ: \texttt{identity.audit-dead}): ghi nhận vào bảng \texttt{audit\_logs}. \\
+    \texttt{order.state-changed.v1} & \texttt{order-service} & \texttt{finance.order-snapshots}: cập nhật hình chiếu \texttt{order\_snapshots} theo \texttt{aggregate\_version}. \\
+    \texttt{order.refund-required.v1} & \texttt{order-service} & \texttt{finance.refund-required}: tạo yêu cầu hoàn tiền cho đơn đã trả tiền khi bị hủy hoặc IPN về muộn. \\
+    \texttt{payment.succeeded.v1} / \texttt{payment.failed.v1} & \texttt{payment-finance} & \texttt{order.payment-results} (DLQ: \texttt{*.dead}): chuyển đơn sang \texttt{CONFIRMED} hoặc hết hạn/yêu cầu hoàn tiền bù. \\
+    \texttt{refund.requested.v1} / \texttt{refund.completed.v1} & \texttt{payment-finance} & \texttt{order.refund-status} (DLQ: \texttt{*.dead}): đồng bộ \texttt{REFUND\_PENDING} / \texttt{REFUNDED} về đơn hàng. \\
+    \texttt{catalog.batch-cancelled.v1} & \texttt{catalog-inventory} & \texttt{order.batch-cancelled} (DLQ: \texttt{*.dead}): hủy các đơn còn hiệu lực chứa lô túi bị hủy và giải phóng giữ chỗ. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+% ------------------------------------------------------------------------------
+\chapter{Hiện thực hệ thống}
+% ------------------------------------------------------------------------------
+
+Chương này trình bày cấu trúc cài đặt thực tế, các lớp xử lý cốt lõi và danh sách endpoint REST của từng phân hệ. Toàn bộ hình ảnh giao diện và bằng chứng vận hành được tổng hợp riêng tại Chương~5.
+
+\section{Phân hệ \texttt{building-blocks} và \texttt{api-gateway}}
+Thư viện \texttt{building-blocks} đóng gói tầng bảo mật và giao tiếp dùng chung gồm \texttt{BearerUserFilter}, \texttt{AccessTokenVerifier}, \texttt{IdentityStatusClient}, \texttt{InternalKeyVerifier}, \texttt{InternalServiceClient}, \texttt{EventEnvelope}, \texttt{MessagingNames} và \texttt{DatabaseHealthController} (\texttt{GET /internal/health/db}).
+
+Tại \texttt{api-gateway}, file cấu hình \texttt{application.yml} định tuyến tập trung toàn bộ đường dẫn \texttt{/api/**} tới 5 dịch vụ phía sau. Ngoài định tuyến, Gateway còn hiện thực:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{\texttt{SystemHealthController} (\texttt{GET /api/health}):} Gọi song song endpoint kiểm tra DB của 5 dịch vụ để trả về trạng thái tổng quan của toàn hệ thống.
+  \item \textbf{Trợ lý AI Chatbot (\texttt{ChatController} -- \texttt{POST /api/chat}, \texttt{GeminiChatService}):} Cho phép trò chuyện nhiều lượt (\textit{multi-turn function calling}, tối đa 10 lượt lịch sử, 4 vòng gọi công cụ, thông điệp tối đa 1.000 ký tự) với cấu hình Gemini model chính/dự phòng và công cụ tra cứu dữ liệu theo đúng quyền phiên làm việc của khách hàng.
+\end{itemize}
+
+\section{Phân hệ \texttt{identity-service} (Cổng \texttt{8082})}
+Dịch vụ quản lý tài khoản người dùng, xác thực và lưu trữ nhật ký kiểm toán tập trung. Khi tạo hoặc đặt lại mật khẩu, hệ thống tăng \texttt{token\_version} để thu hồi ngay các JWT đã cấp trước đó. Hai consumer \texttt{StoreStatusListener} và \texttt{AuditEventListener} sử dụng \texttt{inbox\_events} bảo đảm không xử lý lặp thông điệp.
+
+\begin{table}[H]
+  \centering
+  \caption{Danh sách Endpoint chính của \texttt{identity-service}}
+  \label{tab:api-identity}
+  \begin{tabularx}{\textwidth}{L{3.4cm} L{4.8cm} Y}
+    \toprule
+    \textbf{Controller} & \textbf{Đường dẫn API} & \textbf{Chức năng chính} \\
+    \midrule
+    \texttt{IdentityController} & \texttt{POST /api/auth/register}, \texttt{/register/otp}, \texttt{/login}, \texttt{/google}, \texttt{/forgot-password/otp}, \texttt{/forgot-password/reset} & Đăng ký kèm OTP 6 số, đăng nhập mật khẩu hoặc Google ID Token, đặt lại mật khẩu. \\
+    \texttt{IdentityController} & \texttt{GET/PUT /api/me}, \texttt{PUT /api/me/password}, \texttt{POST /api/me/google} & Xem/cập nhật hồ sơ, vị trí tọa độ mặc định, đổi mật khẩu và liên kết Google. \\
+    \texttt{AdminUserController} & \texttt{GET /api/admin/users}, \texttt{POST .../lock}, \texttt{/unlock}, \texttt{/reset-password}, \texttt{GET /api/admin/audit-logs} & Quản trị khóa/mở khóa/reset mật khẩu người dùng và tra cứu nhật ký kiểm toán. \\
+    \texttt{InternalUserController} & \texttt{GET /internal/users/\{id\}/status}, \texttt{/count}, \texttt{GET/POST /internal/staff/**} & Kiểm tra trạng thái token thời gian thực cho Gateway và tạo/khóa nhân viên cho Store. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân hệ \texttt{store-service} (Cổng \texttt{8083})}
+\texttt{store-service} quản lý vòng đời cửa hàng từ lúc nộp hồ sơ kèm tệp ảnh giấy phép (\texttt{multipart/form-data}), đến khi Admin duyệt/khóa/chỉnh hoa hồng, quản lý nhân viên (ủy quyền tạo user sang \texttt{identity-service}) và nhận đánh giá từ khách đã hoàn tất đơn (đối chiếu qua \texttt{InternalOrderController}).
+
+Đáng chú ý, cơ chế Outbox Publisher của \texttt{store-service} (\texttt{V2\_\_outbox\_claim.sql}) triển khai \texttt{claim\_token} và \texttt{claim\_until}, giúp giải phóng transaction CSDL trước khi gửi và chờ RabbitMQ broker confirm, tránh khóa kết nối DB lâu khi broker chậm.
+
+\begin{table}[H]
+  \centering
+  \caption{Danh sách Endpoint chính của \texttt{store-service}}
+  \label{tab:api-store}
+  \begin{tabularx}{\textwidth}{L{3.4cm} L{4.8cm} Y}
+    \toprule
+    \textbf{Controller} & \textbf{Đường dẫn API} & \textbf{Chức năng chính} \\
+    \midrule
+    \texttt{StoreController} & \texttt{POST/GET /api/store/registration}, \texttt{GET/PUT /api/store/profile}, \texttt{GET /api/stores}, \texttt{/\{id\}}, \texttt{GET/POST /api/stores/\{id\}/reviews} & Đăng ký cửa hàng, xem/cập nhật hồ sơ chủ, tìm cửa hàng công khai và đánh giá. \\
+    \texttt{StoreStaffController} & \texttt{GET/POST /api/store/staff}, \texttt{POST .../lock}, \texttt{/unlock} & Chủ cửa hàng tạo và quản lý trạng thái tài khoản nhân viên. \\
+    \texttt{AdminStoreController} & \texttt{GET /api/admin/stores}, \texttt{/\{id\}/license}, \texttt{POST .../approve}, \texttt{/reject}, \texttt{/lock}, \texttt{/unlock}, \texttt{PUT .../commission} & Duyệt hồ sơ, xem giấy phép, khóa cửa hàng và điều chỉnh tỷ lệ hoa hồng. \\
+    \texttt{InternalStoreController} & \texttt{GET /internal/stores/\{id\}/checkout-policy}, \texttt{/payout-account}, \texttt{/by-owner/\{ownerId\}}, \texttt{/count} & Cung cấp chính sách hoa hồng, tài khoản ngân hàng chi trả (riêng cho Finance) và tra cứu theo chủ. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân hệ \texttt{catalog-inventory-service} (Cổng \texttt{8084})}
+Phân hệ này xử lý các bài toán hiệu năng và đồng thời cao:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Quản lý kho và biến động bất biến (\texttt{BatchManagementUseCase}):} Mọi thay đổi tồn kho (tạo túi mới, thêm/rút tồn, giữ chỗ đặt đơn, trả tồn) đều ghi sổ cái \texttt{stock\_movements}. Hủy lô túi sử dụng xóa mềm \texttt{deleted\_at} và phát \texttt{catalog.batch-cancelled.v1}; ẩn danh mục dùng \texttt{archived\_at} để không phá vỡ lịch sử lô túi cũ.
+  \item \textbf{Tìm kiếm kết hợp OSRM (\texttt{PublicBatchUseCase}, \texttt{OsrmRouteDistanceAdapter}):} Lọc các lô túi \texttt{AVAILABLE} còn tồn, còn giờ nhận và thuộc cửa hàng \texttt{APPROVED}. Khi khách truyền tọa độ, adapter gọi OSRM Table API để tính quãng đường thực tế và ETA lái xe; nếu dịch vụ OSRM lỗi hoặc timeout, tự động fallback sang khoảng cách đường chim bay (\texttt{STRAIGHT\_LINE}).
+  \item \textbf{Giữ tồn kho nguyên tử (\texttt{ReservationController}):} Nhận yêu cầu giữ chỗ theo \texttt{reservationId} idempotent, dùng khóa \texttt{pg\_advisory\_xact\_lock} kết hợp khóa dòng lô túi theo thứ tự ID tăng dần để ngăn race condition. Consumer \texttt{StoreStatusConsumer} đồng bộ \texttt{store\_status\_projection} và có cơ chế gọi HTTP \texttt{/internal/stores/by-owner/\{ownerId\}} khi projection chưa kịp có dòng dữ liệu của chủ cửa hàng.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Danh sách Endpoint chính của \texttt{catalog-inventory-service}}
+  \label{tab:api-catalog}
+  \begin{tabularx}{\textwidth}{L{3.8cm} L{4.8cm} Y}
+    \toprule
+    \textbf{Controller} & \textbf{Đường dẫn API} & \textbf{Chức năng chính} \\
+    \midrule
+    \texttt{CategoryController} & \texttt{GET /api/categories}, CRUD \texttt{/api/store/categories/**}, \texttt{/api/admin/categories/**} & Tra cứu công khai và quản lý danh mục theo cửa hàng/Admin. \\
+    \texttt{PublicBatchController} & \texttt{GET /api/batches}, \texttt{GET /api/batches/\{id\}} & Tìm kiếm và xem chi tiết túi giải cứu kèm khoảng cách/ETA OSRM. \\
+    \texttt{BatchManagementController} & \texttt{GET/POST/PUT /api/store/batches/**}, \texttt{PATCH .../quantity}, \texttt{GET .../stock-movements}, \texttt{POST .../cancel}, Admin cancel & Tạo, sửa giá/giờ (khi chưa phát sinh giao dịch tồn), điều chỉnh tồn, xem sổ kho và hủy túi. \\
+    \texttt{ReservationController}, \texttt{InternalBatchController} & \texttt{POST/GET /internal/reservations}, \texttt{POST .../release}, \texttt{POST /internal/batches/checkout-store} & Giữ/trả tồn kho nguyên tử và kiểm tra điều kiện cửa hàng lúc checkout. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân hệ \texttt{order-service} (Cổng \texttt{8085})}
+\texttt{order-service} điều phối toàn bộ vòng đời đơn hàng:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Tạo đơn an toàn (\texttt{CreateOrderUseCase}):} Ràng buộc đơn hàng chỉ thuộc một cửa hàng, kiểm tra \texttt{Idempotency-Key} trên bảng \texttt{idempotency\_keys}, tạo \texttt{reservationId} xác định từ \texttt{(customerId, key)}, kiểm tra chính sách cửa hàng, giữ kho bên Catalog rồi mới lưu đơn hàng và Outbox. Nếu bước lưu DB lỗi sau khi giữ kho thành công, tiến trình ghi \texttt{reservation\_recovery} và kích hoạt \texttt{ReservationRecoveryWorker} giải phóng tồn kho bù.
+  \item \textbf{Xác nhận bàn giao tại cửa hàng (\texttt{StorePickupUseCase}):} Sinh mã pickup 6 ký tự (tránh ký tự dễ nhầm \texttt{0/O/1/I}), cho phép nhân viên cửa hàng tra cứu và chuyển đơn từ \texttt{CONFIRMED} sang \texttt{COMPLETED}.
+  \item \textbf{Tác vụ định kỳ và Consumers:} \texttt{OrderSchedulerUseCase} tự hủy đơn quá hạn thanh toán (\texttt{EXPIRED}) và chuyển đơn không đến nhận (\texttt{NO\_SHOW}). Ba consumer \texttt{PaymentResultsConsumer}, \texttt{RefundStatusConsumer} và \texttt{BatchCancelledConsumer} cập nhật trạng thái đơn và phát yêu cầu hoàn tiền nếu đơn đã thu tiền nhưng bị hủy.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Danh sách Endpoint chính của \texttt{order-service}}
+  \label{tab:api-order}
+  \begin{tabularx}{\textwidth}{L{3.8cm} L{4.8cm} Y}
+    \toprule
+    \textbf{Controller} & \textbf{Đường dẫn API} & \textbf{Chức năng chính} \\
+    \midrule
+    \texttt{CartController} & \texttt{GET/DELETE /api/cart}, \texttt{POST /items}, \texttt{PUT/DELETE /items/\{batchId\}} & Quản lý giỏ hàng của khách (tối đa 5 sản phẩm/túi). \\
+    \texttt{OrderController}, \texttt{AdminOrderController} & \texttt{GET/POST /api/orders}, \texttt{GET /\{id\}}, \texttt{POST /\{id\}/cancel}; \texttt{/api/admin/orders/**} & Tạo đơn, xem danh sách/chi tiết và hủy đơn phía khách/Admin. \\
+    \texttt{StoreOrderController}, \texttt{StorePickupController} & \texttt{GET /api/store/orders/**}, \texttt{GET /api/store/pickup/lookup}, \texttt{/\{code\}}, \texttt{POST /handover}, \texttt{/\{code\}/complete} & Xem đơn của cửa hàng, tra cứu mã nhận và xác nhận giao hàng tại quầy. \\
+    \texttt{InternalOrderController} & \texttt{GET /internal/orders/\{id\}/payment-intent}, \texttt{/review-eligibility} & Cung cấp thông tin đơn cho Finance tạo link VNPay và cho Store kiểm tra quyền đánh giá. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân hệ \texttt{payment-finance-service} (Cổng \texttt{8086})}
+Phân hệ xử lý giao dịch tài chính và đối soát với tính chặt chẽ cao:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Tích hợp VNPay (\texttt{FinanceUseCase}, \texttt{VnPayGateway}):} Khi nhận yêu cầu tạo link, dịch vụ kiểm tra \texttt{Idempotency-Key}, gọi \texttt{payment-intent} xác minh đơn \texttt{PENDING\_PAYMENT}/\texttt{UNPAID} thuộc đúng khách hàng, giới hạn hạn thanh toán trước khi hết hạn giữ chỗ tối thiểu 5 phút (tối đa 10 phút), sinh tham số VNPay 2.1.0 (\texttt{vnp\_Amount} nhân 100) và ký \texttt{HMAC-SHA512}. Ở bước IPN và Return URL, chữ ký được đối chiếu bằng \texttt{MessageDigest.isEqual} theo thời gian hằng số, chỉ IPN mới quyết định trạng thái thanh toán cuối cùng và phát sự kiện \texttt{payment.succeeded.v1} / \texttt{payment.failed.v1}.
+  \item \textbf{Hoàn tiền và Đối soát bù (\texttt{RefundReconciliation}):} Ngoài xử lý sự kiện \texttt{order.refund-required.v1}, tiến trình lập lịch mỗi 30 giây rà soát các giao dịch thành công trên các đơn đã ở trạng thái \texttt{CANCELLED}/\texttt{EXPIRED} để tạo hoàn tiền tự động; Admin hoàn tất qua \texttt{POST /api/admin/refunds/\{id\}/complete}.
+  \item \textbf{Chi trả định kỳ (\textit{Payout}):} Khi Admin tạo kỳ chi trả cho cửa hàng trong khoảng ngày \texttt{[from, to]}, hệ thống lấy trực tiếp tài khoản ngân hàng mới nhất từ \texttt{store-service}, khóa \texttt{PESSIMISTIC\_WRITE} các \texttt{order\_snapshots} đủ điều kiện và chèn \texttt{payout\_items} để không đơn hàng nào bị trả hai lần. Outbox của Finance cũng sử dụng cơ chế lease \texttt{claim\_token}/\texttt{claimed\_until}.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Danh sách Endpoint chính của \texttt{payment-finance-service} (\texttt{FinanceController})}
+  \label{tab:api-finance}
+  \begin{tabularx}{\textwidth}{L{3.5cm} L{5.0cm} Y}
+    \toprule
+    \textbf{Nhóm chức năng} & \textbf{Đường dẫn API} & \textbf{Mô tả nghiệp vụ} \\
+    \midrule
+    Thanh toán VNPay & \texttt{POST /api/payments/vnpay-url}, \texttt{GET .../ipn}, \texttt{GET .../return}, \texttt{GET /internal/payments/orders/\{order\}/status} & Sinh link thanh toán (kèm \texttt{Idempotency-Key}), nhận webhook IPN/Return và tra cứu trạng thái thanh toán nội bộ. \\
+    Hoàn tiền (Admin) & \texttt{GET /api/admin/refunds}, \texttt{/\{id\}}, \texttt{POST /\{id\}/complete} & Tra cứu danh sách yêu cầu hoàn tiền và cập nhật mã giao dịch hoàn \texttt{gatewayRef}. \\
+    Chi trả (Store/Admin) & \texttt{GET/POST /api/admin/payouts/**}, \texttt{POST .../paid}, \texttt{/cancel}; \texttt{GET /api/store/payouts/**} & Tạo kỳ payout, xác nhận đã chuyển khoản (\texttt{transferRef}) hoặc hủy, và cửa hàng theo dõi kỳ chi trả. \\
+    Doanh thu \& Đối soát & \texttt{GET /api/store/revenue}, \texttt{/statement}; \texttt{GET /api/admin/finance/**}, \texttt{/api/admin/dashboard} & Thống kê doanh thu/hoa hồng cửa hàng, bảng đối soát tài chính và dashboard tổng hợp số liệu toàn sàn. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Phân hệ Frontend React (\texttt{frontend/})}
+Ứng dụng giao diện xây dựng trên React 18 và Ant Design 6, tổ chức phân quyền tại \texttt{AppRoutes.jsx} qua 4 lớp bảo vệ route (\texttt{AnonymousRoute}, \texttt{ProtectedRoute}, \texttt{RoleRoute}, \texttt{PasswordChangeRoute}) cùng cấu hình \texttt{axios.js} tự động đính kèm Bearer token và chuẩn hóa thông báo lỗi biểu mẫu.
+
+Hiện trạng tích hợp Frontend chia làm hai nhóm rõ ràng:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Đã ghép API Backend thật:} \texttt{identityApi.js} (đăng nhập, đăng ký OTP, Google, hồ sơ, quản trị user/audit), \texttt{storeApi.js} (đăng ký cửa hàng, hồ sơ, nhân viên, đánh giá, admin duyệt store), \texttt{catalogApi.js} (quản lý danh mục, lô túi, tìm kiếm túi \texttt{/batches}) và \texttt{chatApi.js} (widget AI Chatbot).
+  \item \textbf{Đang chạy dữ liệu demo (\texttt{useDemo()}):} Trang chủ \texttt{CustomerLanding.jsx}, phần hiển thị lô túi tại trang chi tiết cửa hàng trong \texttt{StoresPage.jsx}, luồng giỏ hàng/đặt đơn/thanh toán của khách (\texttt{CustomerOrderFlow.jsx}), xử lý đơn/pickup/doanh thu cửa hàng (\texttt{DemoPages.jsx}) và dashboard tài chính Admin (\texttt{DemoAdminPage.jsx}).
+\end{itemize}
+
+% ------------------------------------------------------------------------------
+\chapter{Kết quả sản phẩm}
+% ------------------------------------------------------------------------------
+
+Chương này trình bày kết quả sản phẩm thực tế thông qua giao diện theo từng nhóm tác nhân và kết quả chạy thử tầng Backend/Hạ tầng. Đối với các màn hình Frontend đang dùng dữ liệu minh họa \texttt{useDemo()}, phần vận hành API thật tương ứng được chứng minh tại Mục~\ref{sec:backend-demo}.
+
+\section{Kết quả giao diện phía Khách hàng và Trợ lý AI}
+Các màn hình đăng nhập mật khẩu/Google, đăng ký xác thực OTP 6 chữ số, hồ sơ cá nhân (\texttt{AuthScreen.jsx}, \texttt{ProfilePage.jsx}, \texttt{AddressPage.jsx}), khám phá túi giải cứu hiển thị quãng đường/ETA từ OSRM (\texttt{BatchCatalogPage.jsx}) và trợ lý AI Chatbot (\texttt{CustomerChatWidget.jsx}) kết nối trực tiếp tới Gateway. Luồng giỏ hàng, thanh toán và đơn hàng (\texttt{CustomerOrderFlow.jsx}) trình bày đầy đủ giao diện trải nghiệm trên React.
+
+\anhsanpham{hinh-5-1-auth-profile.png}{Màn hình Đăng nhập (mật khẩu \& Google), Đăng ký OTP email và Cập nhật hồ sơ/tọa độ khách hàng (\texttt{/login}, \texttt{/register}, \texttt{/me})}{Giao diện Xác thực tài khoản và Hồ sơ khách hàng}
+
+\anhsanpham{hinh-5-2-batches-map-chat.png}{Màn hình Danh sách/Chi tiết túi giải cứu kèm khoảng cách \& ETA OSRM (\texttt{/batches}), Bản đồ Leaflet (\texttt{/stores}) và Chatbot AI}{Giao diện Tìm kiếm túi giải cứu, Bản đồ cửa hàng và Trợ lý AI}
+
+\anhsanpham{hinh-5-3-customer-order-flow.png}{Màn hình Giỏ hàng, Checkout, Thanh toán VNPay/QR và Chi tiết đơn kèm mã pickup (\texttt{UI Demo / Chờ nối API FE})}{Giao diện Luồng đặt hàng và theo dõi đơn của khách hàng}
+
+\section{Kết quả giao diện phía Chủ cửa hàng và Nhân viên}
+Hệ thống cung cấp đầy đủ màn hình cho chủ cửa hàng đăng ký mở quán (tải lên giấy phép), quản lý hồ sơ/ngân hàng, tạo/khóa tài khoản nhân viên, quản lý danh mục, tạo/chỉnh sửa lô túi giải cứu, xem sổ biến động tồn kho \texttt{stock\_movements} và theo dõi đánh giá từ khách hàng thông qua API thật.
+
+\anhsanpham{hinh-5-4-store-management.png}{Đăng ký mở cửa hàng, Quản lý nhân viên, Danh mục và Lô túi giải cứu kèm lịch sử \texttt{stock\_movements}}{Giao diện Quản lý cửa hàng, nhân viên và kho túi giải cứu}
+
+\anhsanpham{hinh-5-5-store-pickup-revenue.png}{Màn hình Danh sách đơn tại quán, Tra cứu mã pickup bàn giao túi và Biểu đồ doanh thu (\texttt{UI Demo / Chờ nối API FE})}{Giao diện Bàn giao túi tại quầy và Doanh thu cửa hàng}
+
+\section{Kết quả giao diện phía Quản trị viên (\texttt{ADMIN})}
+Quản trị viên thao tác trực tiếp với dữ liệu thật trên các màn hình quản lý tài khoản người dùng, lọc nhật ký \texttt{audit\_logs}, xét duyệt hồ sơ cửa hàng (xem ảnh giấy phép, cài đặt \% hoa hồng) và quản lý danh mục hệ thống; các trang thống kê doanh thu, hoàn tiền và chi trả được thiết kế trực quan trong \texttt{DemoAdminPage.jsx}.
+
+\anhsanpham{hinh-5-6-admin-core.png}{Quản trị người dùng (\texttt{/admin/users}), Audit Logs (\texttt{/admin/audit}) và Duyệt cửa hàng (\texttt{/admin/stores})}{Giao diện Quản trị tài khoản, Nhật ký kiểm toán và Duyệt cửa hàng}
+
+\anhsanpham{hinh-5-7-admin-finance.png}{Dashboard tổng quan, Yêu cầu hoàn tiền, Tạo/xác nhận kỳ chi trả Payout và Đối soát tài chính (\texttt{UI Demo / Chờ nối API FE})}{Giao diện Quản trị đơn hàng và Tài chính của Admin}
+
+\section{Kết quả vận hành Backend, API và Hạ tầng phân tán}
+\label{sec:backend-demo}
+Để kiểm chứng hoạt động thực tế của tầng J2EE Backend (đặc biệt là luồng Đặt đơn -- Giữ tồn kho -- Thanh toán VNPay -- Payout), nhóm sử dụng điểm cuối tổng hợp \texttt{GET /api/health}, bộ sưu tập Postman \texttt{finance.postman\_collection.json}, Swagger UI, giao diện quản trị RabbitMQ và truy vấn kiểm tra dữ liệu trên MySQL/PostgreSQL.
+
+\anhsanpham{hinh-5-8-health-postman.png}{Kết quả \texttt{GET /api/health} xác nhận 5 CSDL \texttt{UP} và luồng Postman/Swagger chạy \texttt{POST /api/orders}, \texttt{POST /api/payments/vnpay-url}, IPN callback và Payout}{Minh họa Health Check hệ thống và kiểm thử API Order -- Finance}
+
+\anhsanpham{hinh-5-9-rabbitmq-db.png}{Giao diện RabbitMQ (\texttt{foodrescue.events}, các Queue/DLQ) và bản ghi thực tế trong MySQL/PostgreSQL (\texttt{orders}, \texttt{payments}, \texttt{payouts}, \texttt{order\_snapshots})}{Trạng thái hàng đợi RabbitMQ và dữ liệu lưu trữ trên 2 hệ quản trị CSDL}
+
+% ------------------------------------------------------------------------------
+\chapter{Kiểm thử và Triển khai}
+% ------------------------------------------------------------------------------
+
+\section{Chiến lược kiểm thử tự động}
+Dự án kết hợp nhiều cấp độ kiểm thử tự động trong \texttt{services/} cùng trình kiểm tra hợp đồng JSON Schema \texttt{contracts/validate.py} cho payload của các sự kiện RabbitMQ (Bảng~\ref{tab:tests}).
+
+\begin{table}[H]
+  \centering
+  \caption{Tổng hợp các bộ kiểm thử hiện có trên 7 module Maven}
+  \label{tab:tests}
+  \begin{tabularx}{\textwidth}{L{3.2cm} L{3.0cm} Y}
+    \toprule
+    \textbf{Module} & \textbf{Kỹ thuật kiểm thử} & \textbf{Danh sách lớp Test và Phạm vi kiểm tra} \\
+    \midrule
+    \texttt{api-gateway} & Unit / Mock WebClient & \texttt{GeminiChatServiceTest}, \texttt{GeminiClientTest}, \texttt{CustomerOrderAnalyzerTest} (kiểm tra luồng gọi Gemini \& giới hạn tool). \\
+    \texttt{building-blocks} & Unit Security & \texttt{BearerUserFilterTest} (xác thực JWT, kiểm tra trạng thái/version user với Identity). \\
+    \texttt{identity-service} & Unit / Listener & \texttt{IdentityRegistrationOtpTest}, \texttt{IdentityPasswordResetOtpTest}, \texttt{IdentityGoogleLoginTest}, \texttt{IdentityServiceStaffTest}, \texttt{SmtpMailServiceTest}, \texttt{JpaEmailOtpAdapterTest}, \texttt{AuditEventListenerTest}, \texttt{StoreStatusListenerTest}. \\
+    \texttt{store-service} & Slice / Unit & \texttt{InternalStoreControllerTest}, \texttt{ReadAdminStoreUseCaseTest}, \texttt{ReadInternalStoreUseCaseTest}, \texttt{StoreStaffUseCaseTest}. \\
+    \texttt{catalog-inventory} & Unit / HTTP Mock & \texttt{BatchManagementUseCaseTest}, \texttt{CategoryUseCaseTest}, \texttt{PublicBatchUseCaseTest}, \texttt{StoreStatusProjectionUseCaseTest}, \texttt{OsrmRouteDistanceAdapterTest}, \texttt{StoreStatusConsumerTest}. \\
+    \texttt{order-service} & Unit / Worker & \texttt{CartUseCaseTest}, \texttt{CreateOrderUseCaseTest}, \texttt{CustomerOrderUseCaseTest}, \texttt{OrderListPagingTest}, \texttt{OrderSchedulerUseCaseTest}, \texttt{ReservationRecoveryWorkerTest}. \\
+    \texttt{payment-finance} & Integration (PostgreSQL + RabbitMQ thật) & \texttt{FinanceDatabaseTest}, \texttt{FinanceOutboxTest}, \texttt{FinanceUseCaseTest}, \texttt{VnPayGatewayTest} (kiểm tra ràng buộc SQL, lease outbox, chữ ký HMAC-SHA512 VNPay). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\textit{[Lưu ý trước khi nộp báo cáo: Chạy lệnh \texttt{mvn test} trong thư mục \texttt{services/} và điền bảng thống kê số lượng test case Pass/Fail thực tế cho từng module tại đây.]}
+
+\section{Đóng gói và Triển khai bằng Docker Compose}
+Hệ thống được đóng gói qua \texttt{docker-compose.yml} để khởi chạy đồng nhất các dịch vụ hạ tầng và 6 ứng dụng Java. Bảng~\ref{tab:docker-env} tổng hợp cổng dịch vụ và các biến cấu hình môi trường chính thông qua file \texttt{.env}. Trong quá trình phát triển cục bộ trên Windows, nhóm sử dụng bộ script PowerShell gồm \texttt{scripts/run-service.ps1}, \texttt{scripts/restart-services.ps1} và \texttt{scripts/run-frontend.ps1}.
+
+\begin{table}[H]
+  \centering
+  \caption{Cấu hình cổng chạy và biến môi trường triển khai trong \texttt{docker-compose.yml}}
+  \label{tab:docker-env}
+  \begin{tabularx}{\textwidth}{L{4.0cm} L{2.4cm} Y}
+    \toprule
+    \textbf{Container / Service} & \textbf{Cổng host} & \textbf{Biến môi trường chính trong \texttt{.env}} \\
+    \midrule
+    \texttt{mysql:8.4} & \texttt{3307} & \texttt{MYSQL\_ROOT\_PASSWORD}, \texttt{IDENTITY\_DB\_PASSWORD}, \texttt{STORE\_DB\_PASSWORD}, \texttt{ORDER\_DB\_PASSWORD} \\
+    \texttt{postgres:17} & \texttt{5433} & \texttt{POSTGRES\_PASSWORD}, \texttt{CATALOG\_DB\_PASSWORD}, \texttt{FINANCE\_DB\_PASSWORD} \\
+    \texttt{rabbitmq:4-management} & \texttt{5672} / \texttt{15672} & \texttt{RABBITMQ\_USER}, \texttt{RABBITMQ\_PASSWORD} \\
+    \texttt{mongo:8} (profile \texttt{search}) & \texttt{27018} & \texttt{MONGO\_ROOT\_USERNAME}, \texttt{MONGO\_ROOT\_PASSWORD} (tùy chọn mở rộng tìm kiếm) \\
+    \texttt{gateway} + 5 Java services & \texttt{8080}, \texttt{8082..8086} & \texttt{JWT\_SECRET}, \texttt{INTERNAL\_API\_KEY}, \texttt{FINANCE\_STORE\_API\_KEY}, \texttt{OTP\_SECRET}, \texttt{SMTP\_*}, \texttt{GOOGLE\_CLIENT\_ID}, \texttt{OSRM\_BASE\_URL}, \texttt{VNPAY\_*}, \texttt{GEMINI\_API\_KEY} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\anhsanpham{hinh-6-1-docker-mvn-test.png}{Kết quả \texttt{docker compose ps} toàn bộ container \texttt{healthy} và kết quả chạy \texttt{mvn test} các module}{Kết quả triển khai Docker Compose và kiểm thử tự động}
+
+% ------------------------------------------------------------------------------
+\chapter{Kết luận và Hướng phát triển}
+% ------------------------------------------------------------------------------
+
+\section{Kết quả đạt được}
+Đề tài đã hoàn thành việc thiết kế và hiện thực nền tảng thương mại điện tử giải cứu thực phẩm \textbf{FoodRescue} theo đúng định hướng phát triển ứng dụng doanh nghiệp J2EE hiện đại:
+\begin{itemize}[leftmargin=1.2em]
+  \item Xây dựng hoàn chỉnh kiến trúc Microservices gồm API Gateway, thư viện hạ tầng dùng chung và 5 dịch vụ độc lập áp dụng chuẩn \textit{Clean Architecture}.
+  \item Bảo đảm tách biệt cơ sở dữ liệu giữa các dịch vụ trên cả MySQL 8.4 và PostgreSQL 17 bằng Flyway; bảo đảm giao tiếp tin cậy qua \textit{Transactional Outbox / Idempotent Inbox} và \textit{Dead-Letter Queue}.
+  \item Giải quyết được các bài toán thực tế như kiểm soát đồng thời tránh bán vượt tồn kho, chống lặp thao tác với \texttt{Idempotency-Key}, thanh toán VNPay ký HMAC-SHA512, đối soát chi trả cửa hàng, tính tuyến đường OSRM và tích hợp Chatbot AI.
+\end{itemize}
+
+\section{Hạn chế hiện tại và Các phần đang tiếp tục hoàn thiện}
+Nhóm thẳng thắn đánh giá các điểm còn tồn tại trong mã nguồn hiện tại để tiếp tục xử lý:
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{Chưa nối xong vòng đời \texttt{COMMITTED} và \texttt{EXPIRED} cho giữ tồn kho:} Hiện trạng \texttt{ReservationStatus} đã định nghĩa đủ 4 trạng thái, nhưng giao tiếp chuyển từ \texttt{HELD} sang \texttt{COMMITTED} sau thanh toán và tác vụ hết hạn giữ chỗ \texttt{EXPIRED} giữa \texttt{order-service} và \texttt{catalog-inventory-service} đang được hoàn thiện tiếp (nên hiện tại lô túi còn bản ghi \texttt{HELD} tạm thời bị chặn hủy).
+  \item \textbf{Cơ chế Outbox ở \texttt{catalog-inventory-service} chưa đồng bộ backoff/lease:} Hai dịch vụ \texttt{store-service} và \texttt{payment-finance-service} đã nâng cấp Outbox dùng \texttt{claim\_token} và backoff tách rời transaction khi chờ broker confirm; \texttt{catalog-inventory-service} cần áp dụng tương đồng để tối ưu chịu tải.
+  \item \textbf{Hoàn thiện ghép Frontend API cho Order và Finance:} Cần xây dựng bổ sung \texttt{orderApi.js} và \texttt{financeApi.js} để thay thế hoàn toàn dữ liệu demo \texttt{useDemo()} tại trang chủ khách hàng, luồng giỏ hàng/đặt đơn, bàn giao pickup, doanh thu cửa hàng và quản trị tài chính Admin.
+\end{enumerate}
+
+\section{Hướng phát triển tương lai}
+\begin{itemize}[leftmargin=1.2em]
+  \item Mở rộng thêm phương thức thanh toán điện tử (MoMo, ZaloPay) dựa trên giao diện chiến lược \texttt{PaymentGateway} đã thiết kế sẵn.
+  \item Kích hoạt chỉ mục tìm kiếm nâng cao với MongoDB (\texttt{profile: search} đã cấu hình sẵn trong \texttt{docker-compose.yml}) kết hợp gợi ý cá nhân hóa theo lịch sử đặt túi.
+  \item Tích hợp thông báo thời gian thực (WebSocket hoặc Firebase Cloud Messaging) nhắc khách trước giờ đóng quầy và triển khai giám sát tập trung (Prometheus, Grafana, OpenTelemetry).
+\end{itemize}
+
+% ==============================================================================
+% TAI LIEU THAM KHAO
+% ==============================================================================
+\begin{thebibliography}{9}
+  \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
+  \bibitem{spring} Broadcom / VMware, \textit{Spring Boot 3.3, Spring Cloud Gateway, Spring Data JPA \& Spring AMQP Reference Documentation}, 2024.
+  \bibitem{richardson} Chris Richardson, \textit{Microservices Patterns: With examples in Java}, Manning Publications, 2018.
+  \bibitem{martin} Robert C. Martin, \textit{Clean Architecture: A Craftsman's Guide to Software Structure and Design}, Prentice Hall, 2017.
+  \bibitem{vnpay} Tài liệu kỹ thuật tích hợp Cổng thanh toán VNPay (API 2.1.0) và OSRM HTTP API Documentation.
+  \bibitem{contracts} Tài liệu thiết kế kỹ thuật và hợp đồng tích hợp nội bộ dự án FoodRescue (\texttt{contracts/quyet-dinh-tich-hop-v1.md}, \texttt{contracts/phan-cong-4-nguoi-theo-service.md}, \texttt{services/payment-finance-service/README.md}).
+\end{thebibliography}
+
+\end{document}

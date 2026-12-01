@@ -9,9 +9,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,6 +28,7 @@ public class OutboxPublisher {
     private static final Logger log = LoggerFactory.getLogger(OutboxPublisher.class);
     private static final Duration CLAIM_LEASE = Duration.ofSeconds(30);
     private static final long MAX_BACKOFF_SECONDS = 300;
+    private static final long CONFIRM_TIMEOUT_SECONDS = 5;
 
     private final RabbitTemplate rabbit;
     private final TransactionTemplate transactions;
@@ -36,6 +39,7 @@ public class OutboxPublisher {
     public OutboxPublisher(RabbitTemplate rabbit, TransactionTemplate transactions) {
         this.rabbit = rabbit;
         this.transactions = transactions;
+        this.rabbit.setMandatory(true);
     }
 
     @Scheduled(fixedDelayString = "${outbox.poll-ms:1000}")
@@ -43,19 +47,21 @@ public class OutboxPublisher {
         List<ClaimedEvent> claimed = claimBatch();
         for (ClaimedEvent event : claimed) {
             try {
-                rabbit.invoke(ops -> {
-                    ops.convertAndSend(MessagingNames.EVENTS_EXCHANGE, event.eventType(), event.payload(),
-                            message -> {
-                                message.getMessageProperties().setMessageId(event.eventId().toString());
-                                message.getMessageProperties().setContentType("application/json");
-                                message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-                                return message;
-                            });
-                    ops.waitForConfirmsOrDie(5000);
-                    return null;
-                });
+                CorrelationData correlation = new CorrelationData(event.eventId().toString());
+                rabbit.convertAndSend(MessagingNames.EVENTS_EXCHANGE, event.eventType(), event.payload(),
+                        message -> {
+                            message.getMessageProperties().setMessageId(event.eventId().toString());
+                            message.getMessageProperties().setContentType("application/json");
+                            message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+                            return message;
+                        }, correlation);
+                var confirm = correlation.getFuture().get(CONFIRM_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+                if (confirm == null || !confirm.isAck() || correlation.getReturned() != null) {
+                    throw new IllegalStateException("RabbitMQ returned or did not confirm event " + event.eventId());
+                }
                 markPublished(event.eventId());
             } catch (Exception ex) {
+                if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
                 log.warn("Failed to publish catalog outbox event {} (attempt {})",
                         event.eventId(), event.attempts() + 1, ex);
                 scheduleRetry(event.eventId(), event.attempts() + 1, sanitizeError(ex));

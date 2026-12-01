@@ -1,6 +1,9 @@
 package com.foodrescue.order.application.usecase;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
+import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.api.dto.OrderResponse;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
@@ -11,12 +14,14 @@ import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrd
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -77,7 +82,7 @@ class CustomerOrderUseCaseTest {
     }
 
     @Test
-    void cancelOrder_paid_emitsRefundRequiredAndStateChanged() {
+    void cancelOrder_paid_emitsRefundRequiredAndStateChanged() throws Exception {
         Long customerId = 8L;
         Long orderId = 100L;
         UUID reservationId = UUID.randomUUID();
@@ -104,8 +109,52 @@ class CustomerOrderUseCaseTest {
         assertEquals("REFUND_PENDING", res.paymentStatus());
         assertEquals(3L, res.aggregateVersion());
 
-        // Should append order.state-changed.v1, order.refund-required.v1, audit.action.v1
-        verify(outboxPort, times(3)).append(any(EventEnvelope.class));
+        ArgumentCaptor<EventEnvelope<?>> events = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(outboxPort, times(3)).append(events.capture());
+        assertRefundRequired(events.getAllValues(), "CUSTOMER_CANCELLED");
+    }
+
+    @Test
+    void adminCancelOrder_paid_emitsAdminRefundRequired() throws Exception {
+        Long adminId = 1L;
+        Long orderId = 101L;
+        UUID reservationId = UUID.randomUUID();
+
+        OrderEntity order = new OrderEntity();
+        order.setId(orderId);
+        order.setCustomerId(8L);
+        order.setStoreId(1L);
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        order.setTotalAmount(new BigDecimal("60000"));
+        order.setCommissionAmount(new BigDecimal("9000"));
+        order.setStoreEarning(new BigDecimal("51000"));
+        order.setReservationId(reservationId);
+        order.setAggregateVersion(2L);
+
+        when(orderRepository.findLockedById(orderId)).thenReturn(Optional.of(order));
+        when(orderRepository.save(any(OrderEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(orderItemRepository.findByOrderId(orderId)).thenReturn(List.of());
+
+        OrderResponse res = useCase.adminCancelOrder(adminId, orderId, "Cửa hàng đóng cửa đột xuất");
+
+        assertEquals("CANCELLED", res.status());
+        assertEquals("REFUND_PENDING", res.paymentStatus());
+
+        ArgumentCaptor<EventEnvelope<?>> events = ArgumentCaptor.forClass(EventEnvelope.class);
+        verify(outboxPort, times(3)).append(events.capture());
+        assertRefundRequired(events.getAllValues(), "ADMIN_CANCELLED");
+    }
+
+    private void assertRefundRequired(List<EventEnvelope<?>> events, String expectedReason) throws Exception {
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        EventEnvelope<?> refundEvent = events.stream()
+                .filter(e -> MessagingNames.ORDER_REFUND_REQUIRED_EVENT.equals(e.eventType()))
+                .findFirst()
+                .orElseThrow();
+        JsonNode payload = mapper.readTree(mapper.writeValueAsString(refundEvent)).get("payload");
+        assertEquals(expectedReason, payload.get("reason").asText());
+        assertEquals(ZoneOffset.ofHours(7), OffsetDateTime.parse(payload.get("cancelledAt").asText()).getOffset());
     }
 
     @Test

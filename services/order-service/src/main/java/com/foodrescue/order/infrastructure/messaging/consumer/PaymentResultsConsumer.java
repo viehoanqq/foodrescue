@@ -7,14 +7,13 @@ import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IInboxPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
+import com.foodrescue.order.application.usecase.OrderOutboxSupport;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
-import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -115,14 +114,11 @@ public class PaymentResultsConsumer {
 
                 emitOrderStateChanged(order, correlationId);
 
-                Map<String, Object> refundPayload = Map.of(
-                        "orderId", order.getId(),
-                        "amount", order.getTotalAmount().longValue(),
-                        "reason", "LATE_PAYMENT",
-                        "cancelledAt", LocalDateTime.now().toString()
-                );
-                outboxPort.append(EventEnvelope.create(MessagingNames.ORDER_REFUND_REQUIRED_EVENT, "Order", order.getId().toString(),
-                        order.getAggregateVersion(), correlationId, null, order.getCustomerId(), refundPayload));
+                LocalDateTime cancelledAt = order.getCancelledAt() != null
+                        ? order.getCancelledAt()
+                        : LocalDateTime.now(OrderOutboxSupport.VIETNAM_ZONE);
+                outboxPort.append(OrderOutboxSupport.refundRequiredEvent(
+                        order, "LATE_PAYMENT", cancelledAt, correlationId, order.getCustomerId()));
 
                 log.info("Late payment for order {}, emitted refund-required", order.getOrderCode());
             }
@@ -134,32 +130,7 @@ public class PaymentResultsConsumer {
     }
 
     private void emitOrderStateChanged(OrderEntity order, UUID correlationId) {
-        List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
-        Map<String, Object> statePayload = new LinkedHashMap<>();
-        statePayload.put("orderId", order.getId());
-        statePayload.put("storeId", order.getStoreId());
-        statePayload.put("customerId", order.getCustomerId());
-        statePayload.put("status", order.getStatus().name());
-        statePayload.put("paymentStatus", order.getPaymentStatus().name());
-        statePayload.put("totalAmount", order.getTotalAmount().longValue());
-        statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
-        statePayload.put("storeEarning", order.getStoreEarning().longValue());
-        statePayload.put("completedAt", order.getCompletedAt() != null
-                ? order.getCompletedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toOffsetDateTime().toString()
-                : null);
-        statePayload.put("reservationId", order.getReservationId() != null ? order.getReservationId().toString() : null);
-        statePayload.put("items", items.stream()
-                .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))
-                .toList());
-
-        outboxPort.append(EventEnvelope.create(
-                MessagingNames.ORDER_STATE_CHANGED_EVENT,
-                "Order",
-                order.getId().toString(),
-                order.getAggregateVersion(),
-                correlationId,
-                null,
-                null,
-                statePayload));
+        outboxPort.append(OrderOutboxSupport.stateChangedEvent(
+                order, orderItemRepository.findByOrderId(order.getId()), correlationId, null));
     }
 }
