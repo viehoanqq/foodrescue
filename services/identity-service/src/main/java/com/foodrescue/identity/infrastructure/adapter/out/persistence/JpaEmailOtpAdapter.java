@@ -55,7 +55,7 @@ public class JpaEmailOtpAdapter implements IEmailOtpPort {
         otp.setCreatedAt(now);
         repository.saveAndFlush(otp);
 
-        OtpEmailTemplate.EmailContent content = OtpEmailTemplate.build(type, code);
+        OtpEmailTemplate.EmailContent content = OtpEmailTemplate.build(type, code, email);
         emailSender.sendHtml(email, content.subject(), content.plainText(), content.html());
     }
 

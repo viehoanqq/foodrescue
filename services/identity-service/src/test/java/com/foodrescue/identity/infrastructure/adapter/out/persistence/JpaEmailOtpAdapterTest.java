@@ -76,7 +76,9 @@ class JpaEmailOtpAdapterTest {
         String regCode = extractCode(plainBodies.getAllValues().get(0));
         String resetCode = extractCode(plainBodies.getAllValues().get(1));
         assertTrue(htmlBodies.getAllValues().get(0).contains(regCode));
+        assertTrue(htmlBodies.getAllValues().get(0).contains("user@example.com"));
         assertTrue(htmlBodies.getAllValues().get(1).contains(resetCode));
+        assertTrue(htmlBodies.getAllValues().get(1).contains("user@example.com"));
         assertFalse(htmlBodies.getAllValues().get(0).contains("<script"));
 
         // Code from password reset must not verify under registration type and vice versa
