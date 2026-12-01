@@ -30,9 +30,10 @@ public class CatalogSecurity {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**",
                                 "/internal/health/db", "/actuator/health", "/internal/reservations", "/internal/reservations/**",
-                                "/internal/batches", "/internal/batches/**").permitAll()
+                                "/internal/batches", "/internal/batches/**", "/uploads/catalog-images/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/categories", "/api/categories/**",
                                 "/api/batches", "/api/batches/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/catalog/images").hasAnyRole("STORE_OWNER", "ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/store/categories", "/api/store/categories/**",
                                 "/api/store/batches", "/api/store/batches",

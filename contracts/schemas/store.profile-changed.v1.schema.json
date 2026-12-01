@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://foodrescue.local/contracts/events/store.profile-changed.v1.json",
+  "allOf": [
+    {
+      "$ref": "https://foodrescue.local/contracts/events/event-envelope.v1.json"
+    },
+    {
+      "properties": {
+        "eventType": {
+          "const": "store.profile-changed.v1"
+        },
+        "aggregateType": {
+          "const": "Store"
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "storeId",
+            "ownerId",
+            "status",
+            "latitude",
+            "longitude",
+            "version",
+            "changedAt"
+          ],
+          "properties": {
+            "storeId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "ownerId": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "REJECTED",
+                "LOCKED"
+              ]
+            },
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "description": {
+              "type": ["string", "null"]
+            },
+            "phone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1
+            },
+            "imageUrl": {
+              "type": ["string", "null"]
+            },
+            "openTime": {
+              "type": ["string", "null"],
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\\.\\d+)?)?$"
+            },
+            "closeTime": {
+              "type": ["string", "null"],
+              "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9](\\.\\d+)?)?$"
+            },
+            "rating": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 5
+            },
+            "reviewCount": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "changedAt": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

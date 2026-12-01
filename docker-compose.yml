@@ -169,7 +169,10 @@ services:
     profiles: ["services"]
     ports:
       - "127.0.0.1:8084:8084"
+    volumes:
+      - catalog_uploads:/app/uploads
     environment:
+      CATALOG_UPLOAD_DIR: /app/uploads
       DB_URL: jdbc:postgresql://postgres:5432/catalog_db
       DB_USERNAME: catalog_app
       DB_PASSWORD: ${CATALOG_DB_PASSWORD:?Set CATALOG_DB_PASSWORD in .env}
@@ -246,3 +249,4 @@ volumes:
   rabbitmq_data:
   mongo_data:
   store_uploads:
+  catalog_uploads:

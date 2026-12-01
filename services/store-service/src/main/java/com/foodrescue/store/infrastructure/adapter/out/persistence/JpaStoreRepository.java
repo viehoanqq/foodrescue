@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,9 +26,11 @@ public class JpaStoreRepository implements IStoreRepository {
     private final IJpaStoreRepository stores;
     private final IOutboxPort outbox;
     private final EntityManager em;
+    private final StoreProfileEventPublisher profileEvents;
 
-    public JpaStoreRepository(IJpaStoreRepository stores, IOutboxPort outbox, EntityManager em) {
-        this.stores = stores; this.outbox = outbox; this.em = em;
+    public JpaStoreRepository(IJpaStoreRepository stores, IOutboxPort outbox, EntityManager em,
+            StoreProfileEventPublisher profileEvents) {
+        this.stores = stores; this.outbox = outbox; this.em = em; this.profileEvents = profileEvents;
     }
 
     @Override public Optional<OwnedStore> findByOwnerId(Long ownerId) {
@@ -53,8 +57,10 @@ public class JpaStoreRepository implements IStoreRepository {
         apply(s, input);
         s.setAggregateVersion(s.getAggregateVersion() + 1);
         stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        profileEvents.publishSnapshot(s, ownerId, correlationId);
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", s.getId().toString(),
-                s.getAggregateVersion(), UUID.randomUUID(), null, ownerId,
+                s.getAggregateVersion(), correlationId, null, ownerId,
                 Map.of("action", "STORE_PROFILE_UPDATED", "entityType", "STORE", "entityId", s.getId(),
                         "detail", "Store profile updated")));
         return profile(s);
@@ -94,6 +100,14 @@ public class JpaStoreRepository implements IStoreRepository {
         return new StoreView.Page(content, page, size, total, (total + size - 1) / size);
     }
 
+    @Override @Transactional(readOnly = true)
+    public StoreView.ProjectionPage findProjectionSnapshots(int page, int size) {
+        var result = stores.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "id")));
+        return new StoreView.ProjectionPage(result.getContent().stream()
+                .map(profileEvents::snapshot).toList(), page, size, result.getTotalElements(),
+                result.getTotalPages());
+    }
+
     @Override @Transactional
     public Registered save(Long ownerId, StoreRegistration d, String licenseUrl, String imageUrl) {
         StoreEntity s = new StoreEntity();
@@ -109,6 +123,8 @@ public class JpaStoreRepository implements IStoreRepository {
         catch (DataIntegrityViolationException ex) {
             throw new StoreException(409, "STORE_ALREADY_EXISTS", "Tài khoản đã đăng ký cửa hàng");
         }
+        UUID correlationId = UUID.randomUUID();
+        profileEvents.publishSnapshot(s, ownerId, correlationId);
         return new Registered(s.getId(), s.getCreatedAt());
     }
 

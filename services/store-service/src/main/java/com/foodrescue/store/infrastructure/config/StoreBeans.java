@@ -21,8 +21,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class StoreBeans {
     @Bean
-    ReadInternalStoreUseCase readInternalStoreUseCase(IInternalStoreRepository stores) {
-        return new ReadInternalStoreUseCase(stores);
+    ReadInternalStoreUseCase readInternalStoreUseCase(IInternalStoreRepository stores, IStoreRepository storeProfiles) {
+        return new ReadInternalStoreUseCase(stores, storeProfiles);
     }
     @Bean
     UpdateStoreProfileUseCase updateStoreProfileUseCase(IStoreRepository stores) {

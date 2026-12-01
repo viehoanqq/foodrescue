@@ -3,6 +3,7 @@ package com.foodrescue.store.api;
 import com.foodrescue.buildingblocks.http.InternalKeyVerifier;
 import com.foodrescue.store.application.usecase.ReadInternalStoreUseCase;
 import com.foodrescue.store.domain.model.StoreInternalView;
+import com.foodrescue.store.domain.model.StoreView;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.CacheControl;
@@ -10,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -53,5 +55,14 @@ public class InternalStoreController {
     public StoreInternalView.Counts count(@RequestHeader("X-Internal-Key") String key) {
         sharedKey.verify(key);
         return stores.count();
+    }
+
+    @GetMapping("/internal/stores/catalog-projection")
+    public StoreView.ProjectionPage projectionSnapshots(
+            @RequestHeader("X-Internal-Key") String key,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size) {
+        sharedKey.verify(key);
+        return stores.projectionSnapshots(page, size);
     }
 }

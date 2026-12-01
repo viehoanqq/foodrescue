@@ -24,9 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class JpaAdminStoreRepository implements IAdminStoreRepository {
     private final IJpaStoreRepository stores;
     private final IOutboxPort outbox;
+    private final StoreProfileEventPublisher profileEvents;
 
-    public JpaAdminStoreRepository(IJpaStoreRepository stores, IOutboxPort outbox) {
-        this.stores = stores; this.outbox = outbox;
+    public JpaAdminStoreRepository(IJpaStoreRepository stores, IOutboxPort outbox,
+            StoreProfileEventPublisher profileEvents) {
+        this.stores = stores; this.outbox = outbox; this.profileEvents = profileEvents;
     }
 
     @Override public StoreView.AdminPage findForAdmin(StoreStatus status, int page, int size) {
@@ -54,10 +56,13 @@ public class JpaAdminStoreRepository implements IAdminStoreRepository {
         stores.saveAndFlush(s);
         long version = s.getAggregateVersion();
         UUID correlationId = UUID.randomUUID();
+        Instant changedAt = Instant.now();
         outbox.append(EventEnvelope.create(MessagingNames.STORE_STATUS_CHANGED_EVENT, "Store", id.toString(),
                 version, correlationId, null, actorId, Map.of("storeId", id, "ownerId", s.getOwnerId(),
                         "status", nextStatus.name(), "commissionRate", s.getCommissionRate(), "version", version,
-                        "changedAt", Instant.now().toString())));
+                        "latitude", s.getLatitude(), "longitude", s.getLongitude(),
+                        "changedAt", changedAt.toString())));
+        profileEvents.publishSnapshot(s, actorId, correlationId);
         String action = expectedStatus == StoreStatus.LOCKED && nextStatus == StoreStatus.APPROVED
                 ? "STORE_UNLOCKED" : "STORE_" + nextStatus.name();
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", id.toString(),
@@ -74,8 +79,10 @@ public class JpaAdminStoreRepository implements IAdminStoreRepository {
         s.setCommissionRate(commissionRate);
         s.setAggregateVersion(s.getAggregateVersion() + 1);
         stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        profileEvents.publishSnapshot(s, actorId, correlationId);
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", id.toString(),
-                s.getAggregateVersion(), UUID.randomUUID(), null, actorId,
+                s.getAggregateVersion(), correlationId, null, actorId,
                 Map.of("action", "STORE_COMMISSION_UPDATED", "entityType", "STORE", "entityId", id,
                         "detail", "commissionRate=" + commissionRate)));
         return admin(s);
@@ -88,8 +95,10 @@ public class JpaAdminStoreRepository implements IAdminStoreRepository {
         JpaStoreRepository.apply(s, input);
         s.setAggregateVersion(s.getAggregateVersion() + 1);
         stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        profileEvents.publishSnapshot(s, actorId, correlationId);
         outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", id.toString(),
-                s.getAggregateVersion(), UUID.randomUUID(), null, actorId,
+                s.getAggregateVersion(), correlationId, null, actorId,
                 Map.of("action", "STORE_PROFILE_UPDATED_BY_ADMIN", "entityType", "STORE",
                         "entityId", id, "detail", "Admin updated store profile")));
         return admin(s);

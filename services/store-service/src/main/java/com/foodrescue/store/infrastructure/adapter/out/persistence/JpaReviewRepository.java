@@ -3,7 +3,9 @@ package com.foodrescue.store.infrastructure.adapter.out.persistence;
 import com.foodrescue.store.application.port.out.IReviewRepository;
 import com.foodrescue.store.domain.exception.StoreException;
 import com.foodrescue.store.domain.model.ReviewView;
+import com.foodrescue.store.domain.model.enums.StoreStatus;
 import com.foodrescue.store.infrastructure.adapter.out.persistence.entity.ReviewEntity;
+import com.foodrescue.store.infrastructure.adapter.out.persistence.entity.StoreEntity;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
@@ -16,12 +18,24 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class JpaReviewRepository implements IReviewRepository {
     private final IJpaReviewRepository reviews;
+    private final IJpaStoreRepository stores;
+    private final StoreProfileEventPublisher profileEvents;
 
-    public JpaReviewRepository(IJpaReviewRepository reviews) { this.reviews = reviews; }
+    public JpaReviewRepository(IJpaReviewRepository reviews, IJpaStoreRepository stores,
+            StoreProfileEventPublisher profileEvents) {
+        this.reviews = reviews;
+        this.stores = stores;
+        this.profileEvents = profileEvents;
+    }
 
     @Override
     @Transactional
     public ReviewView.Item save(Long storeId, Long customerId, ReviewView.Create review) {
+        StoreEntity store = stores.findLockedById(storeId).orElseThrow(() ->
+                new StoreException(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng"));
+        if (store.getStatus() != StoreStatus.APPROVED) {
+            throw new StoreException(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng");
+        }
         ReviewEntity entity = new ReviewEntity();
         entity.setStoreId(storeId);
         entity.setCustomerId(customerId);
@@ -29,11 +43,16 @@ public class JpaReviewRepository implements IReviewRepository {
         entity.setRating(review.rating().byteValue());
         entity.setComment(review.comment());
         entity.setCreatedAt(LocalDateTime.now());
+        ReviewEntity saved;
         try {
-            return item(reviews.saveAndFlush(entity));
+            saved = reviews.saveAndFlush(entity);
         } catch (DataIntegrityViolationException ex) {
             throw new StoreException(409, "REVIEW_EXISTS", "Đơn hàng này đã được đánh giá");
         }
+        store.setAggregateVersion(store.getAggregateVersion() + 1);
+        stores.saveAndFlush(store);
+        profileEvents.publishSnapshot(store, customerId, java.util.UUID.randomUUID());
+        return item(saved);
     }
 
     @Override

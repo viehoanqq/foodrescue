@@ -4,6 +4,7 @@ import com.foodrescue.catalog.application.port.out.IBatchManagementRepository;
 import com.foodrescue.catalog.domain.exception.CatalogException;
 import com.foodrescue.catalog.domain.model.RescueBatch;
 import com.foodrescue.catalog.domain.model.StockMovement;
+import com.foodrescue.catalog.domain.model.enums.BatchStatus;
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.RescueBatchEntity;
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.StockMovementEntity;
 import java.time.LocalDateTime;
@@ -36,9 +37,8 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RescueBatch> findActiveByStore(Long storeId) {
-        return batches.findByStoreIdAndDeletedAtIsNullOrderByCreatedAtDesc(storeId)
-                .stream().map(this::toDomain).toList();
+    public Page<RescueBatch> findByStore(Long storeId, BatchStatus status, String keyword, Pageable pageable) {
+        return batches.searchStoreBatches(storeId, status, keyword, pageable).map(this::toDomain);
     }
 
     @Override
@@ -61,7 +61,13 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     @Override
     @Transactional(readOnly = true)
     public Optional<RescueBatch> findForRead(Long storeId, Long batchId) {
-        return batches.findByIdAndStoreIdAndDeletedAtIsNull(batchId, storeId).map(this::toDomain);
+        return batches.findByIdAndStoreId(batchId, storeId).map(this::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<RescueBatch> findForClone(Long storeId, Long batchId) {
+        return batches.findByIdAndStoreId(batchId, storeId).map(this::toDomain);
     }
 
     @Override
@@ -83,8 +89,8 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean hasHeldReservations(Long batchId) {
-        return reservationItems.hasHeldReservationForBatch(batchId);
+    public boolean hasBlockingReservations(Long batchId) {
+        return reservationItems.hasBlockingReservationForBatch(batchId);
     }
 
     @Override
@@ -129,6 +135,13 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     @Transactional(readOnly = true)
     public Page<StockMovement> movements(Long batchId, Pageable pageable) {
         return movements.findByBatchIdOrderByCreatedAtDescIdDesc(batchId, pageable).map(this::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public int expireAvailableBatches(LocalDateTime now) {
+        return batches.expireAvailableOrSoldOut(
+                List.of(BatchStatus.AVAILABLE, BatchStatus.SOLD_OUT), BatchStatus.EXPIRED, now);
     }
 
     private RescueBatch toDomain(RescueBatchEntity entity) {

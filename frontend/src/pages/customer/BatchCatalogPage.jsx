@@ -8,10 +8,11 @@ import { storeApi } from '../../services/storeApi';
 import { orderApi, notifyCartChanged } from '../../services/orderApi';
 import { toast } from '../../components/feedback';
 import { money } from '../../demo/data';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import './batchCatalog.css';
 
 function imageFor(batch, category) {
-  return batch.imageUrl || category?.imageUrl || '/category-meal.svg';
+  return resolveImageUrl(batch.imageUrl || category?.imageUrl || '/category-meal.svg');
 }
 
 function discount(batch) {
@@ -72,16 +73,22 @@ export default function BatchCatalogPage() {
   const [pickupStartAfter, setPickupStartAfter] = useState('');
   const [pickupEndBefore, setPickupEndBefore] = useState('');
   const [radiusKm, setRadiusKm] = useState('ALL');
+  const [manualLocation, setManualLocation] = useState(null);
+  const [locationDraft, setLocationDraft] = useState(null);
+  const [locationError, setLocationError] = useState('');
+  const [locating, setLocating] = useState(false);
   const [page, setPage] = useState(0);
   const [resultState, setResultState] = useState({
     key: null, data: { content: [], totalElements: 0, totalPages: 0 }, error: '',
   });
-  const location = useMemo(() => {
+  const profileLocation = useMemo(() => {
     if (user?.latitude == null || user?.longitude == null) return null;
     const lat = Number(user.latitude);
     const lon = Number(user.longitude);
     return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
   }, [user?.latitude, user?.longitude]);
+  const location = manualLocation || profileLocation;
+  const locationDraftValues = locationDraft || profileLocation || { lat: null, lon: null };
 
   const query = useMemo(() => {
     const value = { page, size: 12, sort };
@@ -133,6 +140,53 @@ export default function BatchCatalogPage() {
     setPage(0);
   }
 
+  function useBrowserLocation() {
+    if (!navigator.geolocation) {
+      setLocationError('Trình duyệt không hỗ trợ lấy vị trí hiện tại');
+      return;
+    }
+    setLocating(true);
+    setLocationError('');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const nextLocation = { lat: coords.latitude, lon: coords.longitude };
+        setManualLocation(nextLocation);
+        setLocationDraft(nextLocation);
+        setPage(0);
+        setLocating(false);
+      },
+      (failure) => {
+        setLocationError(failure.message || 'Không thể lấy vị trí hiện tại');
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  }
+
+  function applyManualLocation() {
+    if (locationDraftValues.lat == null || locationDraftValues.lon == null) {
+      setLocationError('Vui lòng nhập cả vĩ độ và kinh độ');
+      return;
+    }
+    const lat = Number(locationDraftValues.lat);
+    const lon = Number(locationDraftValues.lon);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90
+      || !Number.isFinite(lon) || lon < -180 || lon > 180) {
+      setLocationError('Vui lòng nhập vĩ độ từ -90 đến 90 và kinh độ từ -180 đến 180');
+      return;
+    }
+    setLocationError('');
+    setManualLocation({ lat, lon });
+    setPage(0);
+  }
+
+  function clearManualLocation() {
+    setManualLocation(null);
+    setLocationDraft(profileLocation);
+    if (!profileLocation && sort === 'distance') setSort('newest');
+    setPage(0);
+  }
+
   return <main className="batch-page"><div className="batch-page-intro"><span>TÚI GIẢI CỨU</span><h1>Tìm món ngon gần bạn</h1><p>Thực phẩm còn tốt từ các cửa hàng đối tác, với giá dễ chịu hơn mỗi ngày.</p></div>
     <div className="batch-filters"><Input.Search placeholder="Tìm túi, cửa hàng hoặc danh mục" allowClear value={search}
         onChange={event => setSearch(event.target.value)} onSearch={applySearch} />
@@ -144,14 +198,28 @@ export default function BatchCatalogPage() {
         onChange={event => { setPickupStartAfter(event.target.value); setPage(0); }} />
       <Input aria-label="Hạn đến" type="datetime-local" value={pickupEndBefore}
         onChange={event => { setPickupEndBefore(event.target.value); setPage(0); }} />
-      <Select aria-label="Sắp xếp" value={sort} onChange={setSort} options={[
+      <Select aria-label="Sắp xếp" value={sort} onChange={value => { setSort(value); setPage(0); }} options={[
         { value: 'newest', label: 'Mới đăng' }, { value: 'price_asc', label: 'Giá thấp trước' },
         { value: 'price_desc', label: 'Giá cao trước' }, { value: 'discount_desc', label: 'Giảm nhiều nhất' },
         { value: 'ending_soon', label: 'Sắp hết giờ' },
         ...(location ? [{ value: 'distance', label: 'Gần tôi nhất' }] : [])]} />
-      <Select aria-label="Bán kính" value={radiusKm} disabled={!location} onChange={setRadiusKm}
+      <Select aria-label="Bán kính" value={radiusKm} disabled={!location}
+        onChange={value => { setRadiusKm(value); setPage(0); }}
         options={[{ value: 'ALL', label: 'Mọi khoảng cách' }, ...[1, 3, 5, 10].map(value => ({ value, label: `${value} km` }))]} />
     </div>
+    <div className="batch-location-controls">
+      <span>{location ? 'Lọc khoảng cách từ vị trí đã chọn' : 'Chọn vị trí để lọc túi theo khoảng cách'}</span>
+      <InputNumber aria-label="Vĩ độ" min={-90} max={90} precision={6} placeholder="Vĩ độ"
+        value={locationDraftValues.lat} onChange={lat => setLocationDraft(current => ({ ...(current || profileLocation), lat }))} />
+      <InputNumber aria-label="Kinh độ" min={-180} max={180} precision={6} placeholder="Kinh độ"
+        value={locationDraftValues.lon} onChange={lon => setLocationDraft(current => ({ ...(current || profileLocation), lon }))} />
+      <Button onClick={applyManualLocation}>Dùng vị trí này</Button>
+      <Button loading={locating} onClick={useBrowserLocation}>Lấy vị trí hiện tại</Button>
+      {manualLocation && <Button onClick={clearManualLocation}>
+        {profileLocation ? 'Dùng vị trí tài khoản' : 'Xóa vị trí'}
+      </Button>}
+    </div>
+    {locationError && <Alert type="warning" showIcon message={locationError} style={{ marginTop: 12 }} />}
     <div className="batch-result"><span>{result.totalElements || 0} túi trong khu vực bán</span>
       {user && !location && <Link to="/me">Lưu vị trí để lọc theo khoảng cách</Link>}</div>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
@@ -231,7 +299,7 @@ export function BatchDetailPage() {
     <Link to="/batches">Về danh sách túi</Link></main>;
   const store = batch.store;
   const category = batch.category;
-  const rating = reviews.length ? (reviews.reduce((sum, row) => sum + row.rating, 0) / reviews.length).toFixed(1) : store?.rating || 0;
+  const rating = Number(store?.rating ?? 0).toFixed(1);
   const distance = formatStoreDistance(store);
   const soldOut = batch.status === 'SOLD_OUT' || batch.remainingQuantity < 1;
 
@@ -241,7 +309,7 @@ export function BatchDetailPage() {
       <span>Giảm {discount(batch)}%</span></div>
       <div className="batch-detail-info"><div className="batch-detail-label"><Tag color={soldOut ? 'red' : 'green'}>{soldOut ? 'Đã hết' : category?.name || 'Đang bán'}</Tag><span>#{batch.id}</span></div>
         <h1>{batch.title}</h1><div className="batch-detail-store-line"><Link className="batch-detail-store" to={`/stores/${batch.storeId}`}><ShopOutlined /> {store?.name || `Cửa hàng #${batch.storeId}`}</Link>{distance && <span><EnvironmentOutlined /> {distance} từ bạn</span>}</div>
-        <div className="batch-detail-rating"><StarFilled /> <strong>{rating}</strong><span>{store?.reviewCount || reviews.length} đánh giá cửa hàng</span></div>
+        <div className="batch-detail-rating"><StarFilled /> <strong>{rating}</strong><span>{store?.reviewCount ?? reviews.length} đánh giá cửa hàng</span></div>
         <div className="batch-detail-price"><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del><span>Tiết kiệm {discount(batch)}%</span></div>
         <p className="batch-detail-description">{batch.description || `Túi ${category?.name?.toLocaleLowerCase('vi-VN') || 'thực phẩm'} còn tốt từ ${store?.name || 'cửa hàng'}. Nội dung túi có thể thay đổi theo thực phẩm trong ngày.`}</p>
         <div className="batch-detail-facts">        <div><ClockCircleOutlined /><span><b>Giờ nhận / hạn bán</b>{pickupInfo(batch, store)}</span></div>

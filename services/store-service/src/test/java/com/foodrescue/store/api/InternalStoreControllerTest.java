@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.foodrescue.store.application.port.out.IInternalStoreRepository;
+import com.foodrescue.store.application.port.out.IStoreRepository;
 import com.foodrescue.store.application.usecase.ReadInternalStoreUseCase;
 import com.foodrescue.store.domain.model.StoreInternalView;
 import java.util.Optional;
@@ -17,8 +18,10 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class InternalStoreControllerTest {
     private final IInternalStoreRepository repo = mock(IInternalStoreRepository.class);
+    private final IStoreRepository storeProfiles = mock(IStoreRepository.class);
     private final MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new InternalStoreController(new ReadInternalStoreUseCase(repo), "shared-key", "finance-key"))
+            .standaloneSetup(new InternalStoreController(
+                    new ReadInternalStoreUseCase(repo, storeProfiles), "shared-key", "finance-key"))
             .setControllerAdvice(new StoreError())
             .build();
 

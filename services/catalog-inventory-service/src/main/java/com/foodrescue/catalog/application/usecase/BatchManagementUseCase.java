@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,8 +41,23 @@ public class BatchManagementUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<RescueBatch> listMine(Actor actor) {
-        return batches.findActiveByStore(storeAccess.requireManagedStoreId(actor));
+    public Page<RescueBatch> listMine(Actor actor, String status, String keyword, Pageable pageable) {
+        BatchStatus selectedStatus = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                selectedStatus = BatchStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw invalid("status không hợp lệ");
+            }
+        }
+        String selectedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        if (selectedKeyword != null && selectedKeyword.length() > 100) {
+            throw invalid("keyword tối đa 100 ký tự");
+        }
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() < 1
+                || pageable.getPageSize() > 100) throw invalid("Trang hoặc kích thước trang không hợp lệ");
+        return batches.findByStore(storeAccess.requireManagedStoreId(actor),
+                selectedStatus, selectedKeyword, pageable);
     }
 
     @Transactional(readOnly = true)
@@ -152,9 +168,9 @@ public class BatchManagementUseCase {
         if (current.status() == null || !current.status().isCancellable()) {
             throw CatalogException.conflict("BATCH_STATUS_CONFLICT", "Không thể hủy túi ở trạng thái hiện tại");
         }
-        if (batches.hasHeldReservations(batchId)) {
+        if (batches.hasBlockingReservations(batchId)) {
             throw CatalogException.conflict("BATCH_HAS_ACTIVE_RESERVATION",
-                    "Túi đang được giữ trong đơn hàng, chưa thể hủy");
+                    "Túi có đơn đang giữ hàng hoặc đã thanh toán, chưa thể hủy");
         }
         LocalDateTime now = LocalDateTime.now(VIETNAM);
         RescueBatch cancelled = new RescueBatch(current.id(), current.storeId(), current.categoryId(),
@@ -174,6 +190,28 @@ public class BatchManagementUseCase {
         return saved;
     }
 
+    @Transactional
+    public RescueBatch clone(Actor actor, Long batchId, Integer quantity,
+                             LocalDateTime pickupStart, LocalDateTime pickupEnd) {
+        long storeId = storeAccess.requireManagedStoreId(actor);
+        RescueBatch source = batches.findForClone(storeId, batchId).orElseThrow(this::batchNotFound);
+        BatchDraft draft = clean(new BatchDraft(source.categoryId(), source.title(), source.description(),
+                source.imageUrl(), source.originalPrice(), source.rescuePrice(), quantity,
+                pickupStart, pickupEnd), true);
+        requireActiveCategory(storeId, draft.categoryId());
+
+        LocalDateTime now = LocalDateTime.now(VIETNAM);
+        RescueBatch cloned = batches.save(new RescueBatch(null, storeId, draft.categoryId(), draft.title(),
+                draft.description(), draft.imageUrl(), draft.originalPrice(), draft.rescuePrice(),
+                draft.quantity(), draft.quantity(), draft.pickupStart(), draft.pickupEnd(),
+                BatchStatus.AVAILABLE, now, 1, false));
+        batches.appendMovement(new StockMovement(null, cloned.id(), cloned.quantity(), StockMovementReason.LISTED,
+                null, actor.userId(), cloned.remainingQuantity(), "Mở đợt mới từ túi #" + source.id(), now));
+        audit(actor, cloned, "BATCH_CLONED", "sourceBatchId=" + source.id()
+                + "; quantity=" + cloned.quantity());
+        return cloned;
+    }
+
     @Transactional(readOnly = true)
     public Page<StockMovement> movements(Actor actor, Long batchId, Pageable pageable) {
         long storeId = storeAccess.requireManagedStoreId(actor);
@@ -184,6 +222,11 @@ public class BatchManagementUseCase {
     @Transactional(readOnly = true)
     public Page<StockMovement> movementsAdmin(Long batchId, Pageable pageable) {
         return batches.movements(batchId, pageable);
+    }
+
+    @Transactional
+    public int expireAvailableBatches() {
+        return batches.expireAvailableBatches(LocalDateTime.now(VIETNAM));
     }
 
     private BatchDraft clean(BatchDraft input, boolean creating) {

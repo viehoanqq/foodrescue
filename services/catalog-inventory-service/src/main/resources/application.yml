@@ -8,6 +8,10 @@ spring:
       - optional:file:../../.env[.properties]
   application:
     name: catalog-inventory-service
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/catalog_db}
     username: ${DB_USERNAME:catalog_app}
@@ -39,6 +43,7 @@ management:
       exposure:
         include: health,info
 app:
+  upload-dir: ${CATALOG_UPLOAD_DIR:uploads}
   internal-api-key: ${INTERNAL_API_KEY:}
   jwt:
     secret: ${JWT_SECRET:}
