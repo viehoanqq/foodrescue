@@ -27,6 +27,8 @@ public final class MessagingNames {
     public static final String ORDER_BATCH_CANCELLED_DEAD_QUEUE = "order.batch-cancelled.dead";
     public static final String IDENTITY_STORE_STATUS_QUEUE = "identity.store-status";
     public static final String IDENTITY_STORE_STATUS_DEAD_QUEUE = "identity.store-status.dead";
+    public static final String IDENTITY_STORE_EMAIL_QUEUE = "identity.store-email-notifications";
+    public static final String IDENTITY_STORE_EMAIL_DEAD_QUEUE = "identity.store-email-notifications.dead";
     public static final String AUDIT_ACTION_DEAD_ROUTING_KEY = "audit.action.dead";
     public static final String IDENTITY_AUDIT_QUEUE = "identity.audit-events";
     public static final String IDENTITY_AUDIT_DEAD_QUEUE = "identity.audit-dead";

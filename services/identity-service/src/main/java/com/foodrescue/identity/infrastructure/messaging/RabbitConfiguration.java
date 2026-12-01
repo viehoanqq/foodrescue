@@ -77,4 +77,29 @@ public class RabbitConfiguration {
         return BindingBuilder.bind(identityStoreStatusDeadLetters).to(foodrescueDlx)
                 .with(MessagingNames.IDENTITY_STORE_STATUS_QUEUE);
     }
+
+    @Bean
+    public Queue identityStoreEmailNotifications() {
+        return QueueBuilder.durable(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE)
+                .deadLetterExchange(MessagingNames.DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE)
+                .build();
+    }
+
+    @Bean
+    public Binding identityStoreEmailBinding(Queue identityStoreEmailNotifications, TopicExchange foodrescueEvents) {
+        return BindingBuilder.bind(identityStoreEmailNotifications).to(foodrescueEvents)
+                .with(MessagingNames.STORE_STATUS_CHANGED_EVENT);
+    }
+
+    @Bean
+    public Queue identityStoreEmailDeadLetters() {
+        return new Queue(MessagingNames.IDENTITY_STORE_EMAIL_DEAD_QUEUE, true);
+    }
+
+    @Bean
+    public Binding identityStoreEmailDeadBinding(Queue identityStoreEmailDeadLetters, DirectExchange foodrescueDlx) {
+        return BindingBuilder.bind(identityStoreEmailDeadLetters).to(foodrescueDlx)
+                .with(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE);
+    }
 }

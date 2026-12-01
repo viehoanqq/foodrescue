@@ -119,6 +119,8 @@ services:
       SEED_OWNER_PASSWORD: ${SEED_OWNER_PASSWORD:-}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
+      STORE_SERVICE_URL: http://store-service:8083
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       RABBITMQ_HOST: rabbitmq
       OTP_SECRET: ${OTP_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-smtp81196.bkns.com.vn}

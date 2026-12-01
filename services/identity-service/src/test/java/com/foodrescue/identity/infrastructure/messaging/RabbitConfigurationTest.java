@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.TopicExchange;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -12,7 +13,8 @@ class RabbitConfigurationTest {
     private final RabbitConfiguration config = new RabbitConfiguration();
 
     @Test
-    void auditAndStoreStatusQueuesDeadLetterToFoodrescueDlx() {
+    void auditStoreStatusAndStoreEmailQueuesDeadLetterToFoodrescueDlx() {
+        TopicExchange events = config.foodrescueEvents();
         DirectExchange dlx = config.foodrescueDlx();
         Queue auditQueue = config.identityAuditEvents();
         Queue auditDlq = config.identityAuditDeadLetters();
@@ -21,6 +23,11 @@ class RabbitConfigurationTest {
         Queue storeQueue = config.identityStoreStatus();
         Queue storeDlq = config.identityStoreStatusDeadLetters();
         Binding storeDlqBinding = config.identityStoreStatusDeadBinding(storeDlq, dlx);
+
+        Queue emailQueue = config.identityStoreEmailNotifications();
+        Binding emailBinding = config.identityStoreEmailBinding(emailQueue, events);
+        Queue emailDlq = config.identityStoreEmailDeadLetters();
+        Binding emailDlqBinding = config.identityStoreEmailDeadBinding(emailDlq, dlx);
 
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, dlx.getName());
 
@@ -37,5 +44,15 @@ class RabbitConfigurationTest {
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, storeDlqBinding.getExchange());
         assertEquals(MessagingNames.IDENTITY_STORE_STATUS_DEAD_QUEUE, storeDlqBinding.getDestination());
         assertEquals(MessagingNames.IDENTITY_STORE_STATUS_QUEUE, storeDlqBinding.getRoutingKey());
+
+        assertEquals(MessagingNames.EVENTS_EXCHANGE, emailBinding.getExchange());
+        assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE, emailBinding.getDestination());
+        assertEquals(MessagingNames.STORE_STATUS_CHANGED_EVENT, emailBinding.getRoutingKey());
+        assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, emailQueue.getArguments().get("x-dead-letter-exchange"));
+        assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE,
+                emailQueue.getArguments().get("x-dead-letter-routing-key"));
+        assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, emailDlqBinding.getExchange());
+        assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_DEAD_QUEUE, emailDlqBinding.getDestination());
+        assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE, emailDlqBinding.getRoutingKey());
     }
 }

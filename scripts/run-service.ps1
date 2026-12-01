@@ -34,8 +34,9 @@ switch ($Service) {
         Set-LocalEnv 'DB_URL' 'jdbc:mysql://localhost:3307/identity_db?serverTimezone=Asia/Ho_Chi_Minh'
         Set-LocalEnv 'DB_USERNAME' 'identity_app'
         Set-LocalEnv 'DB_PASSWORD' $settings['IDENTITY_DB_PASSWORD']
+        Set-LocalEnv 'STORE_SERVICE_URL' 'http://localhost:8083'
         @('SEED_ACCOUNTS_ENABLED', 'SEED_ADMIN_EMAIL', 'SEED_ADMIN_PASSWORD',
-          'SEED_OWNER_EMAIL', 'SEED_OWNER_PASSWORD', 'GOOGLE_CLIENT_ID') | ForEach-Object {
+          'SEED_OWNER_EMAIL', 'SEED_OWNER_PASSWORD', 'GOOGLE_CLIENT_ID', 'FRONTEND_URL') | ForEach-Object {
             Set-LocalEnv $_ $settings[$_]
         }
     }
