@@ -20,10 +20,12 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 @RestController
+@Validated
 @Tag(name = "Túi giải cứu và tồn kho")
 public class BatchManagementController {
     private final BatchManagementUseCase batches;
@@ -34,8 +36,12 @@ public class BatchManagementController {
 
     @GetMapping("/api/store/batches")
     @SecurityRequirement(name = "bearerAuth")
-    public List<BatchResponse> listMine(@AuthenticationPrincipal AuthenticatedUser user) {
-        return batches.listMine(actor(user)).stream().map(BatchResponse::from).toList();
+    public PageResponse<BatchResponse> listMine(@AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
+        return PageResponse.from(batches.listMine(actor(user), status, keyword, PageRequest.of(page, size))
+                .map(BatchResponse::from));
     }
 
     @PostMapping("/api/store/batches")
@@ -51,6 +57,15 @@ public class BatchManagementController {
     public BatchResponse update(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                                 @Valid @RequestBody BatchRequest request) {
         return BatchResponse.from(batches.update(actor(user), id, request.toDraft()));
+    }
+
+    @PostMapping("/api/store/batches/{id}/clone")
+    @ResponseStatus(HttpStatus.CREATED)
+    @SecurityRequirement(name = "bearerAuth")
+    public BatchResponse clone(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+            @Valid @RequestBody CloneBatchRequest request) {
+        return BatchResponse.from(batches.clone(actor(user), id, request.quantity(),
+                request.pickupStart(), request.pickupEnd()));
     }
 
     @PatchMapping("/api/store/batches/{id}/quantity")
@@ -110,6 +125,9 @@ public class BatchManagementController {
 
     public record StockAdjustmentRequest(@NotNull @Min(1) @Max(100000) Integer changeQty,
             @NotBlank String reason, @Size(max = 255) String note) {}
+
+    public record CloneBatchRequest(@NotNull @Min(1) @Max(100000) Integer quantity,
+            @NotNull LocalDateTime pickupStart, @NotNull LocalDateTime pickupEnd) {}
 
     public record CancelBatchRequest(@NotBlank @Size(max = 255) String reason) {}
 

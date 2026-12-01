@@ -22,6 +22,8 @@ import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 class BatchManagementUseCaseTest {
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -124,5 +126,80 @@ class BatchManagementUseCaseTest {
 
         assertEquals("BATCH_STATUS_CONFLICT", error.code());
         verifyNoInteractions(outbox);
+    }
+
+    @Test
+    void cloningBatchCreatesNewListedInventoryAndAudit() {
+        approvedStore();
+        when(batches.findForClone(15L, 5L)).thenReturn(Optional.of(batch));
+        when(batches.activeCategoryExists(15L, 2L)).thenReturn(true);
+        when(batches.save(any())).thenAnswer(call -> {
+            RescueBatch draft = call.getArgument(0);
+            return new RescueBatch(6L, draft.storeId(), draft.categoryId(), draft.title(), draft.description(),
+                    draft.imageUrl(), draft.originalPrice(), draft.rescuePrice(), draft.quantity(),
+                    draft.remainingQuantity(), draft.pickupStart(), draft.pickupEnd(), draft.status(),
+                    draft.createdAt(), draft.version(), draft.deleted());
+        });
+        LocalDateTime pickupStart = now().plusDays(1);
+        LocalDateTime pickupEnd = pickupStart.plusHours(3);
+
+        RescueBatch cloned = useCase.clone(staff, 5L, 7, pickupStart, pickupEnd);
+
+        assertEquals(6L, cloned.id());
+        assertEquals(7, cloned.quantity());
+        assertEquals(7, cloned.remainingQuantity());
+        assertEquals(BatchStatus.AVAILABLE, cloned.status());
+        ArgumentCaptor<StockMovement> movement = ArgumentCaptor.forClass(StockMovement.class);
+        verify(batches).appendMovement(movement.capture());
+        assertEquals(StockMovementReason.LISTED, movement.getValue().reason());
+        assertEquals(7, movement.getValue().changeQty());
+        assertEquals(7, movement.getValue().remainingAfter());
+        verify(outbox).append(any());
+    }
+
+    @Test
+    void cloneRejectsPickupWindowThatHasAlreadyStarted() {
+        approvedStore();
+        when(batches.findForClone(15L, 5L)).thenReturn(Optional.of(batch));
+
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.clone(staff, 5L, 7, now().minusMinutes(1), now().plusHours(1)));
+
+        assertEquals("VALIDATION_ERROR", error.code());
+        verify(batches, never()).save(any());
+        verifyNoInteractions(outbox);
+    }
+
+    @Test
+    void expirationPassesVietnamLocalTimeToRepository() {
+        LocalDateTime before = now();
+
+        int expired = useCase.expireAvailableBatches();
+
+        LocalDateTime after = now();
+        ArgumentCaptor<LocalDateTime> cutoff = ArgumentCaptor.forClass(LocalDateTime.class);
+        verify(batches).expireAvailableBatches(cutoff.capture());
+        assertEquals(true, !cutoff.getValue().isBefore(before) && !cutoff.getValue().isAfter(after));
+        assertEquals(0, expired);
+    }
+
+    @Test
+    void storeBatchListSupportsStatusKeywordAndPagination() {
+        approvedStore();
+        PageRequest page = PageRequest.of(1, 20);
+        when(batches.findByStore(15L, BatchStatus.SOLD_OUT, "túi", page)).thenReturn(Page.empty(page));
+
+        assertEquals(0, useCase.listMine(staff, " sold_out ", " túi ", page).getTotalElements());
+
+        verify(batches).findByStore(15L, BatchStatus.SOLD_OUT, "túi", page);
+    }
+
+    @Test
+    void storeBatchListRejectsUnknownStatus() {
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.listMine(staff, "NOT_A_STATUS", null, PageRequest.of(0, 20)));
+
+        assertEquals("VALIDATION_ERROR", error.code());
+        verifyNoInteractions(batches, projections, ownerLookup, storeStatus);
     }
 }

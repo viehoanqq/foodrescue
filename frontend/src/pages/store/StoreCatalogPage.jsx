@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Form, Input, InputNumber, Modal, Select, Space, Table, Tag, message } from 'antd';
-import { HistoryOutlined, PlusOutlined } from '@ant-design/icons';
+import { Alert, Button, Form, Input, InputNumber, Modal, Pagination, Select, Space, Table, Tag, message } from 'antd';
+import { CopyOutlined, HistoryOutlined, PlusOutlined } from '@ant-design/icons';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 
@@ -30,9 +30,15 @@ export default function StoreCatalogPage() {
   const owner = user?.role === 'STORE_OWNER';
   const [categories, setCategories] = useState([]);
   const [rows, setRows] = useState([]);
+  const [batchStatus, setBatchStatus] = useState('ALL');
+  const [batchSearchInput, setBatchSearchInput] = useState('');
+  const [batchKeyword, setBatchKeyword] = useState('');
+  const [batchPage, setBatchPage] = useState(0);
+  const [batchTotal, setBatchTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
+  const [cloneSource, setCloneSource] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [stockBatch, setStockBatch] = useState(null);
   const [cancelBatch, setCancelBatch] = useState(null);
@@ -48,20 +54,46 @@ export default function StoreCatalogPage() {
     setLoading(true);
     setError('');
     try {
-      const [categoryRows, batchRows] = await Promise.all([catalogApi.storeCategories(), catalogApi.storeBatches()]);
+      const [categoryRows, batchPageResult] = await Promise.all([
+        catalogApi.storeCategories(),
+        catalogApi.storeBatches({
+          page: batchPage,
+          size: 20,
+          status: batchStatus === 'ALL' ? undefined : batchStatus,
+          keyword: batchKeyword || undefined,
+        }),
+      ]);
       setCategories(categoryRows.filter((category) => category.active));
-      setRows(batchRows);
+      setRows(batchPageResult.content || []);
+      setBatchTotal(batchPageResult.totalElements || 0);
     } catch (failure) { setError(failure.message || 'Không tải được túi và danh mục'); }
     finally { setLoading(false); }
-  }, []);
+  }, [batchKeyword, batchPage, batchStatus]);
 
   useEffect(() => { load(); }, [load]);
 
   function showEditor(batch = null) {
     setEditing(batch);
+    setCloneSource(null);
     form.setFieldsValue(batch ? { ...batch, pickupStart: localInput(batch.pickupStart), pickupEnd: localInput(batch.pickupEnd) } : {
       categoryId: categories[0]?.id, title: '', description: '', imageUrl: '',
       originalPrice: 80000, rescuePrice: 40000, quantity: 1, ...defaultPickupWindow(),
+    });
+    setEditorOpen(true);
+  }
+
+  function showClone(batch) {
+    setEditing(null);
+    setCloneSource(batch);
+    form.setFieldsValue({
+      categoryId: batch.categoryId,
+      title: batch.title,
+      description: batch.description,
+      imageUrl: batch.imageUrl,
+      originalPrice: batch.originalPrice,
+      rescuePrice: batch.rescuePrice,
+      quantity: batch.quantity,
+      ...defaultPickupWindow(),
     });
     setEditorOpen(true);
   }
@@ -83,10 +115,15 @@ export default function StoreCatalogPage() {
         imageUrl: values.imageUrl?.trim() || null, pickupStart, pickupEnd,
         quantity: editing ? editing.quantity : values.quantity };
       if (editing) await catalogApi.updateBatch(editing.id, request);
+      else if (cloneSource) await catalogApi.cloneBatch(cloneSource.id, {
+        quantity: values.quantity, pickupStart, pickupEnd,
+      });
       else await catalogApi.createBatch(request);
       setEditorOpen(false);
+      setCloneSource(null);
       await load();
-      message.success(editing ? 'Đã cập nhật túi' : 'Đã tạo túi và ghi sổ kho');
+      message.success(editing ? 'Đã cập nhật túi' : cloneSource
+        ? 'Đã mở đợt mới và ghi sổ kho' : 'Đã tạo túi và ghi sổ kho');
     } catch (failure) { message.error(failure.message || 'Không lưu được túi'); }
     finally { setBusy(false); }
   }
@@ -135,8 +172,10 @@ export default function StoreCatalogPage() {
     { title: 'Trạng thái', dataIndex: 'status', render: (value) => <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{states[value] || value}</Tag> },
     { title: 'Thao tác', render: (_, row) => <Space wrap>
       <Button icon={<HistoryOutlined />} onClick={() => showLedger(row)}>Sổ kho</Button>
-      <Button onClick={() => { stockForm.resetFields(); setStockBatch(row); }}>Chỉnh tồn</Button>
+      {!row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status)
+        && <Button onClick={() => { stockForm.resetFields(); setStockBatch(row); }}>Chỉnh tồn</Button>}
       {owner && row.status === 'AVAILABLE' && <Button onClick={() => showEditor(row)}>Sửa</Button>}
+      {owner && <Button icon={<CopyOutlined />} onClick={() => showClone(row)}>Mở đợt mới</Button>}
       {owner && !row.deleted && <Button danger onClick={() => Modal.confirm({
         title: `Hủy túi "${row.title}"?`,
         content: 'Tồn còn lại sẽ được ghi là REMOVED; túi được lưu lại và phát sự kiện hủy.',
@@ -152,26 +191,42 @@ export default function StoreCatalogPage() {
       {owner && <Button type="primary" icon={<PlusOutlined />} disabled={!categories.length} onClick={() => showEditor()}>Tạo túi</Button>}
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+    <Space wrap style={{ marginBottom: 16 }}>
+      <Input.Search allowClear placeholder="Tìm tên túi" value={batchSearchInput}
+        onChange={(event) => setBatchSearchInput(event.target.value)}
+        onSearch={(value) => { setBatchKeyword(value.trim()); setBatchPage(0); }} />
+      <Select aria-label="Lọc trạng thái túi" value={batchStatus}
+        onChange={(value) => { setBatchStatus(value); setBatchPage(0); }}
+        options={[
+          { value: 'ALL', label: 'Tất cả trạng thái' },
+          ...Object.entries(states).map(([value, label]) => ({ value, label })),
+        ]} />
+    </Space>
     <Table rowKey="id" loading={loading} dataSource={rows} columns={columns} scroll={{ x: 1000 }} />
+    <Pagination current={batchPage + 1} pageSize={20} total={batchTotal} showSizeChanger={false}
+      onChange={(current) => setBatchPage(current - 1)} style={{ marginTop: 16, textAlign: 'right' }} />
 
-    <Modal title={editing ? 'Sửa túi' : 'Tạo túi'} open={editorOpen} onCancel={() => setEditorOpen(false)}
+    <Modal title={editing ? 'Sửa túi' : cloneSource ? 'Mở đợt mới' : 'Tạo túi'}
+      open={editorOpen} onCancel={() => { setEditorOpen(false); setCloneSource(null); }}
       onOk={() => form.submit()} confirmLoading={busy} destroyOnClose>
       <Form form={form} layout="vertical" onFinish={save}>
         <Form.Item name="categoryId" label="Danh mục" rules={[{ required: true }]}>
-          <Select options={categories.map((category) => ({ value: category.id, label: category.name }))} />
+          <Select disabled={Boolean(cloneSource)}
+            options={categories.map((category) => ({ value: category.id, label: category.name }))} />
         </Form.Item>
         <Form.Item name="title" label="Tên túi" rules={[{ required: true, whitespace: true }, { max: 150 }]}>
-          <Input maxLength={150} />
+          <Input maxLength={150} disabled={Boolean(cloneSource)} />
         </Form.Item>
-        <Form.Item name="description" label="Mô tả"><Input.TextArea rows={3} maxLength={2000} /></Form.Item>
-        <Form.Item name="imageUrl" label="URL ảnh"><Input maxLength={255} /></Form.Item>
+        <Form.Item name="description" label="Mô tả"><Input.TextArea rows={3} maxLength={2000} disabled={Boolean(cloneSource)} /></Form.Item>
+        <Form.Item name="imageUrl" label="URL ảnh"><Input maxLength={255} disabled={Boolean(cloneSource)} /></Form.Item>
         <Form.Item name="originalPrice" label="Giá gốc" rules={[{ required: true }]}>
-          <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+          <InputNumber min={1} precision={0} disabled={Boolean(cloneSource)} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="rescuePrice" label="Giá giải cứu (tối đa 60% giá gốc)" rules={[{ required: true }]}>
-          <InputNumber min={1} precision={0} style={{ width: '100%' }} />
+          <InputNumber min={1} precision={0} disabled={Boolean(cloneSource)} style={{ width: '100%' }} />
         </Form.Item>
-        <Form.Item name="quantity" label="Số lượng ban đầu" rules={[{ required: true }]} extra={editing ? 'Tồn kho chỉ đổi qua nút Chỉnh tồn.' : null}>
+        <Form.Item name="quantity" label={cloneSource ? 'Số lượng đợt mới' : 'Số lượng ban đầu'}
+          rules={[{ required: true }]} extra={editing ? 'Tồn kho chỉ đổi qua nút Chỉnh tồn.' : null}>
           <InputNumber min={1} max={100000} precision={0} disabled={Boolean(editing)} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="pickupStart" label="Bắt đầu nhận (giờ Việt Nam)" rules={[{ required: true }]}>
