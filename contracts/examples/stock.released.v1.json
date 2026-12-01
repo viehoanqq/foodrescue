@@ -12,6 +12,7 @@
   "payload": {
     "reservationId": "f6db40f0-bdb3-4b5e-8098-b06e8836439e",
     "orderId": 123,
-    "reason": "ORDER_RELEASED"
+    "reason": "ORDER_RELEASED",
+    "releasedAt": "2026-11-22T09:00:00Z"
   }
 }

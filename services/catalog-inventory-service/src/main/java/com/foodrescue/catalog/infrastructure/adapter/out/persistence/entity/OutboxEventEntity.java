@@ -66,9 +66,22 @@ public class OutboxEventEntity {
     public UUID getEventId() { return eventId; }
     public String getEventType() { return eventType; }
     public JsonNode getPayload() { return payload; }
+    public int getAttempts() { return attempts == null ? 0 : attempts; }
+
+    public void claimLease(Instant leaseUntil) {
+        this.nextAttemptAt = leaseUntil;
+    }
 
     public void markPublished(Instant publishedAt) {
         this.publishedAt = publishedAt;
-        this.attempts++;
+        this.attempts = getAttempts() + 1;
+        this.nextAttemptAt = null;
+        this.lastError = null;
+    }
+
+    public void scheduleRetry(int nextAttempts, Instant nextAttemptAt, String error) {
+        this.attempts = nextAttempts;
+        this.nextAttemptAt = nextAttemptAt;
+        this.lastError = error;
     }
 }

@@ -6,6 +6,7 @@ import java.util.UUID;
 
 public interface IReservationPort {
     ReservationResult reserve(ReservationRequest request);
+    ReservationResult commit(UUID reservationId);
     ReservationResult release(UUID reservationId);
     ReservationResult load(UUID reservationId);
 }

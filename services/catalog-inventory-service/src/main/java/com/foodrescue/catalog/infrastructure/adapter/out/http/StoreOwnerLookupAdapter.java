@@ -27,8 +27,9 @@ public class StoreOwnerLookupAdapter implements IStoreOwnerLookupPort, IStoreSta
         try {
             StoreOwnerResponse response = storeClient.get("/internal/stores/by-owner/" + ownerId,
                     UUID.randomUUID(), StoreOwnerResponse.class);
-            if (response == null || response.storeId() == null || response.ownerId() == null
-                    || !ownerId.equals(response.ownerId()) || response.status() == null) {
+            if (response == null || response.storeId() == null || response.storeId() < 1
+                    || response.ownerId() == null || !ownerId.equals(response.ownerId())
+                    || response.status() == null) {
                 throw new CatalogException(503, "DEPENDENCY_UNAVAILABLE",
                         "Store service trả dữ liệu chủ cửa hàng không hợp lệ");
             }
@@ -49,7 +50,8 @@ public class StoreOwnerLookupAdapter implements IStoreOwnerLookupPort, IStoreSta
         try {
             CheckoutPolicyResponse response = storeClient.get("/internal/stores/" + storeId + "/checkout-policy",
                     UUID.randomUUID(), CheckoutPolicyResponse.class);
-            if (response == null || response.storeId() == null || response.status() == null) {
+            if (response == null || response.storeId() == null || response.storeId() < 1
+                    || !storeId.equals(response.storeId()) || response.status() == null) {
                 throw new CatalogException(503, "DEPENDENCY_UNAVAILABLE",
                         "Store service trả chính sách cửa hàng không hợp lệ");
             }

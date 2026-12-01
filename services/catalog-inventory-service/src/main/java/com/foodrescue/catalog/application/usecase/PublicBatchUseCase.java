@@ -12,6 +12,7 @@ import com.foodrescue.catalog.domain.model.RouteMetrics;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublicBatchUseCase {
     private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final Set<String> SORTS = Set.of("newest", "price_asc", "price_desc",
-            "ending_soon", "discount_desc");
+            "ending_soon", "discount_desc", "distance");
 
     private final IPublicBatchRepository batches;
     private final ICategoryRepository categories;
@@ -60,7 +61,13 @@ public class PublicBatchUseCase {
         if (approvedStores.isEmpty()) return Page.empty(pageable);
 
         String keyword = cleanKeyword(filter.keyword());
-        List<Long> approvedStoreIds = approvedStores.stream().map(CatalogStoreSummary::id).toList();
+        // sort=distance: thứ tự approvedStoreIds chính là thứ tự gần -> xa để adapter xếp túi theo cửa hàng.
+        List<CatalogStoreSummary> rankedStores = "distance".equals(filter.sort())
+                ? approvedStores.stream().sorted(Comparator
+                        .comparing(CatalogStoreSummary::distanceKm, Comparator.nullsLast(Comparator.<Double>naturalOrder()))
+                        .thenComparing(CatalogStoreSummary::id)).toList()
+                : approvedStores;
+        List<Long> approvedStoreIds = rankedStores.stream().map(CatalogStoreSummary::id).toList();
         List<Long> storeNameMatches = keyword == null ? List.of() : approvedStores.stream()
                 .filter(store -> store.name().toLowerCase(Locale.ROOT).contains(keyword.toLowerCase(Locale.ROOT)))
                 .map(CatalogStoreSummary::id).toList();
@@ -140,6 +147,9 @@ public class PublicBatchUseCase {
         if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() < 1
                 || pageable.getPageSize() > 100) throw invalid("Trang hoặc kích thước trang không hợp lệ");
         if (!SORTS.contains(filter.sort())) throw invalid("sort không được hỗ trợ");
+        if ("distance".equals(filter.sort()) && filter.latitude() == null) {
+            throw invalid("sort=distance cần truyền lat và lon");
+        }
         cleanKeyword(filter.keyword());
     }
 

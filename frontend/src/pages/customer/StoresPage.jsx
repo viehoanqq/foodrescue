@@ -3,10 +3,25 @@ import { Alert, Button, Card, Col, Empty, InputNumber, Pagination, Row, Spin, Ta
 import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined, PhoneOutlined, ShopOutlined, StarFilled } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { storeApi } from '../../services/storeApi';
+import { catalogApi } from '../../services/catalogApi';
 import StoreReviews from '../store/StoreReviews';
-import { useDemo } from '../../demo/useDemo';
 import { money } from '../../demo/data';
 import '../store/storePages.css';
+
+function pickupLabel(batch, store) {
+  const start = batch.pickupStart;
+  const end = batch.pickupEnd;
+  if (!start || !end) return 'Xem chi tiết giờ nhận';
+  const startDate = start.slice(0, 10);
+  const endDate = end.slice(0, 10);
+  if (startDate === endDate) {
+    return `${startDate} ${start.slice(11, 16)}–${end.slice(11, 16)}`;
+  }
+  const hours = store?.openTime && store?.closeTime
+    ? ` (${store.openTime.slice(0, 5)}–${store.closeTime.slice(0, 5)})`
+    : '';
+  return `${startDate} → ${endDate}${hours}`;
+}
 
 export default function StoresPage() {
   const [page, setPage] = useState(0);
@@ -42,21 +57,46 @@ export default function StoresPage() {
 
 export function StoreDetailPage() {
   const { id } = useParams();
-  const demo = useDemo();
   const [store, setStore] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [batches, setBatches] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState('');
   const [error, setError] = useState('');
   const [categoryId, setCategoryId] = useState(null);
   const storeId = Number(id);
-  const categories = demo.categories.filter(category => category.storeId === storeId);
-  const batches = demo.batches.filter(batch => batch.storeId === storeId && batch.status === 'AVAILABLE' && batch.remaining > 0);
   const visibleBatches = categoryId == null ? batches : batches.filter(batch => batch.categoryId === categoryId);
+
   useEffect(() => {
     let active = true;
     setStore(null); setError(''); setCategoryId(null);
-    storeApi.store(id).then((result) => { if (active) setStore(result); })
-      .catch((failure) => { if (active) setError(failure.status === 404 ? 'Không tìm thấy cửa hàng đã được duyệt' : failure.message); });
+    setCategories([]); setBatches([]); setCatalogLoading(true); setCatalogError('');
+    storeApi.store(id)
+      .then((result) => {
+        if (!active) return;
+        setStore(result);
+        Promise.all([
+          catalogApi.publicCategories(storeId).catch(() => []),
+          catalogApi.publicBatches({ storeId, page: 0, size: 100, sort: 'newest' })
+            .then(res => (res.content || []).filter(batch => batch.status === 'AVAILABLE' && batch.remainingQuantity > 0)),
+        ]).then(([categoryRows, batchRows]) => {
+          if (!active) return;
+          setCategories(categoryRows);
+          setBatches(batchRows);
+        }).catch((failure) => {
+          if (active) setCatalogError(failure.message || 'Không tải được danh sách túi của cửa hàng');
+        }).finally(() => {
+          if (active) setCatalogLoading(false);
+        });
+      })
+      .catch((failure) => {
+        if (!active) return;
+        setCatalogLoading(false);
+        setError(failure.status === 404 ? 'Không tìm thấy cửa hàng đã được duyệt' : failure.message);
+      });
     return () => { active = false; };
-  }, [id]);
+  }, [id, storeId]);
+
   return <main className="store-page store-detail-page"><Link className="store-back-link" to="/stores"><ArrowLeftOutlined /> Tất cả cửa hàng</Link>
     {error ? <Alert style={{ marginTop: 20 }} type="error" showIcon message={error} /> : !store ? <div className="store-center"><Spin size="large" /></div> : <>
       <section className="store-overview">
@@ -68,19 +108,20 @@ export function StoreDetailPage() {
         </div>
       </section>
       <section className="store-catalog-section"><div className="store-section-heading"><h2>Túi giải cứu của cửa hàng</h2><span>{batches.length} túi đang bán</span></div>
-        <div className="store-catalog-layout"><aside className="store-category-sidebar"><h3>Danh mục</h3>
+        {catalogError && <Alert type="warning" showIcon message={catalogError} style={{ marginBottom: 16 }} />}
+        {catalogLoading ? <div className="store-center"><Spin /></div> : <div className="store-catalog-layout"><aside className="store-category-sidebar"><h3>Danh mục</h3>
           <button className={categoryId == null ? 'active' : ''} onClick={() => setCategoryId(null)}>Tất cả <span>{batches.length}</span></button>
           {categories.map(category => <button key={category.id} className={categoryId === category.id ? 'active' : ''} onClick={() => setCategoryId(category.id)}>
             <img src={category.imageUrl || '/category-meal.svg'} alt="" /><span>{category.name}</span><small>{batches.filter(batch => batch.categoryId === category.id).length}</small>
           </button>)}
         </aside><div className="store-product-grid">{visibleBatches.length ? visibleBatches.map(batch => {
-          const category = categories.find(item => item.id === batch.categoryId);
+          const category = batch.category || categories.find(item => item.id === batch.categoryId);
           return <Link className="store-product-card" to={`/batches/${batch.id}`} key={batch.id}>
-            <div className="store-product-image"><img src={category?.imageUrl || '/category-meal.svg'} alt={batch.title} /><span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span></div>
-            <div className="store-product-info"><small>{category?.name || 'Túi giải cứu'}</small><h3>{batch.title}</h3><p><ClockCircleOutlined /> Nhận {batch.pickup} · Còn {batch.remaining} túi</p>
+            <div className="store-product-image"><img src={batch.imageUrl || category?.imageUrl || '/category-meal.svg'} alt={batch.title} /><span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span></div>
+            <div className="store-product-info"><small>{category?.name || 'Túi giải cứu'}</small><h3>{batch.title}</h3><p><ClockCircleOutlined /> Nhận {pickupLabel(batch, store)} · Còn {batch.remainingQuantity} túi</p>
               <strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
           </Link>;
-        }) : <Empty description="Chưa có túi trong danh mục này" />}</div></div>
+        }) : <Empty description="Chưa có túi trong danh mục này" />}</div></div>}
       </section>
       <StoreReviews storeId={store.id} allowCreate compact />
     </>}

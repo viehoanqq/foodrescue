@@ -146,7 +146,9 @@ export default function BatchCatalogPage() {
         onChange={event => { setPickupEndBefore(event.target.value); setPage(0); }} />
       <Select aria-label="Sắp xếp" value={sort} onChange={setSort} options={[
         { value: 'newest', label: 'Mới đăng' }, { value: 'price_asc', label: 'Giá thấp trước' },
-        { value: 'discount_desc', label: 'Giảm nhiều nhất' }, { value: 'ending_soon', label: 'Sắp hết giờ' }]} />
+        { value: 'price_desc', label: 'Giá cao trước' }, { value: 'discount_desc', label: 'Giảm nhiều nhất' },
+        { value: 'ending_soon', label: 'Sắp hết giờ' },
+        ...(location ? [{ value: 'distance', label: 'Gần tôi nhất' }] : [])]} />
       <Select aria-label="Bán kính" value={radiusKm} disabled={!location} onChange={setRadiusKm}
         options={[{ value: 'ALL', label: 'Mọi khoảng cách' }, ...[1, 3, 5, 10].map(value => ({ value, label: `${value} km` }))]} />
     </div>

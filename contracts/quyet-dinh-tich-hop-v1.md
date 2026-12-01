@@ -31,7 +31,7 @@ Các field trong cột payload là **required**, trừ field có dấu `?`; payl
 
 | Event; aggregate / producer / trigger | Payload v1 | Queue → consumer và DB được sửa |
 |---|---|---|
-| `store.status-changed.v1`; `Store` / Store / admin approve, reject, lock, unlock | `storeId`, `ownerId`, `status`, `commissionRate`, `version`, `changedAt` | `identity.store-status` → Identity cập nhật `users.role` và `token_version` **khi APPROVED**; Inbox. REJECTED/LOCKED không tự khóa user. Catalog dùng Store HTTP ở V1, chưa có queue status |
+| `store.status-changed.v1`; `Store` / Store / admin approve, reject, lock, unlock | `storeId`, `ownerId`, `status`, `commissionRate`, `version`, `changedAt` | `identity.store-status` → Identity cập nhật `users.role` và `token_version` **khi APPROVED**; Inbox. REJECTED/LOCKED không tự khóa user. `catalog.store-status` → Catalog cập nhật `store_status_projection` (Inbox + version) để tra cứu owner/đọc trạng thái, fallback HTTP `by-owner`/`checkout-policy` khi projection trống và kiểm tra live `checkout-policy` khi ghi tồn |
 | `catalog.batch-cancelled.v1`; `RescueBatch` / Catalog / `POST /api/store/batches/{id}/cancel` | `batchId`, `storeId`, `reason`, `cancelledAt` | `order.batch-cancelled` → Order hủy các order còn hiệu lực chứa batch, gọi release HTTP, phát refund request nếu đã PAID |
 | `stock.reserved.v1`; `StockReservation` / Catalog / giữ kho HTTP | `reservationId`, `orderId`, `storeId`, `expiresAt`, `items[{batchId,quantity,unitPrice}]` | **Không có consumer nghiệp vụ V1**. HTTP reservation là kết quả cho Order; event đã có producer |
 | `stock.released.v1`; `StockReservation` / Catalog / release HTTP | `reservationId`, `orderId`, `reason`; `releasedAt?` | **Không có consumer nghiệp vụ V1**. Order không gọi release lần nữa khi thấy event; producer đã có |
@@ -130,6 +130,18 @@ ID thuộc service khác chỉ là tham chiếu, **không có FK xuyên DB**. Ch
 `GET /internal/stores/by-owner/{ownerId}` chỉ phục vụ service-to-service để Catalog tìm `storeId` khi projection chưa có dữ liệu; response `{storeId,ownerId,status,version}`. Endpoint cần `X-Internal-Key`, gọi trực tiếp Store bằng `STORE_SERVICE_URL`, và không route công khai qua Gateway.
 
 Browser chỉ gọi `/api/**` qua Gateway; service gọi `/internal/**` trực tiếp. JSON dùng `camelCase`, ID số nguyên 64 bit, tiền VND integer, thời gian API ISO-8601 có offset (identity hiện còn `LocalDateTime` không offset, cần chuyển có kiểm soát). `Authorization: Bearer <JWT>` cho route bảo vệ; JWT hiện ký HS256 và chỉ có `sub`, `ver`, `iat`, `exp`. Bốn service nghiệp vụ xác minh chữ ký/hạn token rồi gọi `GET /internal/users/{id}/status` để lấy role và trạng thái hiện tại, đối chiếu `tokenVersion`, chặn `mustChangePassword`; Identity lỗi thì fail closed với 503. `@AuthenticationPrincipal AuthenticatedUser` là nguồn userId/role trong API, nhưng quyền sở hữu store/order phải kiểm tra thêm tại service owner. `X-Correlation-Id` xuyên request/event; `Idempotency-Key` cho tạo đơn, link thanh toán và payout; `X-Internal-Key` chỉ ở service-to-service local. Không tin userId/storeId/role browser gửi trong body. Internal client có timeout, chỉ tự retry GET hoặc POST idempotent. Error body và mã lỗi ở mục 5; frontend không dựa vào chuỗi message để quyết định hành vi.
+
+### Reservation HTTP nội bộ của Catalog (đề xuất của B, cần C xác nhận)
+
+Tất cả cần `X-Internal-Key`, gọi trực tiếp Catalog, idempotent theo `reservationId`. Response chung `{reservationId,status,items[{batchId,quantity,unitPrice}],pickupStart,pickupEnd}`.
+
+| Endpoint | Chuyển trạng thái | Lặp lại / lỗi |
+|---|---|---|
+| `POST /internal/reservations` | tạo `HELD` (version 1), phát `stock.reserved.v1` | cùng `reservationId` + cùng body trả lại kết quả cũ; khác body → 409 `RESERVATION_CONFLICT` |
+| `POST /internal/reservations/{id}/commit` | `HELD → COMMITTED` (version 2), không phát event | đã `COMMITTED` trả lại kết quả cũ; `RELEASED/EXPIRED` → 409 `RESERVATION_CONFLICT`; không có → 404 `RESERVATION_NOT_FOUND` |
+| `POST /internal/reservations/{id}/release` | `HELD → RELEASED` (version 2) hoặc `COMMITTED → RELEASED` (version 3), cộng trả kho, phát `stock.released.v1` | đã `RELEASED` trả lại kết quả cũ; batch đã hủy thì không cộng trả kho nhưng vẫn đánh dấu `RELEASED` |
+
+**Người gọi:** C (Order) gọi `commit` sau khi nhận `payment.succeeded.v1` và chuyển đơn sang `CONFIRMED`, không giữ DB transaction khi gọi HTTP, retry an toàn vì idempotent. `commit` **không** kiểm tra Store APPROVED: Store bị LOCKED không được làm mất đơn đã trả tiền. `commit` được chấp nhận khi reservation còn `HELD` dù quá `expiresAt` vì kho vẫn đang giữ; nếu Order đã release thì `commit` nhận 409 và Order phải hoàn tiền theo quy tắc mục 4. Catalog chưa có scheduler tự chuyển `EXPIRED`; Order vẫn chịu trách nhiệm release khi hết hạn thanh toán. Chưa có event `stock.committed.v1` vì chưa consumer nào cần. `release` trên reservation `COMMITTED` chỉ dành cho hủy/hoàn tiền trước giờ nhận (Order chịu trách nhiệm không release đơn đã `DELIVERED`), vì Catalog sẽ cộng trả kho; với batch đã `CANCELLED`/xóa mềm thì chỉ đánh dấu `RELEASED`, không cộng kho.
 
 ## 9. Mẫu code và file hợp đồng
 
