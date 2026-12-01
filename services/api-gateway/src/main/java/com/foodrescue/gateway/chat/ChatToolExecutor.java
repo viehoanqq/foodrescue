@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.foodrescue.gateway.chat.ChatDtos.Suggestion;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -257,7 +259,7 @@ public class ChatToolExecutor {
                         String storeName = order.path("storeName").asText("Cửa hàng");
                         long amount = order.path("totalAmount").asLong(0);
                         addSuggestion(suggestions, new Suggestion(
-                                "ORDER", oid, "Đơn " + code, storeName + " · " + amount + " đ", "/me/orders/" + oid));
+                                "ORDER", oid, "Đơn " + code, storeName + " · " + formatVnd(amount), "/me/orders/" + oid));
                     }
                     return (JsonNode) summary;
                 }))
@@ -288,7 +290,7 @@ public class ChatToolExecutor {
                                 "ORDER",
                                 order.path("id").asLong(orderId),
                                 "Đơn " + order.path("orderCode").asText("#" + orderId),
-                                (storeName.isBlank() ? "" : storeName + " · ") + order.path("totalAmount").asLong(0) + " đ",
+                                (storeName.isBlank() ? "" : storeName + " · ") + formatVnd(order.path("totalAmount").asLong(0)),
                                 "/me/orders/" + orderId));
                         return (JsonNode) clean;
                     });
@@ -438,6 +440,12 @@ public class ChatToolExecutor {
     private static String trimSlash(String url) {
         if (url == null) return "";
         return url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
+    }
+
+    private static String formatVnd(long amount) {
+        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.ROOT);
+        symbols.setGroupingSeparator('.');
+        return new DecimalFormat("#,###", symbols).format(amount) + " đ";
     }
 
     public record UserSession(boolean authenticated, String authorization, Long userId, String role,
