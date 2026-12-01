@@ -16,8 +16,8 @@ public interface ISpringDataStockReservationItemRepository
             SELECT EXISTS (
                 SELECT 1 FROM stock_reservation_items i
                 JOIN stock_reservations r ON r.reservation_id = i.reservation_id
-                WHERE i.batch_id = :batchId AND r.status = 'HELD'
+                WHERE i.batch_id = :batchId AND r.status IN ('HELD', 'COMMITTED')
             )
             """, nativeQuery = true)
-    boolean hasHeldReservationForBatch(@Param("batchId") Long batchId);
+    boolean hasBlockingReservationForBatch(@Param("batchId") Long batchId);
 }

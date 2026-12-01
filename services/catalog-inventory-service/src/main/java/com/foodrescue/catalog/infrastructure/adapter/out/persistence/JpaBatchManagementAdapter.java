@@ -89,8 +89,8 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public boolean hasHeldReservations(Long batchId) {
-        return reservationItems.hasHeldReservationForBatch(batchId);
+    public boolean hasBlockingReservations(Long batchId) {
+        return reservationItems.hasBlockingReservationForBatch(batchId);
     }
 
     @Override

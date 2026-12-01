@@ -8,6 +8,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -25,8 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JpaPublicBatchAdapter implements IPublicBatchRepository {
-    private static final int MAX_DISTANCE_RANKED_STORES = 200;
-
     @PersistenceContext
     private EntityManager entityManager;
 
@@ -120,16 +119,8 @@ public class JpaPublicBatchAdapter implements IPublicBatchRepository {
             Root<RescueBatchEntity> batch, String sort, Collection<Long> approvedStoreIds) {
         List<jakarta.persistence.criteria.Order> orders = new ArrayList<>();
         switch (sort) {
-            case "distance" -> {
-                // approvedStoreIds đã được use case xếp gần -> xa; giới hạn số mệnh đề CASE để tránh quá nhiều tham số.
-                CriteriaBuilder.SimpleCase<Long, Integer> rank = builder.selectCase(batch.<Long>get("storeId"));
-                int position = 0;
-                for (Long id : approvedStoreIds) {
-                    if (position >= MAX_DISTANCE_RANKED_STORES) break;
-                    rank.when(id, position++);
-                }
-                orders.add(builder.asc(rank.otherwise(Integer.MAX_VALUE)));
-            }
+            case "distance" -> orders.add(builder.asc(distanceRank(
+                    builder, batch.<Long>get("storeId"), approvedStoreIds)));
             case "price_asc" -> orders.add(builder.asc(batch.get("rescuePrice")));
             case "price_desc" -> orders.add(builder.desc(batch.get("rescuePrice")));
             case "ending_soon" -> orders.add(builder.asc(batch.get("pickupEnd")));
@@ -140,6 +131,14 @@ public class JpaPublicBatchAdapter implements IPublicBatchRepository {
         }
         orders.add(builder.desc(batch.get("id")));
         return orders;
+    }
+
+    static Expression<Integer> distanceRank(CriteriaBuilder builder, Expression<Long> storeId,
+            Collection<Long> approvedStoreIds) {
+        CriteriaBuilder.SimpleCase<Long, Integer> rank = builder.selectCase(storeId);
+        int position = 0;
+        for (Long id : approvedStoreIds) rank.when(id, position++);
+        return rank.otherwise(Integer.MAX_VALUE);
     }
 
     private RescueBatch toDomain(RescueBatchEntity entity) {

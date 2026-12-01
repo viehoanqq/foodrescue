@@ -180,6 +180,13 @@ export default function BatchCatalogPage() {
     setPage(0);
   }
 
+  function clearManualLocation() {
+    setManualLocation(null);
+    setLocationDraft(profileLocation);
+    if (!profileLocation && sort === 'distance') setSort('newest');
+    setPage(0);
+  }
+
   return <main className="batch-page"><div className="batch-page-intro"><span>TÚI GIẢI CỨU</span><h1>Tìm món ngon gần bạn</h1><p>Thực phẩm còn tốt từ các cửa hàng đối tác, với giá dễ chịu hơn mỗi ngày.</p></div>
     <div className="batch-filters"><Input.Search placeholder="Tìm túi, cửa hàng hoặc danh mục" allowClear value={search}
         onChange={event => setSearch(event.target.value)} onSearch={applySearch} />
@@ -208,7 +215,7 @@ export default function BatchCatalogPage() {
         value={locationDraftValues.lon} onChange={lon => setLocationDraft(current => ({ ...(current || profileLocation), lon }))} />
       <Button onClick={applyManualLocation}>Dùng vị trí này</Button>
       <Button loading={locating} onClick={useBrowserLocation}>Lấy vị trí hiện tại</Button>
-      {manualLocation && <Button onClick={() => { setManualLocation(null); setLocationDraft(profileLocation); setPage(0); }}>
+      {manualLocation && <Button onClick={clearManualLocation}>
         {profileLocation ? 'Dùng vị trí tài khoản' : 'Xóa vị trí'}
       </Button>}
     </div>
