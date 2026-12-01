@@ -5,8 +5,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,6 +19,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class CatalogError {
+    private static final Logger log = LoggerFactory.getLogger(CatalogError.class);
+
     @ExceptionHandler(CatalogException.class)
     public ResponseEntity<ErrorBody> catalog(CatalogException ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.status()).body(body(ex.code(), ex.getMessage(), List.of(), request));
@@ -31,6 +37,18 @@ public class CatalogError {
             MethodArgumentTypeMismatchException.class})
     public ResponseEntity<ErrorBody> badInput(Exception ex, HttpServletRequest request) {
         return ResponseEntity.badRequest().body(body("VALIDATION_ERROR", "Yêu cầu không hợp lệ", List.of(), request));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorBody> unexpected(Exception ex, HttpServletRequest request) {
+        if (ex instanceof ErrorResponse response) {
+            int status = response.getStatusCode().value();
+            return ResponseEntity.status(status)
+                    .body(body("REQUEST_ERROR", "Yêu cầu không hợp lệ", List.of(), request));
+        }
+        log.error("Unhandled exception on {}", request.getRequestURI(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(body("INTERNAL_ERROR", "Lỗi hệ thống tạm thời, vui lòng thử lại sau", List.of(), request));
     }
 
     private ErrorBody body(String code, String message, List<FieldError> details, HttpServletRequest request) {

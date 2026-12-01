@@ -52,8 +52,8 @@ app:
   finance-store-api-key: ${FINANCE_STORE_API_KEY:}
   identity-service-url: ${IDENTITY_SERVICE_URL:http://localhost:8082}
 
-  order-service-url: ${ORDER_SERVICE_URL:http://order-service:8085}
-  store-service-url: ${STORE_SERVICE_URL:http://store-service:8083}
+  order-service-url: ${ORDER_SERVICE_URL:http://localhost:8085}
+  store-service-url: ${STORE_SERVICE_URL:http://localhost:8083}
   vnpay:
     merchant: ${VNPAY_TMN_CODE:}
     secret: ${VNPAY_HASH_SECRET:}

@@ -7,13 +7,19 @@ import com.foodrescue.catalog.domain.model.StockMovement;
 import com.foodrescue.catalog.domain.model.enums.BatchStatus;
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.RescueBatchEntity;
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.StockMovementEntity;
+import jakarta.persistence.criteria.Predicate;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +44,27 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     @Override
     @Transactional(readOnly = true)
     public Page<RescueBatch> findByStore(Long storeId, BatchStatus status, String keyword, Pageable pageable) {
-        return batches.searchStoreBatches(storeId, status, keyword, pageable).map(this::toDomain);
+        Pageable sorted = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return batches.findAll(storeBatchSpec(storeId, status, keyword), sorted).map(this::toDomain);
+    }
+
+    static Specification<RescueBatchEntity> storeBatchSpec(Long storeId, BatchStatus status, String keyword) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(builder.equal(root.get("storeId"), storeId));
+            if (status != null) {
+                predicates.add(builder.equal(root.get("status"), status));
+            }
+            if (keyword != null && !keyword.isBlank()) {
+                String escaped = keyword.trim().toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                predicates.add(builder.like(builder.lower(root.get("title")), "%" + escaped + "%", '\\'));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
     }
 
     @Override

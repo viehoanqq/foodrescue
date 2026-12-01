@@ -66,6 +66,8 @@ switch ($Service) {
         Set-LocalEnv 'DB_USERNAME' 'finance_app'
         Set-LocalEnv 'DB_PASSWORD' $settings['FINANCE_DB_PASSWORD']
         Set-LocalEnv 'FINANCE_STORE_API_KEY' $settings['FINANCE_STORE_API_KEY']
+        Set-LocalEnv 'ORDER_SERVICE_URL' 'http://localhost:8085'
+        Set-LocalEnv 'STORE_SERVICE_URL' 'http://localhost:8083'
     }
     'api-gateway' {
         Set-LocalEnv 'IDENTITY_SERVICE_URL' 'http://localhost:8082'
