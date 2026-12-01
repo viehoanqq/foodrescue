@@ -65,6 +65,13 @@ public class FinanceUseCase {
         return ledger.returnStatus(gateway.verify(params));
     }
 
+    public Map<String, Object> requestStorePayout(
+            String authorization, LocalDate from, LocalDate to, long actor, String key, UUID correlation) {
+        key(key);
+        long storeId = dependencies.ownerStore(authorization);
+        return payout(new PayoutRequest(storeId, from, to), actor, key, correlation);
+    }
+
     public Map<String, Object> payout(
             PayoutRequest request, long actor, String key, UUID correlation) {
         key(key);
