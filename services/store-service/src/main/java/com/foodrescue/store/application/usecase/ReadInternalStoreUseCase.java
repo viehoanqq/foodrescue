@@ -1,14 +1,18 @@
 package com.foodrescue.store.application.usecase;
 
 import com.foodrescue.store.application.port.out.IInternalStoreRepository;
+import com.foodrescue.store.application.port.out.IStoreRepository;
 import com.foodrescue.store.domain.exception.StoreException;
 import com.foodrescue.store.domain.model.StoreInternalView;
+import com.foodrescue.store.domain.model.StoreView;
 
 public class ReadInternalStoreUseCase {
     private final IInternalStoreRepository stores;
+    private final IStoreRepository storeProfiles;
 
-    public ReadInternalStoreUseCase(IInternalStoreRepository stores) {
+    public ReadInternalStoreUseCase(IInternalStoreRepository stores, IStoreRepository storeProfiles) {
         this.stores = stores;
+        this.storeProfiles = storeProfiles;
     }
 
     public StoreInternalView.CheckoutPolicy checkoutPolicy(Long storeId) {
@@ -31,6 +35,12 @@ public class ReadInternalStoreUseCase {
 
     public StoreInternalView.Counts count() {
         return stores.countByStatus();
+    }
+
+    public StoreView.ProjectionPage projectionSnapshots(int page, int size) {
+        if (page < 0 || size < 1 || size > 100)
+            throw new StoreException(400, "INVALID_PAGINATION", "Trang hoặc kích thước trang không hợp lệ");
+        return storeProfiles.findProjectionSnapshots(page, size);
     }
 
     private void validatePositiveId(Long id, String code, String message) {

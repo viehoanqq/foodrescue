@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.foodrescue.store.application.port.out.IInternalStoreRepository;
+import com.foodrescue.store.application.port.out.IStoreRepository;
 import com.foodrescue.store.domain.exception.StoreException;
 import com.foodrescue.store.domain.model.StoreInternalView;
 import java.util.Optional;
@@ -15,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 class ReadInternalStoreUseCaseTest {
     private final IInternalStoreRepository stores = mock(IInternalStoreRepository.class);
-    private final ReadInternalStoreUseCase useCase = new ReadInternalStoreUseCase(stores);
+    private final IStoreRepository storeProfiles = mock(IStoreRepository.class);
+    private final ReadInternalStoreUseCase useCase = new ReadInternalStoreUseCase(stores, storeProfiles);
 
     @Test
     void returnsStoreSummaryForExistingOwner() {

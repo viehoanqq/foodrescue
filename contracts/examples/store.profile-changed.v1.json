@@ -13,8 +13,17 @@
     "storeId": 12,
     "ownerId": 8,
     "status": "APPROVED",
+    "name": "Cửa hàng cứu trợ",
+    "description": "Thực phẩm ngon, giá hợp lý",
+    "phone": "0901234567",
+    "address": "123 Đường ABC, Quận 1, TP. Hồ Chí Minh",
+    "imageUrl": "https://example.com/store.jpg",
     "latitude": 10.78,
     "longitude": 106.69,
+    "openTime": "08:00:00",
+    "closeTime": "21:00:00",
+    "rating": 4.5,
+    "reviewCount": 17,
     "version": 3,
     "changedAt": "2026-11-22T09:05:00Z"
   }

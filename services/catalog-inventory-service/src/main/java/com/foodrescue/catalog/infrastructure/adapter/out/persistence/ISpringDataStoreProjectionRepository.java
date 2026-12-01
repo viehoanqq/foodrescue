@@ -9,10 +9,11 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.query.Param;
 
 public interface ISpringDataStoreProjectionRepository extends JpaRepository<StoreProjectionEntity, Long> {
     Optional<StoreProjectionEntity> findByOwnerId(Long ownerId);
+
+    List<StoreProjectionEntity> findByStatusOrderByStoreIdAsc(StoreProjectionStatus status);
 
     List<StoreProjectionEntity> findByStoreIdInAndStatus(Collection<Long> storeIds,
             StoreProjectionStatus status);
@@ -20,10 +21,10 @@ public interface ISpringDataStoreProjectionRepository extends JpaRepository<Stor
     @Query("""
             SELECT CASE WHEN COUNT(projection) > 0 THEN true ELSE false END
             FROM StoreProjectionEntity projection
-            WHERE projection.status = :status
-              AND (projection.latitude IS NULL OR projection.longitude IS NULL)
+            WHERE projection.profileVersion < projection.aggregateVersion
+               OR projection.profileVersion = 0
             """)
-    boolean hasMissingCoordinates(@Param("status") StoreProjectionStatus status);
+    boolean hasIncompleteProfileSnapshots();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<StoreProjectionEntity> findForUpdateByStoreId(Long storeId);

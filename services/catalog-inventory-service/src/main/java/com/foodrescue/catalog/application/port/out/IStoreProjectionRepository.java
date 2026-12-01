@@ -2,7 +2,6 @@ package com.foodrescue.catalog.application.port.out;
 
 import com.foodrescue.catalog.domain.model.CatalogStore;
 import com.foodrescue.catalog.domain.model.StoreStatusChange;
-import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -12,11 +11,13 @@ public interface IStoreProjectionRepository {
 
     Optional<CatalogStore> findByOwnerId(Long ownerId);
 
+    List<CatalogStore> findApproved();
+
     List<CatalogStore> findApprovedByStoreIds(Collection<Long> storeIds);
 
-    boolean hasApprovedMissingCoordinates();
+    boolean hasIncompleteProfileSnapshots();
 
-    void backfillCoordinatesIfMissing(Long storeId, BigDecimal latitude, BigDecimal longitude);
+    void applyProfileSnapshotIfNewer(CatalogStore snapshot);
 
     /** Chỉ ghi khi version mới hơn bản đang lưu; trả true nếu có thay đổi. */
     boolean applyIfNewer(StoreStatusChange change);

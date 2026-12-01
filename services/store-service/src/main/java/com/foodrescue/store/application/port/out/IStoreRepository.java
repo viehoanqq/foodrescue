@@ -15,6 +15,7 @@ public interface IStoreRepository {
     StoreView.Profile updateProfile(Long ownerId, StoreProfileUpdate input);
     Optional<StoreView.Detail> findApprovedById(Long storeId);
     StoreView.Page findApproved(BigDecimal latitude, BigDecimal longitude, BigDecimal radiusKm, int page, int size);
+    StoreView.ProjectionPage findProjectionSnapshots(int page, int size);
     Registered save(Long ownerId, StoreRegistration data, String licenseUrl, String imageUrl);
     record Registered(Long storeId, LocalDateTime createdAt) {}
 }

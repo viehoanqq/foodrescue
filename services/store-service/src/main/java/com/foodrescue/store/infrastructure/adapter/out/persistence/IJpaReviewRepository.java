@@ -11,4 +11,5 @@ public interface IJpaReviewRepository extends JpaRepository<ReviewEntity, Long> 
     Page<ReviewEntity> findByStoreId(Long storeId, Pageable pageable);
     @Query("select avg(r.rating) from ReviewEntity r where r.storeId = :storeId")
     Double averageRating(Long storeId);
+    long countByStoreId(Long storeId);
 }

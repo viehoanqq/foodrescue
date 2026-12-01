@@ -47,7 +47,7 @@
 | Admin Store | `GET /api/admin/stores`, `POST .../{id}/approve`, `/reject`, `/lock`, `/unlock`, `PUT .../{id}/commission`; lưu actor, lý do, thời điểm |
 | Nội bộ | `GET /internal/stores/{id}/checkout-policy` cho Order/Catalog; `GET /internal/stores/{id}/payout-account` cho Finance; `GET /internal/stores/count` cho dashboard |
 
-**Publisher phải làm:** trong transaction đổi `stores.status`, ghi `store.status-changed.v1` (gồm snapshot tọa độ) và `audit.action.v1` nếu do admin thao tác. Status event tới `identity.store-status` và `catalog.store-status`. Đăng ký cùng cập nhật hồ sơ ghi `store.profile-changed.v1` để Catalog cập nhật projection tọa độ/trạng thái; mỗi event dùng `aggregateVersion`. Order luôn lấy commission policy đồng bộ lúc checkout.
+**Publisher phải làm:** trong transaction đổi `stores.status`, ghi `store.status-changed.v1` (gồm snapshot tọa độ), `store.profile-changed.v1` và `audit.action.v1` nếu do admin thao tác. Status event tới `identity.store-status` và `catalog.store-status`. Đăng ký, cập nhật hồ sơ, thay đổi commission và đánh giá cũng ghi `store.profile-changed.v1` chứa snapshot thông tin công khai, tọa độ, giờ mở cửa và rating/count để Catalog cập nhật projection; mỗi event dùng `aggregateVersion`. Order luôn lấy commission policy đồng bộ lúc checkout.
 
 **Consumer:** chưa có consumer nghiệp vụ Store bắt buộc ở V1. Payout/statement đọc Finance qua Gateway; review kiểm tra Order bằng HTTP, không nhận toàn bộ `order.state-changed.v1`.
 
