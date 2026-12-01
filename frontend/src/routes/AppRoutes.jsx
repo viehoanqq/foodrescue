@@ -22,9 +22,11 @@ import StoreStaffPage from '../pages/store/StoreStaffPage';
 import OwnerReviewsPage from '../pages/store/OwnerReviewsPage';
 import StoreCatalogPage from '../pages/store/StoreCatalogPage';
 import CatalogCategoriesPage from '../pages/store/CatalogCategoriesPage';
+import StoreOrdersPage, { StoreOrderDetailPage } from '../pages/store/StoreOrdersPage';
+import StorePickupPage from '../pages/store/StorePickupPage';
+import StoreRevenuePage from '../pages/store/StoreRevenuePage';
 import { AnonymousRoute, PasswordChangeRoute, ProtectedRoute, RoleRoute } from './RouteGuards';
 import { STORE_ROLES } from './paths';
-import { DemoOrderDetail, DemoOrders, DemoPickup, DemoRevenue } from '../demo/DemoPages';
 import DemoAdminPage from '../demo/DemoAdminPage';
 
 function OldCustomerOrderRedirect() {
@@ -85,16 +87,16 @@ export default function AppRoutes() {
           <Route path="/customer/orders/:orderId" element={<OldCustomerOrderRedirect />} />
         </Route>
         <Route element={<RoleRoute roles={STORE_ROLES} />}>
-          <Route path="/store/orders" element={<DemoOrders store />} />
-          <Route path="/store/orders/:orderId" element={<DemoOrderDetail store />} />
-          <Route path="/store/pickup" element={<DemoPickup />} />
+          <Route path="/store/orders" element={<StoreOrdersPage />} />
+          <Route path="/store/orders/:orderId" element={<StoreOrderDetailPage />} />
+          <Route path="/store/pickup" element={<StorePickupPage />} />
           <Route path="/store/batches" element={<StoreCatalogPage />} />
           <Route path="/store/categories" element={<CatalogCategoriesPage />} />
         </Route>
         <Route element={<RoleRoute roles={['STORE_OWNER']} />}>
           <Route path="/store/profile" element={<StoreProfilePage />} />
           <Route path="/store/staff" element={<StoreStaffPage />} />
-          <Route path="/store/revenue" element={<DemoRevenue />} />
+          <Route path="/store/revenue" element={<StoreRevenuePage />} />
           <Route path="/store/reviews" element={<OwnerReviewsPage />} />
         </Route>
         <Route element={<RoleRoute roles={['ADMIN']} />}>

@@ -49,6 +49,16 @@ public class StorePickupUseCase {
     }
 
     @Transactional(readOnly = true)
+    public OrderResponse getStoreOrderDetail(Long storeId, Long orderId) {
+        OrderEntity order = orderRepository.findById(orderId)
+                .orElseThrow(() -> OrderException.notFound("Không tìm thấy đơn hàng #" + orderId));
+        if (!order.getStoreId().equals(storeId)) {
+            throw OrderException.forbidden("Đơn hàng không thuộc cửa hàng này");
+        }
+        return toOrderResponse(order);
+    }
+
+    @Transactional(readOnly = true)
     public PickupLookupResponse lookup(Long storeId, String pickupCode) {
         if (pickupCode == null || pickupCode.isBlank()) {
             throw OrderException.validation("Mã nhận hàng không được để trống");

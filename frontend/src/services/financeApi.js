@@ -29,4 +29,8 @@ export const financeApi = {
   }),
   // The signed return URL works even when the browser session has expired.
   result: (params) => api.get('/payments/vnpay/return', { params, skipAuth: true }),
+  storeRevenue: (params) => api.get('/store/revenue', { params }),
+  storeStatement: (params) => api.get('/store/statement', { params }),
+  storePayouts: (params) => api.get('/store/payouts', { params }),
+  storePayout: (id) => api.get(`/store/payouts/${id}`),
 };

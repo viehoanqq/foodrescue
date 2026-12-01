@@ -13,4 +13,9 @@ export const orderApi = {
   list: (params) => api.get('/orders', { params }),
   detail: (id) => api.get(`/orders/${id}`),
   cancel: (id) => api.post(`/orders/${id}/cancel`),
+  storeOrders: (params) => api.get('/store/orders', { params }),
+  storeOrder: (id) => api.get(`/store/orders/${id}`),
+  cancelStoreOrder: (id, reason) => api.post(`/store/orders/${id}/cancel`, reason ? { reason } : undefined),
+  pickupLookup: (code) => api.get('/store/pickup/lookup', { params: { code } }),
+  pickupHandover: (pickupCode) => api.post('/store/pickup/handover', { pickupCode }),
 };

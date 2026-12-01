@@ -1,14 +1,15 @@
 package com.foodrescue.order.api;
 
 import com.foodrescue.buildingblocks.security.AuthenticatedUser;
-import com.foodrescue.order.api.dto.OrderResponse;
 import com.foodrescue.order.api.dto.OrderPageResponse;
+import com.foodrescue.order.api.dto.OrderResponse;
+import com.foodrescue.order.application.port.out.IStorePolicyPort;
 import com.foodrescue.order.application.usecase.CustomerOrderUseCase;
 import com.foodrescue.order.application.usecase.StorePickupUseCase;
 import com.foodrescue.order.domain.exception.OrderException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import java.util.List;
 import java.time.LocalDate;
+import java.util.Map;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +20,15 @@ import org.springframework.web.bind.annotation.*;
 public class StoreOrderController {
     private final StorePickupUseCase storePickupUseCase;
     private final CustomerOrderUseCase customerOrderUseCase;
+    private final IStorePolicyPort storePolicyPort;
 
-    public StoreOrderController(StorePickupUseCase storePickupUseCase, CustomerOrderUseCase customerOrderUseCase) {
+    public StoreOrderController(
+            StorePickupUseCase storePickupUseCase,
+            CustomerOrderUseCase customerOrderUseCase,
+            IStorePolicyPort storePolicyPort) {
         this.storePickupUseCase = storePickupUseCase;
         this.customerOrderUseCase = customerOrderUseCase;
+        this.storePolicyPort = storePolicyPort;
     }
 
     @GetMapping
@@ -32,7 +38,7 @@ public class StoreOrderController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        Long storeId = requireStoreId(user);
+        Long storeId = StoreControllerSupport.resolveStoreId(user, storePolicyPort);
         return storePickupUseCase.getStoreOrders(storeId, date, status, page, size);
     }
 
@@ -40,18 +46,20 @@ public class StoreOrderController {
     public OrderResponse getStoreOrderDetail(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable Long id) {
-        Long storeId = requireStoreId(user);
-        OrderResponse order = customerOrderUseCase.getOrderById(user.id(), id);
-        if (!order.storeId().equals(storeId)) {
-            throw OrderException.forbidden("Đơn hàng không thuộc cửa hàng này");
-        }
-        return order;
+        Long storeId = StoreControllerSupport.resolveStoreId(user, storePolicyPort);
+        return storePickupUseCase.getStoreOrderDetail(storeId, id);
     }
 
-    private Long requireStoreId(AuthenticatedUser user) {
-        if (user.storeId() == null) {
-            throw OrderException.forbidden("Tài khoản chưa thuộc cửa hàng nào");
+    @PostMapping("/{id}/cancel")
+    public OrderResponse cancelStoreOrder(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, String> body) {
+        if (!"STORE_OWNER".equals(user.role())) {
+            throw OrderException.forbidden("Chỉ chủ cửa hàng mới được huỷ đơn hàng");
         }
-        return user.storeId();
+        Long storeId = StoreControllerSupport.resolveStoreId(user, storePolicyPort);
+        String reason = body != null ? body.get("reason") : null;
+        return customerOrderUseCase.storeCancelOrder(storeId, user.id(), id, reason);
     }
 }

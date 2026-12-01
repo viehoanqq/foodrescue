@@ -125,6 +125,24 @@ public class CustomerOrderUseCase {
         return cancelAndNotify(order, adminId, displayReason, "ADMIN_CANCELLED", "ADMIN_ORDER_CANCELLED");
     }
 
+    @Transactional
+    public OrderResponse storeCancelOrder(Long storeId, Long actorId, Long orderId, String reason) {
+        OrderEntity order = orderRepository.findLockedById(orderId)
+                .orElseThrow(() -> OrderException.notFound("Không tìm thấy đơn hàng #" + orderId));
+
+        if (!order.getStoreId().equals(storeId)) {
+            throw OrderException.forbidden("Đơn hàng không thuộc cửa hàng này");
+        }
+
+        OrderStatus currentStatus = order.getStatus();
+        if (currentStatus != null && currentStatus.isTerminalForAdmin()) {
+            throw OrderException.conflict("ORDER_STATUS_CONFLICT", "Đơn hàng ở trạng thái " + currentStatus + " không thể huỷ");
+        }
+
+        String displayReason = reason != null && !reason.isBlank() ? reason.trim() : "Cửa hàng huỷ đơn";
+        return cancelAndNotify(order, actorId, displayReason, "STORE_CANCELLED", "STORE_ORDER_CANCELLED");
+    }
+
     private OrderResponse cancelAndNotify(
             OrderEntity order, Long actorId, String displayReason, String refundReasonCode, String auditAction) {
         LocalDateTime now = LocalDateTime.now(OrderOutboxSupport.VIETNAM_ZONE);
