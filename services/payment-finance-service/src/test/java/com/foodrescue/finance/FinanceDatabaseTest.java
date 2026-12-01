@@ -6,6 +6,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.finance.domain.model.FinanceModels.*;
+import com.foodrescue.finance.domain.model.PaymentInquiry.*;
+import com.foodrescue.finance.application.usecase.PaymentReconciliationUseCase;
+import com.foodrescue.finance.application.port.out.PaymentInquiryGateway;
 import com.foodrescue.finance.infrastructure.adapter.out.persistence.*;
 import com.foodrescue.finance.infrastructure.messaging.*;
 
@@ -403,5 +406,231 @@ class FinanceDatabaseTest {
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    JpaPendingPaymentStore pendingStore() {
+        return context.getBean(JpaPendingPaymentStore.class);
+    }
+
+    void expirePayment() {
+        db.update("UPDATE payments SET expires_at=?,gateway_create_date='20261130070000'",
+                LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(10));
+    }
+
+    Result inquirySuccess() {
+        return new Result(
+                Outcome.SUCCESS,
+                new Callback("ref1", new BigDecimal("45000"), "00", "00", "123", "NCB", LocalDateTime.now()),
+                "QUERY_00", "00");
+    }
+
+    @Test
+    void inquirySuccessFinalizesPaymentAndOutboxOnlyOnce() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var task = store.claim(null, null).orElseThrow();
+        assertTrue(store.claim(null, null).isEmpty());
+        store.complete(task, inquirySuccess());
+        store.complete(task, inquirySuccess());
+        assertEquals("SUCCESS", ledger.paymentStatus(1).get("status"));
+        assertEquals("RESOLVED", store.detail(1).get("reconciliationState"));
+        assertEquals(1L, db.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type='payment.succeeded.v1'", Long.class));
+        assertEquals("SUCCESS", db.queryForObject("SELECT outcome FROM payment_inquiry_attempts", String.class));
+    }
+
+    @Test
+    void delayedQueryCannotOverwriteIpnOrDuplicateItsEvent() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var task = store.claim(null, null).orElseThrow();
+        success(1);
+        var failed = new Result(
+                Outcome.FAILED,
+                new Callback("ref1", new BigDecimal("45000"), "02", "02", null, null, null), "QUERY_00", "02");
+        store.complete(task, failed);
+        assertEquals("SUCCESS", ledger.paymentStatus(1).get("status"));
+        assertEquals("SUPERSEDED", db.queryForObject("SELECT outcome FROM payment_inquiry_attempts", String.class));
+        assertEquals(0L, db.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type='payment.failed.v1'", Long.class));
+    }
+
+    @Test
+    void unknownResultBacksOffThenRequiresReviewWithoutUnlockingPayment() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var task = store.claim(null, null).orElseThrow();
+        store.complete(task, Result.retry("QUERY_91"));
+        assertEquals("PENDING", ledger.paymentStatus(1).get("status"));
+        assertEquals("RETRY", store.detail(1).get("reconciliationState"));
+        assertTrue(store.claim(null, null).isEmpty());
+        db.update("UPDATE payment_reconciliations SET attempts=11,next_attempt_at=NULL");
+        task = store.claim(null, null).orElseThrow();
+        store.complete(task, Result.retry("QUERY_91"));
+        assertEquals("MANUAL_REVIEW", store.detail(1).get("reconciliationState"));
+        assertEquals("PENDING", ledger.paymentStatus(1).get("status"));
+        assertTrue(store.claim(null, null).isEmpty());
+        assertEquals(1L, store.manualReviews(0, 20).get("total"));
+    }
+
+    @Test
+    void definitiveFailureAllowsANewAttemptButConflictWithLateSuccessRequiresReview() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var task = store.claim(null, null).orElseThrow();
+        store.complete(task, new Result(
+                Outcome.FAILED,
+                new Callback("ref1", new BigDecimal("45000"), "02", "02", null, null, null), "QUERY_00", "02"));
+        assertEquals("FAILED", ledger.paymentStatus(1).get("status"));
+        var link = ledger.createPayment(new Intent(1L, "FR1", 8L, 2L, new BigDecimal("45000"),
+                "PENDING_PAYMENT", "UNPAID", LocalDateTime.now().plusMinutes(15)),
+                "another-key", "new-ref", "https://sandbox.test?vnp_CreateDate=20261130070000",
+                LocalDateTime.now().plusMinutes(10), correlation);
+        assertEquals("PENDING", link.status());
+        success(1); // A contradictory late success for the old attempt must not be silently ignored.
+        assertEquals("MANUAL_REVIEW", store.detail(1).get("reconciliationState"));
+        assertEquals("FAILED", db.queryForObject("SELECT status FROM payments WHERE txn_ref='ref1'", String.class));
+    }
+
+    @Test
+    void expiredLeaseCanBeReclaimedAndOldWorkerCannotFinalize() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var old = store.claim(null, null).orElseThrow();
+        db.update("UPDATE payment_reconciliations SET claim_until=now()-interval '1 minute'");
+        var next = store.claim(null, null).orElseThrow();
+        store.complete(old, inquirySuccess());
+        assertEquals("PENDING", ledger.paymentStatus(1).get("status"));
+        store.complete(next, inquirySuccess());
+        assertEquals("SUCCESS", ledger.paymentStatus(1).get("status"));
+    }
+
+    @Test
+    void gatewayPendingIpnDoesNotBecomeFailed() {
+        payment(1);
+        ledger.ipn(new Callback("ref1", new BigDecimal("45000"), "00", "01", null, null, null), correlation);
+        assertEquals("PENDING", ledger.paymentStatus(1).get("status"));
+        assertEquals(0L, db.queryForObject("SELECT count(*) FROM outbox_events WHERE event_type='payment.failed.v1'", Long.class));
+    }
+
+    @Test
+    void concurrentWorkersOnlyClaimOnePaymentOnce() throws Exception {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var start = new CountDownLatch(1);
+            Callable<Boolean> claim = () -> { start.await(); return store.claim(null, null).isPresent(); };
+            var first = executor.submit(claim);
+            var second = executor.submit(claim);
+            start.countDown();
+            assertNotEquals(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertEquals(1L, db.queryForObject("SELECT count(*) FROM payment_inquiry_attempts", Long.class));
+        } finally { executor.shutdownNow(); }
+    }
+
+    @Test
+    void remoteQueryRunsOutsideDatabaseTransactionAndCanRecoverRefund() throws Exception {
+        payment(1);
+        expirePayment();
+        snapshot(1, 2, "CANCELLED");
+        var gateway = org.mockito.Mockito.mock(PaymentInquiryGateway.class);
+        org.mockito.Mockito.when(gateway.available()).thenReturn(true);
+        org.mockito.Mockito.when(gateway.query(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> {
+                    assertFalse(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+                    return inquirySuccess();
+                });
+        var useCase = new PaymentReconciliationUseCase(
+                pendingStore(), gateway, Clock.systemUTC());
+        assertEquals(1, useCase.reconcileBatch(20));
+        new RefundReconciliation(queries, ledger,
+                context.getBean(org.springframework.transaction.PlatformTransactionManager.class)).reconcile();
+        assertEquals(1, count("refunds"));
+    }
+
+    @Test
+    void manualReviewCanOnlyBeResolvedByVerifiedGatewayResultAndHonorsCooldown() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var first = store.claim(null, null).orElseThrow();
+        store.complete(first, Result.review("QUERY_SIGNATURE_INVALID"));
+        assertTrue(store.claim(1L, 3L).isEmpty());
+        db.update("UPDATE payment_reconciliations SET next_attempt_at=now()-interval '1 minute'");
+        var manual = store.claim(1L, 3L).orElseThrow();
+        store.complete(manual, inquirySuccess());
+        assertEquals("SUCCESS", ledger.paymentStatus(1).get("status"));
+        assertEquals("RESOLVED", store.detail(1).get("reconciliationState"));
+        assertEquals(3L, db.queryForObject("SELECT actor_id FROM payment_inquiry_attempts WHERE request_id=?",
+                Long.class, manual.requestId()));
+    }
+
+    @Test
+    void activePaymentIsNotQueriedAndExpiredLinkIsNotReturnedAsUsable() {
+        payment(1);
+        assertTrue(pendingStore().claim(1L, 3L).isEmpty());
+        expirePayment();
+        var error = assertThrows(com.foodrescue.finance.domain.exception.FinanceException.class,
+                () -> ledger.existing(8, "key1", 1));
+        assertEquals("PAYMENT_RECONCILIATION_PENDING", error.code());
+    }
+
+    @Test
+    void migrationRecoversExactOriginalGatewayDateFromLegacyUrl() {
+        String schema = "legacy_reconciliation_test";
+        var source = new DriverManagerDataSource(System.getenv("FINANCE_TEST_DB_URL"), "postgres", "finance_test");
+        try {
+            Flyway.configure().dataSource(source).schemas(schema).target("2").load().migrate();
+            db.update("INSERT INTO " + schema + ".payments(order_id,amount,txn_ref,payment_url,created_at)"
+                    + " VALUES (1,45000,'legacy','https://gateway.test/pay?vnp_CreateDate=20261130070000&x=1',"
+                    + "'2026-11-30 07:00:05')");
+            Flyway.configure().dataSource(source).schemas(schema).load().migrate();
+            assertEquals("20261130070000", db.queryForObject("SELECT gateway_create_date FROM "
+                    + schema + ".payments", String.class));
+        } finally {
+            db.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+        }
+    }
+
+    @Test
+    void manualQueryWithSharedPersistenceContextCannotOverwriteConcurrentIpn() throws Exception {
+        payment(1);
+        expirePayment();
+        var emf = context.getBean(jakarta.persistence.EntityManagerFactory.class);
+        var em = emf.createEntityManager();
+        org.springframework.transaction.support.TransactionSynchronizationManager.bindResource(
+                emf, new org.springframework.orm.jpa.EntityManagerHolder(em));
+        try {
+            var store = pendingStore();
+            var task = store.claim(1L, 3L).orElseThrow();
+            CompletableFuture.runAsync(() -> success(1)).get(10, TimeUnit.SECONDS);
+            store.complete(task, new Result(Outcome.FAILED,
+                    new Callback("ref1", new BigDecimal("45000"), "02", "02", null, null, null), "QUERY_00", "02"));
+            assertEquals("SUCCESS", ledger.paymentStatus(1).get("status"));
+            assertEquals("RESOLVED", store.detail(1).get("reconciliationState"));
+            assertEquals("SUPERSEDED", db.queryForObject("SELECT outcome FROM payment_inquiry_attempts", String.class));
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.unbindResource(emf);
+            em.close();
+        }
+    }
+
+    @Test
+    void overdueRetryIsNotStarvedByNewPendingPayments() {
+        payment(1);
+        expirePayment();
+        var store = pendingStore();
+        var task = store.claim(null, null).orElseThrow();
+        store.complete(task, Result.retry("QUERY_91"));
+        db.update("UPDATE payment_reconciliations SET next_attempt_at=now()-interval '20 minutes'");
+        payment(2);
+        db.update("UPDATE payments SET expires_at=? WHERE order_id=2",
+                LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh")).minusMinutes(10));
+        assertEquals(1L, store.claim(null, null).orElseThrow().orderId());
     }
 }

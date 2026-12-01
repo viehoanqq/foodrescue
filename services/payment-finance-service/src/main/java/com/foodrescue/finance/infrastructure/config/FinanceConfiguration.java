@@ -2,6 +2,7 @@ package com.foodrescue.finance.infrastructure.config;
 
 import com.foodrescue.finance.application.port.out.*;
 import com.foodrescue.finance.application.usecase.FinanceUseCase;
+import com.foodrescue.finance.application.usecase.PaymentReconciliationUseCase;
 import com.foodrescue.finance.infrastructure.adapter.out.http.*;
 
 import org.springframework.context.annotation.*;
@@ -32,7 +33,24 @@ public class FinanceConfiguration {
 
     @Bean
     FinanceUseCase financeUseCase(
-            FinanceDependencies dependencies, FinanceLedger ledger, PaymentGateway gateway) {
-        return new FinanceUseCase(dependencies, ledger, gateway, Clock.systemUTC());
+            FinanceDependencies dependencies, FinanceLedger ledger, PaymentGateway gateway, Clock clock) {
+        return new FinanceUseCase(dependencies, ledger, gateway, clock);
+    }
+    @Bean
+    Clock financeClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    PaymentInquiryGateway paymentInquiryGateway(Environment e) {
+        return new VnPayInquiryGateway(e.getProperty("app.vnpay.merchant", ""),
+                e.getProperty("app.vnpay.secret", ""), e.getRequiredProperty("app.vnpay.query-url"),
+                e.getProperty("app.vnpay.query-ip", ""));
+    }
+
+    @Bean
+    PaymentReconciliationUseCase paymentReconciliationUseCase(
+            PendingPaymentStore store, PaymentInquiryGateway gateway, Clock clock) {
+        return new PaymentReconciliationUseCase(store, gateway, clock);
     }
 }

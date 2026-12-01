@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge, Button, Drawer, Dropdown, Layout, Menu, Typography } from 'antd';
 import {
   AppstoreOutlined, AuditOutlined, BankOutlined, DashboardOutlined, DollarOutlined, EnvironmentOutlined,
@@ -8,7 +8,7 @@ import {
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthProvider';
 import { homeForRole, loginForRole } from '../routes/paths';
-import { useDemo } from '../demo/useDemo';
+import { orderApi } from '../services/orderApi';
 import { confirmDialog } from '../components/feedback';
 import './layout.css';
 
@@ -38,13 +38,14 @@ const adminMenu = [
   { key: '/admin/refunds', icon: <ReloadOutlined />, label: 'Hoàn tiền' },
   { key: '/admin/payouts', icon: <BankOutlined />, label: 'Chi trả' },
   { key: '/admin/finance', icon: <DollarOutlined />, label: 'Đối soát' },
+  { key: '/admin/payment-reconciliation', icon: <ReloadOutlined />, label: 'Đối soát thanh toán' },
   { key: '/admin/users', icon: <UserOutlined />, label: 'Tài khoản' },
   { key: '/admin/audit', icon: <AuditOutlined />, label: 'Nhật ký' },
 ];
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
-  const demo = useDemo();
+  const [cartCount, setCartCount] = useState(0);
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -53,7 +54,23 @@ export default function AppLayout() {
     : user?.role === 'STORE_STAFF' ? staffMenu : customerMenu;
   const areaName = user?.role === 'ADMIN' ? 'Quản trị' : user?.role === 'STORE_OWNER' ? 'Chủ cửa hàng'
     : user?.role === 'STORE_STAFF' ? 'Nhân viên cửa hàng' : 'Khách hàng';
-  const cartCount = demo.cart.reduce((total, item) => total + (Number(item.quantity) || 0), 0);
+  useEffect(() => {
+    let active = true;
+    let latest = 0;
+    async function refreshCart() {
+      const request = ++latest;
+      if (user?.role !== 'CUSTOMER') { setCartCount(0); return; }
+      try {
+        const cart = await orderApi.cart();
+        if (active && request === latest) setCartCount(cart.totalItems);
+      } catch {
+        if (active && request === latest) setCartCount(0);
+      }
+    }
+    refreshCart();
+    window.addEventListener('foodrescue:cart-changed', refreshCart);
+    return () => { active = false; window.removeEventListener('foodrescue:cart-changed', refreshCart); };
+  }, [user?.id, user?.role]);
   const selected = menu.filter((item) => location.pathname === item.key || (item.key !== '/' && location.pathname.startsWith(`${item.key}/`)))
     .sort((a, b) => b.key.length - a.key.length)[0];
 

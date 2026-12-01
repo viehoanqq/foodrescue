@@ -7,6 +7,7 @@ import AdminUsersPage from '../pages/admin/AdminUsersPage';
 import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage';
 import AdminStoresPage from '../pages/admin/AdminStoresPage';
 import AdminCatalogPage from '../pages/admin/AdminCatalogPage';
+import PaymentReconciliationPage from '../pages/admin/PaymentReconciliationPage';
 import ProfilePage from '../pages/ProfilePage';
 import AddressPage from '../pages/AddressPage';
 import MyStorePage from '../pages/MyStorePage';
@@ -14,7 +15,7 @@ import PasswordPage from '../pages/PasswordPage';
 import CustomerLanding from '../pages/customer/CustomerLanding';
 import StoresPage, { StoreDetailPage } from '../pages/customer/StoresPage';
 import BatchCatalogPage, { BatchDetailPage } from '../pages/customer/BatchCatalogPage';
-import { CustomerCartPage, CheckoutInfoPage, CheckoutPaymentPage, CustomerPaymentPage, CustomerPaymentCompletePage, CustomerOrdersPage, CustomerOrderDetailPage } from '../pages/customer/CustomerOrderFlow';
+import { CustomerCartPage, CheckoutInfoPage, CheckoutPaymentPage, CustomerPaymentPage, CustomerPaymentCompletePage, PaymentResultPage, CustomerOrdersPage, CustomerOrderDetailPage } from '../pages/customer/CustomerOrderFlow';
 import StoreRegistrationPage from '../pages/store/StoreRegistrationPage';
 import StoreProfilePage from '../pages/store/StoreProfilePage';
 import StoreStaffPage from '../pages/store/StoreStaffPage';
@@ -45,8 +46,8 @@ export default function AppRoutes() {
       <Route path="/stores/:id" element={<StoreDetailPage />} />
       <Route path="/batches" element={<BatchCatalogPage />} />
       <Route path="/batches/:batchId" element={<BatchDetailPage />} />
+      <Route path="/payment/result" element={<PaymentResultPage />} />
     </Route>
-    <Route path="/payment/result" element={<Navigate to="/me/orders" replace />} />
     <Route element={<AnonymousRoute />}>
       <Route path="/login" element={<AuthScreen mode="login" />} />
       <Route path="/admin/login" element={<AuthScreen mode="login" portal="admin" />} />
@@ -98,6 +99,7 @@ export default function AppRoutes() {
         </Route>
         <Route element={<RoleRoute roles={['ADMIN']} />}>
           <Route path="/admin/users" element={<AdminUsersPage />} />
+          <Route path="/admin/payment-reconciliation" element={<PaymentReconciliationPage />} />
           <Route path="/admin/audit" element={<AdminAuditLogsPage />} />
           <Route path="/admin/stores" element={<AdminStoresPage />} />
           <Route path="/admin/categories" element={<AdminCatalogPage />} />

@@ -12,6 +12,7 @@ import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrd
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
+import java.time.ZoneId;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -105,7 +106,9 @@ public class RefundStatusConsumer {
         statePayload.put("totalAmount", order.getTotalAmount().longValue());
         statePayload.put("commissionAmount", order.getCommissionAmount().longValue());
         statePayload.put("storeEarning", order.getStoreEarning().longValue());
-        statePayload.put("completedAt", order.getCompletedAt() != null ? order.getCompletedAt().toString() : null);
+        statePayload.put("completedAt", order.getCompletedAt() != null
+                ? order.getCompletedAt().atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toOffsetDateTime().toString()
+                : null);
         statePayload.put("reservationId", order.getReservationId() != null ? order.getReservationId().toString() : null);
         statePayload.put("items", items.stream()
                 .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))

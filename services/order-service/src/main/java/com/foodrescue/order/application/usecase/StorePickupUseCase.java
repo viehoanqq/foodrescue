@@ -15,6 +15,7 @@ import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderE
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -134,7 +135,8 @@ public class StorePickupUseCase {
         statePayload.put("totalAmount", savedOrder.getTotalAmount().longValue());
         statePayload.put("commissionAmount", savedOrder.getCommissionAmount().longValue());
         statePayload.put("storeEarning", savedOrder.getStoreEarning().longValue());
-        statePayload.put("completedAt", savedOrder.getCompletedAt().toString());
+        statePayload.put("completedAt", savedOrder.getCompletedAt()
+                .atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toOffsetDateTime().toString());
         statePayload.put("reservationId", savedOrder.getReservationId() != null ? savedOrder.getReservationId().toString() : null);
         statePayload.put("items", items.stream()
                 .map(it -> Map.of("batchId", it.getBatchId(), "quantity", it.getQuantity()))

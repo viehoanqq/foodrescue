@@ -12,7 +12,7 @@ Service Java 17/Spring Boot, Spring Data JPA/Hibernate, PostgreSQL `finance_db`,
 
 ## Chức năng
 
-- Tạo URL VNPay đồng bộ từ payment intent của Order; không tin số tiền/customerId do trình duyệt gửi. Một attempt PENDING/SUCCESS mỗi đơn. Cùng customer và `Idempotency-Key` trả URL đã lưu; key khác chỉ tạo attempt sau khi attempt trước FAILED. Key đã dùng cho đơn khác trả 409. PENDING hết hạn chưa có IPN vẫn được giữ để tránh thu tiền hai lần; cần đối soát merchant trước khi xử lý giao dịch treo.
+- Tạo URL VNPay đồng bộ từ payment intent của Order; không tin số tiền/customerId do trình duyệt gửi. Một attempt PENDING/SUCCESS mỗi đơn. Cùng customer và `Idempotency-Key` trả URL đã lưu; key khác chỉ tạo attempt sau khi attempt trước FAILED. Key đã dùng cho đơn khác trả 409. PENDING hết hạn được đưa vào QueryDR để xác minh; không tự đánh dấu FAILED theo thời gian hoặc khi không tìm thấy giao dịch. Link hết hạn trả 409 thay vì trả URL không còn dùng được.
 - IPN xác minh HMAC-SHA512, merchant, mã giao dịch, số tiền và cả hai mã kết quả. IPN lặp trả `RspCode=02`; sai chữ ký `97`, không tìm thấy `01`, sai tiền `04`. Return chỉ đọc trạng thái đã ghi, không cập nhật payment.
 - Consumer snapshot UPSERT theo version; consumer refund ghi Inbox, yêu cầu hoàn bền và Outbox trong transaction. Yêu cầu hoàn đến trước IPN được giữ lại; job đối soát mỗi 30 giây xử lý payment SUCCESS có đơn CANCELLED/EXPIRED nhưng chưa có refund.
 - Admin xác nhận hoàn thủ công bằng mã giao dịch. Tạo/chi/hủy payout có snapshot ngân hàng, khóa cạnh tranh và unique active payout item. Chỉ chọn COMPLETED/NO_SHOW có payment SUCCESS đúng tiền, không có refund/yêu cầu refund. Payout PAID không thể hủy.
@@ -67,7 +67,75 @@ Danh sách trả `{items,total,page,size}`, page từ 0, size 1–100. Ngày `fr
 - DLQ: `<queue>.dead`, direct exchange `foodrescue.dlx`. Kiểm tra DLQ và sửa nguyên nhân trước khi replay; giữ nguyên `eventId` khi replay.
 - Phát `payment.succeeded/failed.v1`, `refund.requested/completed.v1`, `audit.action.v1`. Người C cần bật `order.payment-results` và `order.refund-status`; Identity nhận audit. Không chuyển SQL của Finance sang building-blocks.
 - Người A cung cấp payout account/count và Store profile. Người C cung cấp payment intent, snapshot có version và refund-required. Không truy cập DB của A/C.
-- Frontend nghiệp vụ hiện vẫn có luồng demo; cần dùng API phía trên để thay thao tác thanh toán/doanh thu/refund/payout. Trạng thái SUCCESS ở payment chỉ xuất hiện sau IPN; Order cập nhật bất đồng bộ. Phần này triển khai backend của D, không thay luồng giỏ/đặt đơn của C.
+- Frontend khách hàng dùng API thật cho giỏ hàng, tạo đơn, thanh toán VNPay, danh sách/chi tiết và hủy đơn. Các trang doanh thu/refund/payout quản trị vẫn còn demo. Trạng thái SUCCESS ở payment chỉ xuất hiện sau IPN hoặc QueryDR đã xác minh; Order cập nhật bất đồng bộ.
+
+## Frontend thanh toán
+
+- Từ `/batches/{id}`, khách hàng thêm túi vào giỏ backend và đặt đơn. `POST /api/orders` không có body; tổng tiền và ID đơn lấy từ Order.
+- `/customer/payment/{orderId}` gọi Finance với `{orderId}` và `Idempotency-Key`, sau đó chuyển trình duyệt sang `paymentUrl`. Khóa được giữ trong session theo khách/đơn khi mất mạng hoặc tải lại trang. Giao dịch đã FAILED cho phép đổi khóa ở lần thử tiếp theo.
+- `/payment/result` chuyển nguyên tham số callback sang API Return để backend xác minh. Trang không tin `vnp_ResponseCode` trong URL để quyết định thành công, không tự cập nhật PAID và không gửi token người dùng tới API Return công khai.
+- Nếu IPN chưa đến, trang đọc lại kết quả tối đa 10 lần, cách nhau 3 giây; sau đó khách có thể bấm kiểm tra lại. Mã nhận hàng lấy từ API Order khi đơn CONFIRMED/PAID.
+- Đơn tạo từ dữ liệu demo cũ trong trình duyệt không được dùng để tạo thanh toán thật. Không đồng bộ các đơn đó lên server.
+
+Để kiểm thử với VNPay sandbox, cấu hình `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL=http://localhost:5173/payment/result` và endpoint IPN công khai trỏ tới `/api/payments/vnpay/ipn` trên Gateway theo cấu hình merchant. Không đưa hash secret vào biến `VITE_*`. Chạy lại container Finance sau khi thay cấu hình.
+
+Kiểm tra thủ công: tạo đơn từ túi đang bán; thử mất mạng khi tạo đơn/link rồi gửi lại cùng yêu cầu; hoàn tất/hủy thanh toán trên sandbox; quay về trước khi IPN tới; mở callback thiếu/sai chữ ký; kiểm tra danh sách đơn và mã nhận hàng. Return chỉ đọc trạng thái; IPN là kênh xác nhận chính, QueryDR khôi phục kết quả bị thiếu sau khi giao dịch quá hạn.
+
+## Đối soát payment PENDING quá hạn
+
+Triển khai theo [QueryDR chính thức của VNPay](https://sandbox.vnpayment.vn/apis/docs/truy-van-hoan-tien/querydr%26refund.html).
+Đây là truy vấn kết quả, không phải yêu cầu thu tiền mới. `vnp_ResponseCode=00` xác nhận truy vấn thành công;
+trạng thái tiền được đọc riêng từ `vnp_TransactionStatus`.
+
+### Cấu hình và lịch chạy
+
+- Đặt `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_QUERY_IP` bằng thông tin merchant. IP phải là IP máy chủ
+  được merchant cho phép gọi API. Thiếu một trong ba biến thì job không tiêu thụ lượt thử, API admin trả 503.
+- `VNPAY_QUERY_URL` mặc định là sandbox. Khi triển khai thật, dùng endpoint do VNPay cấp cho merchant của bạn.
+- `PAYMENT_RECONCILIATION_ENABLED=false` tắt job tự động; admin vẫn có thể yêu cầu truy vấn khi đã cấu hình đầy đủ.
+- Mặc định quét mỗi 30 giây, tối đa 20 giao dịch/lượt. Chỉ chọn payment PENDING đã hết hạn thêm 120 giây
+  để IPN có thời gian đến. Cấu hình tại `finance.payment-reconciliation` trong `application.yml`.
+- Hỏi lại sau 1, 2, 4, 8, 16 phút, rồi tối đa 30 phút/lần. Sau 12 lượt chưa có kết luận, giữ tiền PENDING và
+  chuyển `MANUAL_REVIEW`; job không tiếp tục tự hỏi. Admin có thể hỏi lại sau cooldown ít nhất 60 giây.
+- Claim từng giao dịch bằng PostgreSQL row lock/SKIP LOCKED và lease 60 giây. Worker chết sẽ được thay thế;
+  kết quả của lease cũ không được ghi đè. Sắp theo thời điểm đến hạn để giao dịch retry không bị bỏ đói.
+  Scheduler có 3 thread để truy vấn chậm không chặn Outbox/refund. HTTP timeout kết nối 2 giây, đọc 5 giây, không nằm trong DB transaction.
+
+### Quyết định trạng thái
+
+| Kết quả đã xác minh | Xử lý |
+|---|---|
+| Query API `00`, giao dịch `00` | Ghi SUCCESS và Outbox `payment.succeeded.v1` như IPN |
+| Query API `00`, giao dịch `02` | Ghi FAILED và Outbox `payment.failed.v1`; cho tạo attempt mới nếu Order vẫn cho thanh toán |
+| Giao dịch `01`, Query `91`/`94`/lỗi API, timeout | Giữ PENDING, backoff rồi truy vấn lại |
+| Sai chữ ký/merchant/ref/amount, giao dịch đảo `04`, nghi ngờ `07`, trạng thái không hỗ trợ | Giữ PENDING, chuyển MANUAL_REVIEW |
+| IPN đến khi QueryDR đang chạy | Kết quả đã commit của IPN được giữ; kết quả query muộn đánh dấu SUPERSEDED |
+| Kết quả cuối mâu thuẫn với payment đã kết thúc | Không âm thầm đổi tiền; ghi MANUAL_REVIEW/audit và chặn tạo attempt/payout mới cho đơn |
+
+Mỗi phản hồi phải vượt qua HMAC-SHA512 theo định dạng QueryDR, merchant, ref, loại thanh toán và số tiền trước
+khi kết luận. QueryDR dùng `gateway_create_date` đúng giá trị đã gửi trong PAY URL, không lấy thời gian lưu DB
+để thay thế. Migration V3 trích giá trị này từ URL cũ; bản ghi không có dữ liệu gốc cần kiểm tra thủ công.
+IPN có trạng thái chưa hoàn tất/không rõ cũng không tự chuyển FAILED. Return không có quyền ghi trạng thái tiền.
+
+### Vận hành
+
+Trang `/admin/payment-reconciliation` có nhóm PENDING và nhóm cần kiểm tra thủ công, tra theo Payment ID,
+xem 20 lượt truy vấn gần nhất, thời gian chờ và yêu cầu truy vấn lại. Không có thao tác ép SUCCESS/FAILED.
+
+- `GET /api/admin/finance/payment-reconciliation?page=0&size=20`: danh sách cần kiểm tra thủ công.
+- `GET /api/admin/finance/payments/{id}/reconciliation`: trạng thái và lịch sử request ID, mã kết quả, actor.
+- `POST /api/admin/finance/payments/{id}/reconcile`: yêu cầu hỏi VNPay; vẫn áp dụng expiry, lease và cooldown.
+  `queried=false` nghĩa là chưa đến hạn, đang được xử lý hoặc payment đã kết thúc.
+
+Với MANUAL_REVIEW, đối chiếu merchant portal/sổ giao dịch của VNPay bằng `txnRef`, số tiền, thời gian và request ID.
+Sau khi khắc phục cấu hình hoặc vấn đề phía merchant, hỏi lại để nhận kết quả đã ký. Nếu VNPay vẫn chưa kết luận,
+liên hệ hỗ trợ merchant và giữ PENDING; không sửa SQL hay đổi FAILED để mở khóa thanh toán. Trường hợp kết quả
+cuối mâu thuẫn (đã FAILED nhưng nhận SUCCESS muộn) cần xử lý sự cố tài chính với VNPay và kiểm tra các attempt
+khác; luồng tự động cố ý không đoán cách bù tiền. Audit Outbox ghi người thực hiện và mã nguyên nhân, không lưu
+secret hoặc URL thanh toán trong lịch sử đối soát.
+
+V3 tạo `payment_reconciliations`, `payment_inquiry_attempts` và cột `payments.gateway_create_date`; không sửa V1/V2.
+Khởi động lại Finance để Flyway chạy migration trước khi bật job. Payload payment/refund hiện có không thay đổi.
 
 ## Kiểm thử
 

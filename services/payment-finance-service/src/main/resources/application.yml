@@ -1,6 +1,11 @@
 server:
   port: ${SERVER_PORT:8086}
 spring:
+  task:
+    scheduling:
+      pool:
+        size: 3
+      thread-name-prefix: finance-scheduler-
   config:
     import:
       - optional:file:./.env[.properties]
@@ -54,3 +59,13 @@ app:
     secret: ${VNPAY_HASH_SECRET:}
     url: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     return-url: ${VNPAY_RETURN_URL:http://localhost:5173/payment/result}
+
+    query-url: ${VNPAY_QUERY_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
+    query-ip: ${VNPAY_QUERY_IP:}
+finance:
+  payment-reconciliation:
+    enabled: ${PAYMENT_RECONCILIATION_ENABLED:true}
+    poll-ms: 30000
+    batch-size: 20
+    grace-seconds: 120
+    max-attempts: 12

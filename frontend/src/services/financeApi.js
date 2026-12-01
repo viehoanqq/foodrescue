@@ -1,0 +1,32 @@
+import { api } from './axios';
+
+// Keep keys across reloads and ambiguous network failures. Only rotate after a definitive FAILED result.
+export function requestKey(scope) {
+  const storageKey = `fr_request:${scope}`;
+  let key = sessionStorage.getItem(storageKey);
+  if (!key) {
+    key = crypto.randomUUID();
+    sessionStorage.setItem(storageKey, key);
+  }
+  return key;
+}
+
+export function clearRequestKey(scope) {
+  sessionStorage.removeItem(`fr_request:${scope}`);
+}
+
+export function hasRequestKey(scope) {
+  return Boolean(sessionStorage.getItem(`fr_request:${scope}`));
+}
+
+export const financeApi = {
+  payments: (params) => api.get('/admin/finance/payments', { params }),
+  paymentReviews: (params) => api.get('/admin/finance/payment-reconciliation', { params }),
+  paymentReconciliation: (id) => api.get(`/admin/finance/payments/${id}/reconciliation`),
+  reconcilePayment: (id) => api.post(`/admin/finance/payments/${id}/reconcile`),
+  paymentLink: (orderId, key) => api.post('/payments/vnpay-url', { orderId }, {
+    headers: { 'Idempotency-Key': key },
+  }),
+  // The signed return URL works even when the browser session has expired.
+  result: (params) => api.get('/payments/vnpay/return', { params, skipAuth: true }),
+};

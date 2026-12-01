@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Empty, Input, InputNumber, Pagination, Rate, Select, Spin, Tag } from 'antd';
+import { Alert, Button, Empty, Input, InputNumber, Pagination, Rate, Select, Space, Spin, Tag } from 'antd';
 import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined, ShopOutlined, StarFilled } from '@ant-design/icons';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 import { storeApi } from '../../services/storeApi';
+import { orderApi, notifyCartChanged } from '../../services/orderApi';
+import { toast } from '../../components/feedback';
 import { money } from '../../demo/data';
 import './batchCatalog.css';
 
@@ -160,6 +162,8 @@ export default function BatchCatalogPage() {
 }
 
 export function BatchDetailPage() {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
   const { batchId } = useParams();
   const { user } = useAuth();
   const [batchState, setBatchState] = useState({ id: null, batch: null, error: '' });
@@ -208,6 +212,18 @@ export function BatchDetailPage() {
     return () => { active = false; };
   }, [batch]);
 
+  async function addToCart() {
+    if (!user) { navigate('/login', { state: { from: { pathname: `/batches/${batchId}` } } }); return; }
+    if (user.role !== 'CUSTOMER' || adding) return;
+    setAdding(true);
+    try {
+      await orderApi.addItem(Number(batchId), 1);
+      notifyCartChanged();
+      toast.success('Đã thêm túi vào giỏ hàng');
+    } catch (failure) { toast.error(failure.message); }
+    finally { setAdding(false); }
+  }
+
   if (loading) return <main className="batch-page"><div className="batch-loading"><Spin size="large" /></div></main>;
   if (error || !batch) return <main className="batch-page"><Alert type="error" showIcon message={error || 'Không tìm thấy túi đang bán'} />
     <Link to="/batches">Về danh sách túi</Link></main>;
@@ -230,6 +246,11 @@ export function BatchDetailPage() {
           <div><EnvironmentOutlined /><span><b>Nhận tại cửa hàng</b>{store?.address || 'Xem địa chỉ cửa hàng'}</span></div>
           <div><ShopOutlined /><span><b>Số lượng còn</b>{batch.remainingQuantity} / {batch.quantity} túi</span></div></div>
         {soldOut && <p className="batch-unavailable">Túi đã hết, hiện không thể đặt thêm.</p>}
+        {(!user || user.role === 'CUSTOMER') && <Space wrap>
+          <Button type="primary" size="large" loading={adding} disabled={soldOut || batch.status !== 'AVAILABLE'} onClick={addToCart}>
+            {user ? 'Thêm vào giỏ hàng' : 'Đăng nhập để đặt túi'}
+          </Button><Link to="/customer/cart"><Button size="large">Xem giỏ hàng</Button></Link>
+        </Space>}
       </div></section>
     <section className="batch-detail-section"><div className="batch-section-head"><div><span>TRẢI NGHIỆM KHÁCH HÀNG</span><h2>Đánh giá cửa hàng</h2></div><Link to={`/stores/${batch.storeId}`}>Xem cửa hàng</Link></div>
       {reviews.length > 0 && <div className="batch-review-list">{reviews.map(review => <article key={review.id}>
