@@ -25,7 +25,9 @@ import static org.mockito.Mockito.*;
 class JpaAdminStoreRepositoryTest {
     private final IJpaStoreRepository stores = mock(IJpaStoreRepository.class);
     private final IOutboxPort outbox = mock(IOutboxPort.class);
-    private final JpaAdminStoreRepository repository = new JpaAdminStoreRepository(stores, outbox);
+    private final StoreProfileEventPublisher profileEvents = mock(StoreProfileEventPublisher.class);
+    private final JpaAdminStoreRepository repository =
+            new JpaAdminStoreRepository(stores, outbox, profileEvents);
     private final AdminStoreUseCase useCase = new AdminStoreUseCase(repository);
 
     @Test
