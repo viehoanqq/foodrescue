@@ -14,9 +14,11 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -65,6 +67,16 @@ class StoreStatusListenerTest {
         verify(users).save(saved.capture());
         assertEquals(4, saved.getValue().tokenVersion());
         verify(userEntities).incrementStaffTokenVersions(7L);
+    }
+
+    @Test
+    void invalidPayloadRejectsWithoutRequeueOrDbWrites() {
+        assertThrows(AmqpRejectAndDontRequeueException.class,
+                () -> listener.receive("{\"eventId\":\"" + UUID.randomUUID() + "\",\"eventType\":\"other.v1\"}"));
+        assertThrows(AmqpRejectAndDontRequeueException.class,
+                () -> listener.receive("{not-json"));
+
+        verifyNoInteractions(inbox, storeStatuses, userEntities, users);
     }
 
     private UserAccount account(UserRole role, long version) {

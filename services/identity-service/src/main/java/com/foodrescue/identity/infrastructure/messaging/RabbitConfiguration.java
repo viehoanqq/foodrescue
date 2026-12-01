@@ -1,10 +1,12 @@
 package com.foodrescue.identity.infrastructure.messaging;
 
 import com.foodrescue.buildingblocks.events.MessagingNames;
-import org.springframework.amqp.core.TopicExchange;
-import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
+import org.springframework.amqp.core.TopicExchange;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,6 +15,11 @@ public class RabbitConfiguration {
     @Bean
     public TopicExchange foodrescueEvents() {
         return new TopicExchange(MessagingNames.EVENTS_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public DirectExchange foodrescueDlx() {
+        return new DirectExchange(MessagingNames.DEAD_LETTER_EXCHANGE, true, false);
     }
 
     // Temporary durable catch-all until business consumers are migrated.
@@ -26,8 +33,8 @@ public class RabbitConfiguration {
 
     @Bean
     public Queue identityAuditEvents() {
-        return org.springframework.amqp.core.QueueBuilder.durable(MessagingNames.IDENTITY_AUDIT_QUEUE)
-                .deadLetterExchange(MessagingNames.EVENTS_EXCHANGE)
+        return QueueBuilder.durable(MessagingNames.IDENTITY_AUDIT_QUEUE)
+                .deadLetterExchange(MessagingNames.DEAD_LETTER_EXCHANGE)
                 .deadLetterRoutingKey(MessagingNames.AUDIT_ACTION_DEAD_ROUTING_KEY)
                 .build();
     }
@@ -41,16 +48,33 @@ public class RabbitConfiguration {
     public Queue identityAuditDeadLetters() { return new Queue(MessagingNames.IDENTITY_AUDIT_DEAD_QUEUE, true); }
 
     @Bean
-    public Binding identityAuditDeadBinding(Queue identityAuditDeadLetters, TopicExchange foodrescueEvents) {
-        return BindingBuilder.bind(identityAuditDeadLetters).to(foodrescueEvents).with(MessagingNames.AUDIT_ACTION_DEAD_ROUTING_KEY);
+    public Binding identityAuditDeadBinding(Queue identityAuditDeadLetters, DirectExchange foodrescueDlx) {
+        return BindingBuilder.bind(identityAuditDeadLetters).to(foodrescueDlx)
+                .with(MessagingNames.AUDIT_ACTION_DEAD_ROUTING_KEY);
     }
 
     @Bean
-    public Queue identityStoreStatus() { return new Queue(MessagingNames.IDENTITY_STORE_STATUS_QUEUE, true); }
+    public Queue identityStoreStatus() {
+        return QueueBuilder.durable(MessagingNames.IDENTITY_STORE_STATUS_QUEUE)
+                .deadLetterExchange(MessagingNames.DEAD_LETTER_EXCHANGE)
+                .deadLetterRoutingKey(MessagingNames.IDENTITY_STORE_STATUS_QUEUE)
+                .build();
+    }
 
     @Bean
     public Binding identityStoreStatusBinding(Queue identityStoreStatus, TopicExchange foodrescueEvents) {
         return BindingBuilder.bind(identityStoreStatus).to(foodrescueEvents)
                 .with(MessagingNames.STORE_STATUS_CHANGED_EVENT);
+    }
+
+    @Bean
+    public Queue identityStoreStatusDeadLetters() {
+        return new Queue(MessagingNames.IDENTITY_STORE_STATUS_DEAD_QUEUE, true);
+    }
+
+    @Bean
+    public Binding identityStoreStatusDeadBinding(Queue identityStoreStatusDeadLetters, DirectExchange foodrescueDlx) {
+        return BindingBuilder.bind(identityStoreStatusDeadLetters).to(foodrescueDlx)
+                .with(MessagingNames.IDENTITY_STORE_STATUS_QUEUE);
     }
 }

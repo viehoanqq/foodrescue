@@ -4,12 +4,14 @@ import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.identity.infrastructure.adapter.out.persistence.ISpringDataAuditRepository;
 import com.foodrescue.identity.infrastructure.adapter.out.persistence.ISpringDataInboxRepository;
 import com.foodrescue.identity.infrastructure.adapter.out.persistence.entity.AuditLogEntity;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.UUID;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,23 +31,36 @@ public class AuditEventListener {
 
     @RabbitListener(queues = MessagingNames.IDENTITY_AUDIT_QUEUE)
     @Transactional
-    public void receive(String message) throws Exception {
-        JsonNode event = json.readTree(message);
-        UUID eventId = UUID.fromString(requiredText(event, "eventId"));
-        if (!MessagingNames.AUDIT_ACTION_EVENT.equals(requiredText(event, "eventType"))) {
-            throw new IllegalArgumentException("Unsupported audit event type");
+    public void receive(String message) {
+        UUID eventId;
+        String action;
+        String entityType;
+        long entityId;
+        Long actorId;
+        BigDecimal amount;
+        String detail;
+        try {
+            JsonNode event = json.readTree(message);
+            eventId = UUID.fromString(requiredText(event, "eventId"));
+            if (!MessagingNames.AUDIT_ACTION_EVENT.equals(requiredText(event, "eventType"))) {
+                throw new IllegalArgumentException("Unsupported audit event type");
+            }
+            JsonNode payload = event.path("payload");
+            action = requiredText(payload, "action");
+            entityType = requiredText(payload, "entityType");
+            entityId = payload.path("entityId").longValue();
+            if (entityId <= 0 || action.length() > 40 || entityType.length() > 20) {
+                throw new IllegalArgumentException("Invalid audit action payload");
+            }
+            actorId = event.path("actorId").isNumber() ? event.path("actorId").longValue() : null;
+            amount = payload.path("amount").isNumber() ? payload.path("amount").decimalValue() : null;
+            detail = payload.path("detail").isTextual() ? payload.path("detail").textValue() : null;
+            if (detail != null && detail.length() > 500) {
+                throw new IllegalArgumentException("Audit detail too long");
+            }
+        } catch (JsonProcessingException | IllegalArgumentException ex) {
+            throw new AmqpRejectAndDontRequeueException("Invalid audit event", ex);
         }
-        JsonNode payload = event.path("payload");
-        String action = requiredText(payload, "action");
-        String entityType = requiredText(payload, "entityType");
-        long entityId = payload.path("entityId").longValue();
-        if (entityId <= 0 || action.length() > 40 || entityType.length() > 20) {
-            throw new IllegalArgumentException("Invalid audit action payload");
-        }
-        Long actorId = event.path("actorId").isNumber() ? event.path("actorId").longValue() : null;
-        BigDecimal amount = payload.path("amount").isNumber() ? payload.path("amount").decimalValue() : null;
-        String detail = payload.path("detail").isTextual() ? payload.path("detail").textValue() : null;
-        if (detail != null && detail.length() > 500) throw new IllegalArgumentException("Audit detail too long");
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
         int inserted = inbox.insertIfAbsent(MessagingNames.IDENTITY_AUDIT_CONSUMER, eventId.toString(), now);
         if (inserted == 0) return;

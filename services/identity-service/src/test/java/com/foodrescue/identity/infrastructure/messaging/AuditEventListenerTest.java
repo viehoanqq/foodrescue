@@ -8,8 +8,10 @@ import com.foodrescue.identity.infrastructure.adapter.out.persistence.entity.Aud
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -42,6 +44,16 @@ class AuditEventListenerTest {
         listener.receive(event(eventId));
 
         verifyNoInteractions(audit);
+    }
+
+    @Test
+    void invalidPayloadRejectsWithoutRequeueOrDbWrites() {
+        assertThrows(AmqpRejectAndDontRequeueException.class,
+                () -> listener.receive("{\"eventType\":\"audit.action.v1\"}"));
+        assertThrows(AmqpRejectAndDontRequeueException.class,
+                () -> listener.receive("{invalid-json"));
+
+        verifyNoInteractions(inbox, audit);
     }
 
     private String event(UUID id) {

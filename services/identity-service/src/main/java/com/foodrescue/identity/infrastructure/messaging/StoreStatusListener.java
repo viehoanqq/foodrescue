@@ -1,5 +1,6 @@
 package com.foodrescue.identity.infrastructure.messaging;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.identity.domain.model.UserAccount;
@@ -12,6 +13,7 @@ import com.foodrescue.identity.infrastructure.adapter.out.persistence.ISpringDat
 import com.foodrescue.identity.infrastructure.adapter.out.persistence.ISpringDataUserRepository;
 import java.time.LocalDateTime;
 import java.util.UUID;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,23 +35,31 @@ public class StoreStatusListener {
 
     @RabbitListener(queues = MessagingNames.IDENTITY_STORE_STATUS_QUEUE)
     @Transactional
-    public void receive(String message) throws Exception {
-        var event = json.readTree(message);
-        if (!MessagingNames.STORE_STATUS_CHANGED_EVENT.equals(event.path("eventType").asText()))
-            throw new IllegalArgumentException("Unsupported store event");
-        UUID eventId = UUID.fromString(event.path("eventId").asText());
-        var payload = event.path("payload");
-        long storeId = payload.path("storeId").asLong();
-        long ownerId = payload.path("ownerId").asLong();
-        long version = payload.path("version").asLong();
-        String rawStatus = payload.path("status").asText();
-        StoreProjectionStatus projectionStatus = StoreProjectionStatus.tryParse(rawStatus).orElse(null);
-        if (storeId <= 0 || ownerId <= 0 || version <= 0
-                || version != event.path("aggregateVersion").asLong()
-                || !"Store".equals(event.path("aggregateType").asText())
-                || !Long.toString(storeId).equals(event.path("aggregateId").asText())
-                || projectionStatus == null)
-            throw new IllegalArgumentException("Invalid store status payload");
+    public void receive(String message) {
+        UUID eventId;
+        long storeId;
+        long ownerId;
+        long version;
+        StoreProjectionStatus projectionStatus;
+        try {
+            var event = json.readTree(message);
+            if (!MessagingNames.STORE_STATUS_CHANGED_EVENT.equals(event.path("eventType").asText()))
+                throw new IllegalArgumentException("Unsupported store event");
+            eventId = UUID.fromString(event.path("eventId").asText());
+            var payload = event.path("payload");
+            storeId = payload.path("storeId").asLong();
+            ownerId = payload.path("ownerId").asLong();
+            version = payload.path("version").asLong();
+            projectionStatus = StoreProjectionStatus.tryParse(payload.path("status").asText()).orElse(null);
+            if (storeId <= 0 || ownerId <= 0 || version <= 0
+                    || version != event.path("aggregateVersion").asLong()
+                    || !"Store".equals(event.path("aggregateType").asText())
+                    || !Long.toString(storeId).equals(event.path("aggregateId").asText())
+                    || projectionStatus == null)
+                throw new IllegalArgumentException("Invalid store status payload");
+        } catch (JsonProcessingException | IllegalArgumentException ex) {
+            throw new AmqpRejectAndDontRequeueException("Invalid store status event", ex);
+        }
         int inserted = inbox.insertIfAbsent(MessagingNames.IDENTITY_STORE_STATUS_QUEUE,
                 eventId.toString(), LocalDateTime.now());
         if (inserted == 0) return;
