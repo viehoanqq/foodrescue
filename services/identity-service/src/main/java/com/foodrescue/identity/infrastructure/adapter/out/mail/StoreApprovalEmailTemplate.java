@@ -32,52 +32,56 @@ public final class StoreApprovalEmailTemplate {
         String preheader = storeName + " đã được phê duyệt. Đăng nhập lại tại cổng cửa hàng để quản trị.";
 
         StringBuilder rowsHtml = new StringBuilder();
-        appendRow(rowsHtml, "Cửa hàng", TransactionalEmailLayout.escapeHtml(storeName) + " (Mã #" + details.storeId() + ")");
+        rowsHtml.append(TransactionalEmailLayout.iconRow("S", "Cửa hàng",
+                TransactionalEmailLayout.escapeHtml(storeName) + " (Mã #" + details.storeId() + ")"));
         if (hasText(details.address())) {
-            appendRow(rowsHtml, "Địa chỉ", TransactionalEmailLayout.escapeHtml(details.address().trim()));
+            rowsHtml.append(TransactionalEmailLayout.iconRow("A", "Địa chỉ",
+                    TransactionalEmailLayout.escapeHtml(details.address().trim())));
         }
         if (hasText(details.phone())) {
-            appendRow(rowsHtml, "Số điện thoại", TransactionalEmailLayout.escapeHtml(details.phone().trim()));
+            rowsHtml.append(TransactionalEmailLayout.iconRow("P", "Số điện thoại",
+                    TransactionalEmailLayout.escapeHtml(details.phone().trim())));
         }
         if (hasText(details.openHours())) {
-            appendRow(rowsHtml, "Giờ hoạt động", TransactionalEmailLayout.escapeHtml(details.openHours().trim()));
+            rowsHtml.append(TransactionalEmailLayout.iconRow("H", "Giờ hoạt động",
+                    TransactionalEmailLayout.escapeHtml(details.openHours().trim())));
         }
-        appendRow(rowsHtml, "Tài khoản quản trị", TransactionalEmailLayout.escapeHtml(details.ownerEmail()));
-        appendRow(rowsHtml, "Vai trò được cấp", "<strong style=\"color:#1E8E4E;\">Chủ cửa hàng (STORE_OWNER)</strong>");
-        appendRow(rowsHtml, "Hoa hồng nền tảng", TransactionalEmailLayout.escapeHtml(commissionDisplay));
-        appendRow(rowsHtml, "Thời điểm duyệt", TransactionalEmailLayout.escapeHtml(approvedAtDisplay));
+        rowsHtml.append(TransactionalEmailLayout.iconRow("U", "Tài khoản quản trị",
+                TransactionalEmailLayout.escapeHtml(details.ownerEmail())));
+        rowsHtml.append(TransactionalEmailLayout.iconRow("R", "Vai trò được cấp",
+                "<strong style=\"color:#1E8E4E;\">Chủ cửa hàng (STORE_OWNER)</strong>"));
+        rowsHtml.append(TransactionalEmailLayout.iconRow("%", "Hoa hồng nền tảng",
+                TransactionalEmailLayout.escapeHtml(commissionDisplay)));
+        rowsHtml.append(TransactionalEmailLayout.iconRow("T", "Thời điểm duyệt",
+                TransactionalEmailLayout.escapeHtml(approvedAtDisplay)));
 
         String bodyHtml = """
                           <tr>
-                            <td style="padding:0 32px 20px 32px;">
-                              <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f6fbf8;border:1px solid #d4eadc;border-radius:14px;">
+                            <td style="padding:0 36px 18px 36px;">
+                              <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8f9fa;border-radius:12px;">
                                 <tr>
-                                  <td style="padding:18px 20px 8px 20px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#28694e;">Thông tin quản trị cửa hàng</td>
+                                  <td style="padding:18px 20px 16px 20px;">
+                                    <div style="margin:0 0 4px 0;font-size:13.5px;font-weight:700;color:#202124;">Thông tin quản trị cửa hàng</div>
+                                    %s
+                                  </td>
                                 </tr>
                                 <tr>
-                                  <td style="padding:4px 20px 16px 20px;">
-                                    <table role="presentation" width="100%%" cellspacing="0" cellpadding="0" border="0">
-                                      %s
-                                    </table>
+                                  <td style="padding:14px 20px 16px 20px;border-top:2px solid #ffffff;">
+                                    <div style="margin:0 0 8px 0;font-size:13.5px;font-weight:700;color:#202124;">Các chức năng quản trị sẵn sàng sử dụng:</div>
+                                    <ul style="margin:0;padding:0 0 0 18px;font-size:13px;line-height:1.7;color:#3c4043;">
+                                      <li>Quản lý đơn hàng &amp; bàn giao theo mã nhận: <a href="%s" style="color:#0b57d0;text-decoration:none;font-weight:500;">%s</a></li>
+                                      <li>Đăng bán túi giải cứu &amp; quản lý kho: <a href="%s" style="color:#0b57d0;text-decoration:none;font-weight:500;">%s</a></li>
+                                      <li>Tạo tài khoản nhân viên &amp; cập nhật hồ sơ: <a href="%s" style="color:#0b57d0;text-decoration:none;font-weight:500;">%s</a></li>
+                                      <li>Theo dõi doanh thu &amp; kỳ chi trả: <a href="%s" style="color:#0b57d0;text-decoration:none;font-weight:500;">%s</a></li>
+                                    </ul>
                                   </td>
                                 </tr>
                               </table>
                             </td>
                           </tr>
                           <tr>
-                            <td style="padding:0 32px 20px 32px;">
-                              <div style="margin:0 0 10px 0;font-size:14px;font-weight:700;color:#173d2f;">Các chức năng quản trị sẵn sàng sử dụng:</div>
-                              <ul style="margin:0;padding:0 0 0 18px;font-size:13.5px;line-height:1.7;color:#4B5563;">
-                                <li>Quản lý đơn hàng &amp; bàn giao theo mã nhận: <a href="%s" style="color:#1E8E4E;text-decoration:none;font-weight:600;">%s</a></li>
-                                <li>Đăng bán túi giải cứu &amp; quản lý kho: <a href="%s" style="color:#1E8E4E;text-decoration:none;font-weight:600;">%s</a></li>
-                                <li>Tạo tài khoản nhân viên &amp; cập nhật hồ sơ: <a href="%s" style="color:#1E8E4E;text-decoration:none;font-weight:600;">%s</a></li>
-                                <li>Theo dõi doanh thu &amp; kỳ chi trả: <a href="%s" style="color:#1E8E4E;text-decoration:none;font-weight:600;">%s</a></li>
-                              </ul>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td align="center" style="padding:4px 32px 24px 32px;">
-                              <a href="%s" style="display:inline-block;padding:13px 28px;border-radius:12px;background-color:#1E8E4E;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;">Đăng nhập cổng cửa hàng</a>
+                            <td align="center" style="padding:4px 36px 16px 36px;">
+                              <a href="%s" style="display:inline-block;padding:11px 28px;border-radius:999px;background-color:#0b57d0;color:#ffffff;font-size:14px;font-weight:600;line-height:1.4;text-decoration:none;">Đăng nhập cổng cửa hàng</a>
                             </td>
                           </tr>
                 """.formatted(
@@ -92,7 +96,7 @@ public final class StoreApprovalEmailTemplate {
                 + "</strong>, hồ sơ đối tác của bạn trên <strong>FoodRescue</strong> đã được quản trị viên phê duyệt thành công.";
         String noticeHtml = "<div style=\"margin:0 0 6px 0;\"><strong style=\"color:#D95800;\">Lưu ý quan trọng:</strong> Quyền tài khoản của bạn vừa được nâng cấp lên <strong>Chủ cửa hàng (STORE_OWNER)</strong>. Vui lòng đăng xuất phiên hiện tại và đăng nhập lại tại <a href=\""
                 + TransactionalEmailLayout.escapeHtml(loginUrl)
-                + "\" style=\"color:#1E8E4E;font-weight:600;\">" + TransactionalEmailLayout.escapeHtml(loginUrl)
+                + "\" style=\"color:#0b57d0;font-weight:600;\">" + TransactionalEmailLayout.escapeHtml(loginUrl)
                 + "</a> để kích hoạt quyền quản trị.</div>"
                 + "<div>Hồ sơ cửa hàng: " + TransactionalEmailLayout.escapeHtml(profileUrl) + "</div>";
 
@@ -102,6 +106,7 @@ public final class StoreApprovalEmailTemplate {
                 "ĐÃ DUYỆT CỬA HÀNG",
                 "#1E8E4E",
                 "#E8F5EE",
+                details.ownerEmail(),
                 "Cửa hàng của bạn đã sẵn sàng hoạt động!",
                 introHtml,
                 bodyHtml,
@@ -130,15 +135,6 @@ public final class StoreApprovalEmailTemplate {
                 .append(loginUrl).append(" de nhan quyen Chu cua hang moi.");
 
         return new EmailContent(subject, plain.toString(), html);
-    }
-
-    private static void appendRow(StringBuilder out, String label, String valueHtml) {
-        out.append("""
-                <tr>
-                  <td style="padding:7px 0;border-bottom:1px solid #e4efe8;font-size:13.5px;color:#6B7280;width:40%%;vertical-align:top;">%s</td>
-                  <td style="padding:7px 0;border-bottom:1px solid #e4efe8;font-size:13.5px;color:#173d2f;font-weight:600;vertical-align:top;">%s</td>
-                </tr>
-                """.formatted(TransactionalEmailLayout.escapeHtml(label), valueHtml));
     }
 
     private static boolean hasText(String value) {
