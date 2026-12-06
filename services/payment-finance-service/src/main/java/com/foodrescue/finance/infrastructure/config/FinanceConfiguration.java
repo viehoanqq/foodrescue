@@ -33,8 +33,17 @@ public class FinanceConfiguration {
 
     @Bean
     FinanceUseCase financeUseCase(
-            FinanceDependencies dependencies, FinanceLedger ledger, PaymentGateway gateway, Clock clock) {
-        return new FinanceUseCase(dependencies, ledger, gateway, clock);
+            FinanceDependencies dependencies,
+            FinanceLedger ledger,
+            PaymentGateway gateway,
+            Clock clock,
+            Environment e) {
+        return new FinanceUseCase(
+                dependencies,
+                ledger,
+                gateway,
+                clock,
+                e.getProperty("app.vnpay.return-confirms-payment", Boolean.class, false));
     }
     @Bean
     Clock financeClock() {

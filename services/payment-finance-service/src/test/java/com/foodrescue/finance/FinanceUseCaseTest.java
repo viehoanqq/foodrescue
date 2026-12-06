@@ -81,6 +81,53 @@ class FinanceUseCaseTest {
     }
 
     @Test
+    void signedSuccessfulReturnConfirmsPaymentOnlyWhenExplicitlyEnabled() {
+        var callback = new Callback(
+                "txn-1", new BigDecimal("45000"), "00", "00", "gateway-1", "NCB",
+                LocalDateTime.of(2026, 11, 27, 7, 5));
+        var params = Map.of("vnp_TxnRef", "txn-1");
+        var result = Map.<String, Object>of("status", "SUCCESS");
+        when(gateway.verify(params)).thenReturn(callback);
+        when(ledger.returnStatus(callback)).thenReturn(result);
+
+        var testUseCase = new FinanceUseCase(
+                deps,
+                ledger,
+                gateway,
+                Clock.fixed(Instant.parse("2026-11-27T00:00:00Z"), ZoneOffset.UTC),
+                true);
+
+        assertSame(result, testUseCase.result(params));
+        verify(ledger).ipn(eq(callback), any(UUID.class));
+        verify(ledger).returnStatus(callback);
+    }
+
+    @Test
+    void returnDoesNotConfirmPaymentByDefaultOrForFailedCallbacks() {
+        var success = new Callback(
+                "txn-1", new BigDecimal("45000"), "00", "00", "gateway-1", "NCB",
+                LocalDateTime.of(2026, 11, 27, 7, 5));
+        var failed = new Callback("txn-2", new BigDecimal("45000"), "24", "02", null, null, null);
+        var successParams = Map.of("vnp_TxnRef", "txn-1");
+        var failedParams = Map.of("vnp_TxnRef", "txn-2");
+        when(gateway.verify(successParams)).thenReturn(success);
+        when(gateway.verify(failedParams)).thenReturn(failed);
+        when(ledger.returnStatus(success)).thenReturn(Map.of("status", "PENDING"));
+        when(ledger.returnStatus(failed)).thenReturn(Map.of("status", "PENDING"));
+
+        useCase.result(successParams);
+        var testUseCase = new FinanceUseCase(
+                deps,
+                ledger,
+                gateway,
+                Clock.fixed(Instant.parse("2026-11-27T00:00:00Z"), ZoneOffset.UTC),
+                true);
+        testUseCase.result(failedParams);
+
+        verify(ledger, never()).ipn(any(), any());
+    }
+
+    @Test
     void ownerPayoutUsesStoreResolvedFromAuthorizationAndExistingLedger() {
         var from = LocalDate.of(2026, 11, 1);
         var to = LocalDate.of(2026, 11, 30);

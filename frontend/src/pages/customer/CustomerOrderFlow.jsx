@@ -416,6 +416,10 @@ export function CustomerOrderDetailPage() {
           && <div className="checkout-pickup-code">Mã nhận hàng: {order.pickupCode}</div>}
         {order.paymentStatus === 'REFUND_PENDING' && <Alert type="info" message="Đơn đang chờ hoàn tiền" />}
         <Space wrap><Button onClick={resource.reload}>Cập nhật trạng thái</Button>
+          {order.status === 'COMPLETED' && order.paymentStatus === 'PAID'
+            && <Link to={`/stores/${order.storeId}?reviewOrderId=${order.id}`}>
+              <Button type="primary">Đánh giá cửa hàng</Button>
+            </Link>}
           {order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'UNPAID'
             && <Link to={`/customer/payment/${order.id}`}><Button type="primary">Tiếp tục thanh toán</Button></Link>}
           {['PENDING_PAYMENT', 'CONFIRMED'].includes(order.status) && <Button danger loading={busy} onClick={() => confirmDialog({

@@ -59,6 +59,7 @@ app:
     secret: ${VNPAY_HASH_SECRET:}
     url: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
     return-url: ${VNPAY_RETURN_URL:http://localhost:5173/payment/result}
+    return-confirms-payment: ${VNPAY_RETURN_CONFIRMS_PAYMENT:false}
 
     query-url: ${VNPAY_QUERY_URL:https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
     query-ip: ${VNPAY_QUERY_IP:}

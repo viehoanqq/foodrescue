@@ -95,7 +95,7 @@ public class StoreController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReviewView.Item createReview(@AuthenticationPrincipal AuthenticatedUser customer,
                                          @PathVariable Long id, @RequestBody ReviewView.Create request) {
-        return storeReviews.create(id, customer.id(), request);
+        return storeReviews.create(id, customer.id(), customer.fullName(), request);
     }
 
     @GetMapping("/api/stores/{id}/reviews")

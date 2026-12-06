@@ -30,7 +30,7 @@ public class JpaReviewRepository implements IReviewRepository {
 
     @Override
     @Transactional
-    public ReviewView.Item save(Long storeId, Long customerId, ReviewView.Create review) {
+    public ReviewView.Item save(Long storeId, Long customerId, String customerName, ReviewView.Create review) {
         StoreEntity store = stores.findLockedById(storeId).orElseThrow(() ->
                 new StoreException(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng"));
         if (store.getStatus() != StoreStatus.APPROVED) {
@@ -39,6 +39,7 @@ public class JpaReviewRepository implements IReviewRepository {
         ReviewEntity entity = new ReviewEntity();
         entity.setStoreId(storeId);
         entity.setCustomerId(customerId);
+        entity.setCustomerName(customerName);
         entity.setOrderId(review.orderId());
         entity.setRating(review.rating().byteValue());
         entity.setComment(review.comment());
@@ -66,7 +67,7 @@ public class JpaReviewRepository implements IReviewRepository {
     }
 
     private ReviewView.Item item(ReviewEntity e) {
-        return new ReviewView.Item(e.getId(), e.getOrderId(), e.getRating().intValue(),
+        return new ReviewView.Item(e.getId(), e.getOrderId(), e.getCustomerName(), e.getRating().intValue(),
                 e.getComment(), e.getCreatedAt());
     }
 }

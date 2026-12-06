@@ -22,6 +22,9 @@ public class ReviewEntity {
     @Column(name = "customer_id", nullable = false)
     private Long customerId;
 
+    @Column(name = "customer_name", nullable = false, length = 100)
+    private String customerName;
+
     @Column(name = "store_id", nullable = false)
     private Long storeId;
 
@@ -42,6 +45,9 @@ public class ReviewEntity {
 
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
+
+    public String getCustomerName() { return customerName; }
+    public void setCustomerName(String customerName) { this.customerName = customerName; }
 
     public Long getStoreId() { return storeId; }
     public void setStoreId(Long storeId) { this.storeId = storeId; }

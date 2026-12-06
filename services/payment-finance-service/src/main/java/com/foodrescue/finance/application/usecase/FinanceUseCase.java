@@ -12,16 +12,27 @@ public class FinanceUseCase {
     private final FinanceLedger ledger;
     private final PaymentGateway gateway;
     private final Clock clock;
+    private final boolean returnConfirmsPayment;
 
     public FinanceUseCase(
             FinanceDependencies dependencies,
             FinanceLedger ledger,
             PaymentGateway gateway,
             Clock clock) {
+        this(dependencies, ledger, gateway, clock, false);
+    }
+
+    public FinanceUseCase(
+            FinanceDependencies dependencies,
+            FinanceLedger ledger,
+            PaymentGateway gateway,
+            Clock clock,
+            boolean returnConfirmsPayment) {
         this.dependencies = dependencies;
         this.ledger = ledger;
         this.gateway = gateway;
         this.clock = clock;
+        this.returnConfirmsPayment = returnConfirmsPayment;
     }
 
     public Link payment(long customer, long order, String key, String ip, UUID correlation) {
@@ -62,7 +73,11 @@ public class FinanceUseCase {
     }
 
     public Map<String, Object> result(Map<String, String> params) {
-        return ledger.returnStatus(gateway.verify(params));
+        Callback callback = gateway.verify(params);
+        if (returnConfirmsPayment && callback.success()) {
+            ledger.ipn(callback, UUID.randomUUID());
+        }
+        return ledger.returnStatus(callback);
     }
 
     public Map<String, Object> requestStorePayout(

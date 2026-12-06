@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, Empty, InputNumber, Pagination, Row, Spin, Tag } from 'antd';
 import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined, PhoneOutlined, ShopOutlined, StarFilled } from '@ant-design/icons';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { storeApi } from '../../services/storeApi';
 import { catalogApi } from '../../services/catalogApi';
 import StoreReviews from '../store/StoreReviews';
@@ -58,6 +58,10 @@ export default function StoresPage() {
 
 export function StoreDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
+  const reviewOrderParam = searchParams.get('reviewOrderId');
+  const reviewOrderId = /^\d+$/.test(reviewOrderParam || '') && Number(reviewOrderParam) > 0
+    ? Number(reviewOrderParam) : undefined;
   const [store, setStore] = useState(null);
   const [categories, setCategories] = useState([]);
   const [batches, setBatches] = useState([]);
@@ -98,6 +102,12 @@ export function StoreDetailPage() {
     return () => { active = false; };
   }, [id, storeId]);
 
+  useEffect(() => {
+    if (store && reviewOrderId) {
+      document.getElementById('store-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [store, reviewOrderId]);
+
   return <main className="store-page store-detail-page"><Link className="store-back-link" to="/stores"><ArrowLeftOutlined /> Tất cả cửa hàng</Link>
     {error ? <Alert style={{ marginTop: 20 }} type="error" showIcon message={error} /> : !store ? <div className="store-center"><Spin size="large" /></div> : <>
       <section className="store-overview">
@@ -124,7 +134,8 @@ export function StoreDetailPage() {
           </Link>;
         }) : <Empty description="Chưa có túi trong danh mục này" />}</div></div>}
       </section>
-      <StoreReviews storeId={store.id} allowCreate compact />
+      <StoreReviews key={reviewOrderId || 'store-reviews'} storeId={store.id} allowCreate compact
+        initialOrderId={reviewOrderId} />
     </>}
   </main>;
 }

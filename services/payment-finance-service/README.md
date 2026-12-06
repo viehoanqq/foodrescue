@@ -13,7 +13,7 @@ Service Java 17/Spring Boot, Spring Data JPA/Hibernate, PostgreSQL `finance_db`,
 ## Chức năng
 
 - Tạo URL VNPay đồng bộ từ payment intent của Order; không tin số tiền/customerId do trình duyệt gửi. Một attempt PENDING/SUCCESS mỗi đơn. Cùng customer và `Idempotency-Key` trả URL đã lưu; key khác chỉ tạo attempt sau khi attempt trước FAILED. Key đã dùng cho đơn khác trả 409. PENDING hết hạn được đưa vào QueryDR để xác minh; không tự đánh dấu FAILED theo thời gian hoặc khi không tìm thấy giao dịch. Link hết hạn trả 409 thay vì trả URL không còn dùng được.
-- IPN xác minh HMAC-SHA512, merchant, mã giao dịch, số tiền và cả hai mã kết quả. IPN lặp trả `RspCode=02`; sai chữ ký `97`, không tìm thấy `01`, sai tiền `04`. Return chỉ đọc trạng thái đã ghi, không cập nhật payment.
+- IPN xác minh HMAC-SHA512, merchant, mã giao dịch, số tiền và cả hai mã kết quả. IPN lặp trả `RspCode=02`; sai chữ ký `97`, không tìm thấy `01`, sai tiền `04`. Return mặc định chỉ đọc trạng thái. Với test local/sandbox, `VNPAY_RETURN_CONFIRMS_PAYMENT=true` cho phép một Return thành công có chữ ký hợp lệ đi qua cùng luồng ghi payment/event như IPN; chỉ bật trong môi trường test.
 - Consumer snapshot UPSERT theo version; consumer refund ghi Inbox, yêu cầu hoàn bền và Outbox trong transaction. Yêu cầu hoàn đến trước IPN được giữ lại; job đối soát mỗi 30 giây xử lý payment SUCCESS có đơn CANCELLED/EXPIRED nhưng chưa có refund.
 - Admin xác nhận hoàn thủ công bằng mã giao dịch. Tạo/chi/hủy payout có snapshot ngân hàng, khóa cạnh tranh và unique active payout item. Chỉ chọn COMPLETED/NO_SHOW có payment SUCCESS đúng tiền, không có refund/yêu cầu refund. Payout PAID không thể hủy.
 - Doanh thu theo ngày, sao kê, danh sách giao dịch, dashboard và công thức đối soát. Doanh thu tính theo ngày chốt đơn; đối soát là số lũy kế, có thể tạm chênh lệch khi event chưa tới. Dashboard hiện trả tổng/biểu đồ đơn đã chốt và count Identity/Store; chưa có số túi vì projection chỉ giữ header.
@@ -30,9 +30,9 @@ cp .env.example .env # chỉ khi chưa có .env
 docker compose --env-file .env --profile services --profile gateway up -d --build
 ```
 
-Các biến: `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` (mặc định `http://localhost:5173/payment/result`), `JWT_SECRET`, `INTERNAL_API_KEY`, `FINANCE_STORE_API_KEY`. Finance dùng khóa riêng để đọc payout account; không dùng khóa nội bộ thường cho endpoint này. Compose đã truyền các cấu hình cần thiết. Chạy ngoài Docker phải đặt thêm `DB_URL/DB_USERNAME/DB_PASSWORD`, `RABBITMQ_HOST/PORT/USER/PASSWORD`, `ORDER_SERVICE_URL`, `STORE_SERVICE_URL`, `IDENTITY_SERVICE_URL`.
+Các biến: `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL` (mặc định `http://localhost:5173/payment/result`), `VNPAY_RETURN_CONFIRMS_PAYMENT` (mặc định `false`; chỉ bật cho test local/sandbox), `JWT_SECRET`, `INTERNAL_API_KEY`, `FINANCE_STORE_API_KEY`. Finance dùng khóa riêng để đọc payout account; không dùng khóa nội bộ thường cho endpoint này. Compose đã truyền các cấu hình cần thiết. Chạy ngoài Docker phải đặt thêm `DB_URL/DB_USERNAME/DB_PASSWORD`, `RABBITMQ_HOST/PORT/USER/PASSWORD`, `ORDER_SERVICE_URL`, `STORE_SERVICE_URL`, `IDENTITY_SERVICE_URL`.
 
-Đăng ký IPN HTTPS có thể được VNPay truy cập tại `/api/payments/vnpay/ipn` qua Gateway. Không dùng Return làm thay thế IPN khi chạy local. Không có merchant credentials thì tạo URL trả 503. Hướng dẫn chính thức: https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html.
+Đăng ký IPN HTTPS có thể được VNPay truy cập tại `/api/payments/vnpay/ipn` qua Gateway. Nếu tài khoản sandbox không cấu hình được IPN, có thể bật `VNPAY_RETURN_CONFIRMS_PAYMENT=true` để test bằng Return đã ký; không bật trong production vì Return phụ thuộc trình duyệt quay về. Không có merchant credentials thì tạo URL trả 503. Hướng dẫn chính thức: https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html.
 
 Flyway V2 giữ nguyên V1, thêm idempotency/version, yêu cầu refund và lease. Nếu DB cũ có nhiều payment PENDING/SUCCESS cùng order, cần đối soát các bản ghi đó trước khi áp unique index; migration không tự xóa dữ liệu tiền.
 
@@ -45,7 +45,7 @@ API public qua Gateway `http://localhost:8080`; `/internal/**` gọi trực ti�
 | CUSTOMER | `POST /api/payments/vnpay-url` | `{ "orderId": 1 }`, `Idempotency-Key` |
 | CUSTOMER | `POST /api/payments/create-url` | Alias tương thích của `/api/payments/vnpay-url`, cùng body và cơ chế idempotency |
 | Public | `GET /api/payments/vnpay/ipn` | Tham số VNPay có chữ ký |
-| Public | `GET /api/payments/vnpay/return` | Tham số VNPay có chữ ký; chỉ đọc |
+| Public | `GET /api/payments/vnpay/return` | Tham số VNPay có chữ ký; chỉ đọc mặc định, có thể xác nhận success khi bật cờ sandbox |
 | ADMIN | `GET /api/admin/refunds`, `/{id}` | Danh sách có `status`, `page`, `size`; chi tiết có giao dịch VNPay gốc |
 | ADMIN | `POST /api/admin/refunds/{id}/complete` | `{ "gatewayRef": "REFUND-001" }` |
 | ADMIN | `GET /api/admin/payouts`, `/{id}` | Lọc `storeId`, `status`, `page`, `size` |
@@ -81,13 +81,13 @@ Nếu không còn đơn đủ điều kiện, API trả 409 `PAYOUT_ORDER_ALREAD
 
 - Từ `/batches/{id}`, khách hàng thêm túi vào giỏ backend và đặt đơn. `POST /api/orders` không có body; tổng tiền và ID đơn lấy từ Order.
 - `/customer/payment/{orderId}` gọi Finance với `{orderId}` và `Idempotency-Key`, sau đó chuyển trình duyệt sang `paymentUrl`. Khóa được giữ trong session theo khách/đơn khi mất mạng hoặc tải lại trang. Giao dịch đã FAILED cho phép đổi khóa ở lần thử tiếp theo.
-- `/payment/result` chuyển nguyên tham số callback sang API Return để backend xác minh. Trang không tin `vnp_ResponseCode` trong URL để quyết định thành công, không tự cập nhật PAID và không gửi token người dùng tới API Return công khai.
+- `/payment/result` chuyển nguyên tham số callback sang API Return để backend xác minh. Trang không tự tin `vnp_ResponseCode` trong URL và không gửi token người dùng tới API Return công khai. Backend mặc định chỉ đọc; trong sandbox có thể bật `VNPAY_RETURN_CONFIRMS_PAYMENT=true` để ghi nhận callback Return thành công đã ký.
 - Nếu IPN chưa đến, trang đọc lại kết quả tối đa 10 lần, cách nhau 3 giây; sau đó khách có thể bấm kiểm tra lại. Mã nhận hàng lấy từ API Order khi đơn CONFIRMED/PAID.
 - Đơn tạo từ dữ liệu demo cũ trong trình duyệt không được dùng để tạo thanh toán thật. Không đồng bộ các đơn đó lên server.
 
 Để kiểm thử với VNPay sandbox, cấu hình `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`, `VNPAY_RETURN_URL=http://localhost:5173/payment/result` và endpoint IPN công khai trỏ tới `/api/payments/vnpay/ipn` trên Gateway theo cấu hình merchant. Không đưa hash secret vào biến `VITE_*`. Chạy lại container Finance sau khi thay cấu hình.
 
-Kiểm tra thủ công: tạo đơn từ túi đang bán; thử mất mạng khi tạo đơn/link rồi gửi lại cùng yêu cầu; hoàn tất/hủy thanh toán trên sandbox; quay về trước khi IPN tới; mở callback thiếu/sai chữ ký; kiểm tra danh sách đơn và mã nhận hàng. Return chỉ đọc trạng thái; IPN là kênh xác nhận chính, QueryDR khôi phục kết quả bị thiếu sau khi giao dịch quá hạn.
+Kiểm tra thủ công: tạo đơn từ túi đang bán; thử mất mạng khi tạo đơn/link rồi gửi lại cùng yêu cầu; hoàn tất/hủy thanh toán trên sandbox; quay về trước khi IPN tới; mở callback thiếu/sai chữ ký; kiểm tra danh sách đơn và mã nhận hàng. Return chỉ đọc mặc định; trong sandbox có thể xác nhận Return thành công đã ký. IPN vẫn là kênh xác nhận ưu tiên; QueryDR khôi phục kết quả bị thiếu sau khi giao dịch quá hạn.
 
 ## Đối soát payment PENDING quá hạn
 

@@ -234,6 +234,7 @@ services:
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
       VNPAY_QUERY_URL: ${VNPAY_QUERY_URL:-https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
       VNPAY_QUERY_IP: ${VNPAY_QUERY_IP:-}
+      VNPAY_RETURN_CONFIRMS_PAYMENT: ${VNPAY_RETURN_CONFIRMS_PAYMENT:-false}
       PAYMENT_RECONCILIATION_ENABLED: ${PAYMENT_RECONCILIATION_ENABLED:-true}
       VNPAY_RETURN_URL: ${VNPAY_RETURN_URL:-http://localhost:5173/payment/result}
       RABBITMQ_HOST: rabbitmq
