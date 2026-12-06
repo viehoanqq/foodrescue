@@ -107,7 +107,8 @@ class ReservationCommitWorkerTest {
         OrderEntity order = paidOrder();
         queueOrder(order);
         when(inventory.commit(eq(order.getReservationId()), any()))
-                .thenThrow(new InternalServiceException(409, "reservation expired", null));
+                .thenThrow(new InternalServiceException(404,
+                        "{\"code\":\"RESERVATION_NOT_FOUND\"}", null));
         when(items.findByOrderId(order.getId())).thenReturn(List.of());
 
         worker.commitPaidReservations();
@@ -117,5 +118,35 @@ class ReservationCommitWorkerTest {
         assertEquals(ReservationCommitStatus.FAILED, order.getReservationCommitStatus());
         verify(outbox, org.mockito.Mockito.times(2)).append(any());
         verify(items).findByOrderId(order.getId());
+    }
+
+    @Test
+    void unexpectedNotFoundRetriesInsteadOfCancellingPaidOrder() {
+        OrderEntity order = paidOrder();
+        queueOrder(order);
+        when(inventory.commit(eq(order.getReservationId()), any()))
+                .thenThrow(new InternalServiceException(404, "{\"error\":\"Not Found\"}", null));
+
+        worker.commitPaidReservations();
+
+        assertEquals(OrderStatus.CONFIRMED, order.getStatus());
+        assertEquals(PaymentStatus.PAID, order.getPaymentStatus());
+        assertEquals(ReservationCommitStatus.PENDING, order.getReservationCommitStatus());
+        assertEquals(1, order.getReservationCommitAttempts());
+        verify(outbox, never()).append(any());
+    }
+
+    @Test
+    void reservationConflictCancelsPaidOrder() {
+        OrderEntity order = paidOrder();
+        queueOrder(order);
+        when(inventory.commit(eq(order.getReservationId()), any()))
+                .thenThrow(new InternalServiceException(409, "{\"code\":\"RESERVATION_CONFLICT\"}", null));
+        when(items.findByOrderId(order.getId())).thenReturn(List.of());
+
+        worker.commitPaidReservations();
+
+        assertEquals(OrderStatus.CANCELLED, order.getStatus());
+        assertEquals(PaymentStatus.REFUND_PENDING, order.getPaymentStatus());
     }
 }

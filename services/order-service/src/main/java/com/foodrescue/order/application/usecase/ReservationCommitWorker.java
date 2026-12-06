@@ -67,7 +67,7 @@ public class ReservationCommitWorker {
             }
             markCommitted(orderId);
         } catch (InternalServiceException ex) {
-            if (ex.status() == 404 || ex.status() == 409) {
+            if (ex.status() == 409 || isReservationNotFound(ex)) {
                 handleUnavailableReservation(orderId);
             } else {
                 scheduleRetry(orderId);
@@ -78,6 +78,11 @@ public class ReservationCommitWorker {
             scheduleRetry(orderId);
             log.warn("Reservation commit for order {} will retry", orderId, ex);
         }
+    }
+
+    private boolean isReservationNotFound(InternalServiceException ex) {
+        return ex.status() == 404 && ex.responseBody() != null
+                && ex.responseBody().contains("RESERVATION_NOT_FOUND");
     }
 
     private void scheduleRetry(Long orderId) {

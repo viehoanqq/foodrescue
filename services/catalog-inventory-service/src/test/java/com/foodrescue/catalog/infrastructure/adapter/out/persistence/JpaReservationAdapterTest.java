@@ -159,6 +159,16 @@ class JpaReservationAdapterTest {
     }
 
     @Test
+    void releaseIsIdempotentOnExpiredWithoutReturningStockAgain() {
+        StockReservationEntity r = reservation(ReservationStatus.EXPIRED, 2);
+
+        assertEquals("EXPIRED", adapter.release(id).status());
+        assertEquals(2, r.getAggregateVersion());
+        verify(entityManager, never()).persist(any());
+        verify(batches, never()).findForUpdateByIdAndDeletedAtIsNull(any());
+    }
+
+    @Test
     void releaseSkipsCancelledOrMissingBatchButStillReleases() {
         StockReservationEntity r = reservation(ReservationStatus.COMMITTED, 2);
         RescueBatchEntity cancelled = batch(BatchStatus.CANCELLED, 0);

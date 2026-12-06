@@ -168,6 +168,7 @@ public class JpaReservationAdapter implements IReservationPort {
         StockReservationEntity reservation = reservations.findForUpdateByReservationId(reservationId)
                 .orElseThrow(() -> CatalogException.notFound("RESERVATION_NOT_FOUND", "Reservation not found"));
         if (reservation.getStatus() == ReservationStatus.RELEASED) return load(reservationId);
+        if (reservation.getStatus() == ReservationStatus.EXPIRED) return load(reservationId);
         if (!reservation.getStatus().canRelease()) {
             throw CatalogException.conflict("RESERVATION_CONFLICT", "Reservation cannot be released");
         }
