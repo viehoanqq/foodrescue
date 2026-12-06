@@ -29,6 +29,11 @@ class RabbitConfigurationTest {
         Queue emailDlq = config.identityStoreEmailDeadLetters();
         Binding emailDlqBinding = config.identityStoreEmailDeadBinding(emailDlq, dlx);
 
+        Queue orderEmailQueue = config.identityOrderPaymentEmailNotifications();
+        Binding orderEmailBinding = config.identityOrderPaymentEmailBinding(orderEmailQueue, events);
+        Queue orderEmailDlq = config.identityOrderPaymentEmailDeadLetters();
+        Binding orderEmailDlqBinding = config.identityOrderPaymentEmailDeadBinding(orderEmailDlq, dlx);
+
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, dlx.getName());
 
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, auditQueue.getArguments().get("x-dead-letter-exchange"));
@@ -54,5 +59,16 @@ class RabbitConfigurationTest {
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, emailDlqBinding.getExchange());
         assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_DEAD_QUEUE, emailDlqBinding.getDestination());
         assertEquals(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE, emailDlqBinding.getRoutingKey());
+
+        assertEquals(MessagingNames.EVENTS_EXCHANGE, orderEmailBinding.getExchange());
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE, orderEmailBinding.getDestination());
+        assertEquals(MessagingNames.ORDER_PAYMENT_CONFIRMED_EVENT, orderEmailBinding.getRoutingKey());
+        assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE,
+                orderEmailQueue.getArguments().get("x-dead-letter-exchange"));
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE,
+                orderEmailQueue.getArguments().get("x-dead-letter-routing-key"));
+        assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, orderEmailDlqBinding.getExchange());
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_DEAD_QUEUE, orderEmailDlqBinding.getDestination());
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE, orderEmailDlqBinding.getRoutingKey());
     }
 }

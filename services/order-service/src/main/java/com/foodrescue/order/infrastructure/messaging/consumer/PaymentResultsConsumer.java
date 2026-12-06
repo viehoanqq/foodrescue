@@ -13,6 +13,7 @@ import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
+import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.time.LocalDateTime;
 import java.util.*;
 import org.slf4j.Logger;
@@ -91,7 +92,8 @@ public class PaymentResultsConsumer {
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
                 orderRepository.save(order);
 
-                emitOrderStateChanged(order, correlationId);
+                List<OrderItemEntity> items = emitOrderStateChanged(order, correlationId);
+                outboxPort.append(OrderOutboxSupport.paymentConfirmedEmailEvent(order, items, correlationId));
 
                 // Audit log
                 Map<String, Object> auditPayload = Map.of(
@@ -129,8 +131,9 @@ public class PaymentResultsConsumer {
         }
     }
 
-    private void emitOrderStateChanged(OrderEntity order, UUID correlationId) {
-        outboxPort.append(OrderOutboxSupport.stateChangedEvent(
-                order, orderItemRepository.findByOrderId(order.getId()), correlationId, null));
+    private List<OrderItemEntity> emitOrderStateChanged(OrderEntity order, UUID correlationId) {
+        var items = orderItemRepository.findByOrderId(order.getId());
+        outboxPort.append(OrderOutboxSupport.stateChangedEvent(order, items, correlationId, null));
+        return items;
     }
 }

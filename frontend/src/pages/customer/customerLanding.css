@@ -18,6 +18,18 @@
   .home-public-footer-inner { flex-direction: column; gap: 20px; }
   .home-public-footer-inner > span { align-self: start; }
 }
+.home-product-copy { display: grid; min-width: 0; gap: 8px; padding: 16px; background: #fff; }
+.home-product-media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.home-product-store { display: block; line-height: 1.3; }
+.home-product h3 { display: -webkit-box; overflow: hidden; margin: 0; font-size: 17px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.home-product .home-product-address { display: flex; align-items: flex-start; gap: 6px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.home-product-address svg { flex: 0 0 auto; margin-top: 2px; }
+.home-product-details { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; color: #64746a; font-size: 12px; line-height: 1.4; }
+.home-product-details span { display: inline-flex; align-items: center; gap: 5px; }
+.home-product-details svg { flex: 0 0 auto; color: #57806b; }
+.home-product-bottom { margin-top: 3px; padding-top: 9px; border-top: 1px solid #eef1ed; }
+.home-product-bottom strong { font-size: 19px; }
+.home-product-compact .home-product-copy { padding: 14px; }
 .home-public-header nav .home-header-logout{border:0;background:transparent;color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:0}
 .home-public-header nav .home-header-logout:hover{color:#d9efdf}
 @media(max-width:700px){.home-public-header nav{flex-wrap:wrap;justify-content:flex-end;gap:8px 14px}.home-public-header nav a,.home-public-header nav button{font-size:13px}}

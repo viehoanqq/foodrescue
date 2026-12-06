@@ -13,6 +13,7 @@ public final class MessagingNames {
     public static final String STORE_STATUS_CHANGED_EVENT = "store.status-changed.v1";
     public static final String STORE_PROFILE_CHANGED_EVENT = "store.profile-changed.v1";
     public static final String ORDER_STATE_CHANGED_EVENT = "order.state-changed.v1";
+    public static final String ORDER_PAYMENT_CONFIRMED_EVENT = "order.payment-confirmed.v1";
     public static final String ORDER_REFUND_REQUIRED_EVENT = "order.refund-required.v1";
     public static final String PAYMENT_SUCCEEDED_EVENT = "payment.succeeded.v1";
     public static final String PAYMENT_FAILED_EVENT = "payment.failed.v1";
@@ -30,6 +31,8 @@ public final class MessagingNames {
     public static final String IDENTITY_STORE_STATUS_DEAD_QUEUE = "identity.store-status.dead";
     public static final String IDENTITY_STORE_EMAIL_QUEUE = "identity.store-email-notifications";
     public static final String IDENTITY_STORE_EMAIL_DEAD_QUEUE = "identity.store-email-notifications.dead";
+    public static final String IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE = "identity.order-payment-email-notifications";
+    public static final String IDENTITY_ORDER_PAYMENT_EMAIL_DEAD_QUEUE = "identity.order-payment-email-notifications.dead";
     public static final String AUDIT_ACTION_DEAD_ROUTING_KEY = "audit.action.dead";
     public static final String IDENTITY_AUDIT_QUEUE = "identity.audit-events";
     public static final String IDENTITY_AUDIT_DEAD_QUEUE = "identity.audit-dead";

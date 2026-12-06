@@ -49,6 +49,35 @@ public final class OrderOutboxSupport {
                 statePayload);
     }
 
+    public static EventEnvelope<Map<String, Object>> paymentConfirmedEmailEvent(
+            OrderEntity order, List<OrderItemEntity> items, UUID correlationId) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("orderId", order.getId());
+        payload.put("orderCode", order.getOrderCode());
+        payload.put("pickupCode", order.getPickupCode());
+        payload.put("customerId", order.getCustomerId());
+        payload.put("storeId", order.getStoreId());
+        payload.put("totalAmount", order.getTotalAmount().longValue());
+        payload.put("pickupStart", toIsoOffset(order.getPickupStart()));
+        payload.put("pickupEnd", toIsoOffset(order.getPickupEnd()));
+        payload.put("items", items.stream()
+                .map(item -> Map.of(
+                        "batchId", item.getBatchId(),
+                        "quantity", item.getQuantity(),
+                        "subtotal", item.getSubtotal().longValue()))
+                .toList());
+
+        return EventEnvelope.create(
+                MessagingNames.ORDER_PAYMENT_CONFIRMED_EVENT,
+                "Order",
+                order.getId().toString(),
+                order.getAggregateVersion(),
+                correlationId,
+                null,
+                order.getCustomerId(),
+                payload);
+    }
+
     public static EventEnvelope<Map<String, Object>> refundRequiredEvent(
             OrderEntity order, String refundReasonCode, LocalDateTime cancelledAt, UUID correlationId, Long actorId) {
         Map<String, Object> refundPayload = new LinkedHashMap<>();

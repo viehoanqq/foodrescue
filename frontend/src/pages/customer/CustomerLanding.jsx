@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Empty, Input, Space, Spin, Typography } from 'antd';
-import { ArrowRightOutlined, EnvironmentOutlined, GiftOutlined, HeartOutlined, SearchOutlined, ShopOutlined, ShoppingOutlined } from '@ant-design/icons';
+import { ArrowRightOutlined, ClockCircleOutlined, EnvironmentOutlined, GiftOutlined, HeartOutlined, SearchOutlined, ShopOutlined, ShoppingOutlined } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
@@ -11,18 +11,29 @@ import './customerLanding.css';
 const { Title, Paragraph, Text } = Typography;
 const productPath = '/batches';
 
+function formatPickupWindow(batch) {
+  const start = batch.pickupStart;
+  const end = batch.pickupEnd;
+  if (!start || !end) return 'Chưa cập nhật giờ nhận';
+  return `${start.slice(8, 10)}/${start.slice(5, 7)} ${start.slice(11, 16)}–${end.slice(11, 16)}`;
+}
+
 function ProductCard({ batch, compact = false }) {
   const store = batch.store;
   const imageUrl = resolveImageUrl(batch.imageUrl || batch.category?.imageUrl);
   return <Link className={`home-product ${compact ? 'home-product-compact' : ''}`} to={`/batches/${batch.id}`}>
     <div className="home-product-media">
       {imageUrl ? <img src={imageUrl} alt={batch.title} /> : <GiftOutlined />}
-      <span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span>
+      <span>{batch.originalPrice > 0 ? Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100) : 0}% giảm</span>
     </div>
     <div className="home-product-copy">
       <Text className="home-product-store">{store?.name || `Cửa hàng #${batch.storeId}`}</Text>
       <h3>{batch.title}</h3>
-      <p><EnvironmentOutlined /> {store?.address || 'Nhận tại cửa hàng'}</p>
+      <p className="home-product-address"><EnvironmentOutlined /> {store?.address || 'Nhận tại cửa hàng'}</p>
+      <div className="home-product-details">
+        <span><ClockCircleOutlined /> {formatPickupWindow(batch)}</span>
+        <span>Còn {batch.remainingQuantity ?? batch.quantity ?? 0} túi</span>
+      </div>
       <div className="home-product-bottom"><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
     </div>
   </Link>;

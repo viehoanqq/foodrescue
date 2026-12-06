@@ -16,6 +16,12 @@ Store phải xác nhận `actorId` là chủ đang được phép quản lý đ�
 
 `GET /api/admin/audit-logs` nhận tùy chọn `actorId`, `action`, `entityType`, `entityId`, `from`, `to`, `page`, `size`. `from/to` là ISO-8601 **có offset**, ví dụ `2026-11-22T00:00:00+07:00`; cả hai mốc đều bao gồm trong kết quả. Mặc định `page=0`, `size=20` và `size` tối đa 100. Kết quả sắp xếp mới nhất trước, có `actorEmail` từ bảng `users`.
 
+## Email xác nhận thanh toán đơn hàng
+
+Khi Order Service nhận xác nhận thanh toán thành công và chuyển đơn sang `CONFIRMED/PAID`, nó phát sự kiện `order.payment-confirmed.v1` qua outbox. Identity Service gửi email đến địa chỉ của khách hàng, gồm mã đơn, mã nhận hàng, các túi đã đặt, tổng tiền, khung giờ nhận và hướng dẫn đưa mã nhận hàng cho nhân viên cửa hàng. Sự kiện bị lỗi gửi sẽ được retry rồi chuyển vào dead-letter queue; nếu chưa cấu hình SMTP, email bị bỏ qua và cần cấu hình SMTP trước khi kiểm thử thanh toán.
+
+Trong `.env`, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME` và `SMTP_PASSWORD`. Container Identity Service nhận các giá trị này khi khởi động.
+
 ## Tài khoản demo local
 
 `.env` có `SEED_ACCOUNTS_ENABLED=true`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_OWNER_EMAIL`, `SEED_OWNER_PASSWORD`. Mẫu là `admin@gmail.com` và `owner@gmail.com`, mật khẩu `12345678`. Seeder chạy khi identity khởi động, chỉ thêm email còn thiếu; không đổi tài khoản có sẵn. Chủ cửa hàng mang role `STORE_OWNER`; hồ sơ cửa hàng tương ứng phải được tạo trong `store_db` bởi nghiệp vụ Store sau này.
