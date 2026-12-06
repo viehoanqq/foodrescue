@@ -30,15 +30,12 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     private final ISpringDataRescueBatchRepository batches;
     private final ISpringDataCategoryRepository categories;
     private final ISpringDataStockMovementRepository movements;
-    private final ISpringDataStockReservationItemRepository reservationItems;
 
     public JpaBatchManagementAdapter(ISpringDataRescueBatchRepository batches,
-            ISpringDataCategoryRepository categories, ISpringDataStockMovementRepository movements,
-            ISpringDataStockReservationItemRepository reservationItems) {
+            ISpringDataCategoryRepository categories, ISpringDataStockMovementRepository movements) {
         this.batches = batches;
         this.categories = categories;
         this.movements = movements;
-        this.reservationItems = reservationItems;
     }
 
     @Override
@@ -123,12 +120,6 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     @Transactional(readOnly = true)
     public boolean categoryBelongsToStore(Long storeId, Long categoryId) {
         return categories.existsByIdAndStoreId(categoryId, storeId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean hasBlockingReservations(Long batchId) {
-        return reservationItems.hasBlockingReservationForBatch(batchId);
     }
 
     @Override

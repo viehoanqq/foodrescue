@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -170,6 +171,34 @@ public class JpaReservationAdapter implements IReservationPort {
         if (!reservation.getStatus().canRelease()) {
             throw CatalogException.conflict("RESERVATION_CONFLICT", "Reservation cannot be released");
         }
+        return closeReservation(reservation, ReservationStatus.RELEASED, "ORDER_RELEASED", "Release " + reservationId);
+    }
+
+    @Override
+    @Transactional
+    public int expireDueReservations(Instant expiredBefore) {
+        @SuppressWarnings("unchecked")
+        List<UUID> dueIds = entityManager.createNativeQuery(
+                "SELECT reservation_id FROM stock_reservations " +
+                "WHERE status = 'HELD' AND expires_at <= :expiredBefore " +
+                "ORDER BY expires_at LIMIT 50 FOR UPDATE SKIP LOCKED")
+                .setParameter("expiredBefore", expiredBefore.atOffset(ZoneOffset.UTC))
+                .getResultList();
+        int expired = 0;
+        for (UUID id : dueIds) {
+            StockReservationEntity reservation = reservations.findForUpdateByReservationId(id).orElse(null);
+            if (reservation == null || reservation.getStatus() != ReservationStatus.HELD
+                    || reservation.getExpiresAt().toInstant().isAfter(expiredBefore)) continue;
+            closeReservation(reservation, ReservationStatus.EXPIRED, "RESERVATION_EXPIRED",
+                    "Expire " + id);
+            expired++;
+        }
+        return expired;
+    }
+
+    private ReservationResult closeReservation(StockReservationEntity reservation, ReservationStatus finalStatus,
+                                               String reason, String movementNote) {
+        UUID reservationId = reservation.getReservationId();
         LocalDateTime now = LocalDateTime.now(VIETNAM);
         for (StockReservationItemEntity item : reservationItems.findByReservationIdOrderByBatchId(reservationId)) {
             // Batch đã bị hủy/xóa mềm: tồn còn lại đã được ghi REMOVED lúc hủy, không cộng trả nữa
@@ -185,15 +214,15 @@ public class JpaReservationAdapter implements IReservationPort {
             batch.setAggregateVersion(batch.getAggregateVersion() + 1);
             batches.saveAndFlush(batch);
             appendMovement(batch.getId(), item.getQuantity(), StockMovementReason.RETURNED, reservation.getOrderId(),
-                    null, remaining, "Release " + reservationId, now);
+                    null, remaining, movementNote, now);
         }
         long version = reservation.getAggregateVersion() + 1;
-        reservation.setStatus(ReservationStatus.RELEASED);
+        reservation.setStatus(finalStatus);
         reservation.setAggregateVersion(version);
         reservations.saveAndFlush(reservation);
         appendEvent("stock.released.v1", reservationId, version, null,
                 Map.of("reservationId", reservationId, "orderId", reservation.getOrderId(),
-                        "reason", "ORDER_RELEASED", "releasedAt", Instant.now().toString()));
+                        "reason", reason, "releasedAt", Instant.now().toString()));
         return load(reservationId);
     }
 

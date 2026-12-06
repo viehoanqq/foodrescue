@@ -38,6 +38,12 @@ public class CatalogInventoryAdapter implements IInventoryPort {
     }
 
     @Override
+    public StockReservation commit(UUID reservationId, UUID correlationId) {
+        return client.post("/internal/reservations/" + reservationId + "/commit",
+                correlationId, StockReservation.class);
+    }
+
+    @Override
     public StockReservation release(UUID reservationId, UUID correlationId) {
         return client.post("/internal/reservations/" + reservationId + "/release", correlationId, StockReservation.class);
     }

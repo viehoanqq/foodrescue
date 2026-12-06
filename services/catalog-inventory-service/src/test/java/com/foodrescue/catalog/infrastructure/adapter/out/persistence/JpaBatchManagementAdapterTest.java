@@ -31,10 +31,8 @@ class JpaBatchManagementAdapterTest {
     private final ISpringDataRescueBatchRepository batches = mock(ISpringDataRescueBatchRepository.class);
     private final ISpringDataCategoryRepository categories = mock(ISpringDataCategoryRepository.class);
     private final ISpringDataStockMovementRepository movements = mock(ISpringDataStockMovementRepository.class);
-    private final ISpringDataStockReservationItemRepository reservationItems =
-            mock(ISpringDataStockReservationItemRepository.class);
     private final JpaBatchManagementAdapter adapter =
-            new JpaBatchManagementAdapter(batches, categories, movements, reservationItems);
+            new JpaBatchManagementAdapter(batches, categories, movements);
 
     @Test
     @SuppressWarnings("unchecked")

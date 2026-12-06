@@ -81,25 +81,9 @@ class BatchManagementUseCaseTest {
     }
 
     @Test
-    void cancellingBatchWithBlockingReservationIsRejected() {
+    void cancellingAvailableBatchEmitsCancellationEvents() {
         approvedStore();
         when(batches.findForUpdate(15L, 5L)).thenReturn(Optional.of(batch));
-        when(batches.hasBlockingReservations(5L)).thenReturn(true);
-
-        CatalogException error = assertThrows(CatalogException.class,
-                () -> useCase.cancel(staff, 5L, "Không còn hàng", false));
-
-        assertEquals("BATCH_HAS_ACTIVE_RESERVATION", error.code());
-        verify(batches, never()).save(any());
-        verify(batches, never()).appendMovement(any());
-        verifyNoInteractions(outbox);
-    }
-
-    @Test
-    void cancellingBatchWithoutBlockingReservationCancelsBatchAndAppendsRemovedMovement() {
-        approvedStore();
-        when(batches.findForUpdate(15L, 5L)).thenReturn(Optional.of(batch));
-        when(batches.hasBlockingReservations(5L)).thenReturn(false);
         when(batches.save(any())).thenAnswer(call -> call.getArgument(0));
 
         RescueBatch cancelled = useCase.cancel(staff, 5L, "Hết nguyên liệu", false);

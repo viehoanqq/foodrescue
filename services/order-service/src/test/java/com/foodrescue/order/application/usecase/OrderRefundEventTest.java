@@ -9,6 +9,7 @@ import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.domain.model.enums.PaymentStatus;
+import com.foodrescue.order.domain.model.enums.ReservationCommitStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
@@ -41,6 +42,7 @@ class OrderRefundEventTest {
     @Test
     void successfulPaymentEmitsCustomerEmailEventWithOrderDetails() throws Exception {
         OrderEntity order = baseOrder(OrderStatus.PENDING_PAYMENT, PaymentStatus.UNPAID);
+        order.setReservationId(UUID.randomUUID());
         order.setPickupCode("A1B2C3");
         order.setPickupStart(LocalDateTime.of(2026, 12, 6, 15, 5));
         order.setPickupEnd(LocalDateTime.of(2026, 12, 6, 17, 5));
@@ -64,8 +66,9 @@ class OrderRefundEventTest {
                 null,
                 Map.of("orderId", 10L, "amount", 50000L)));
 
-        new PaymentResultsConsumer(inbox, mapper, orders, items, inventory, outbox).receive(message);
+        new PaymentResultsConsumer(inbox, mapper, orders, items, outbox).receive(message);
 
+        assertEquals(ReservationCommitStatus.PENDING, order.getReservationCommitStatus());
         JsonNode payload = capturePayload(MessagingNames.ORDER_PAYMENT_CONFIRMED_EVENT);
         assertEquals(10L, payload.get("orderId").asLong());
         assertEquals("FR-261201-1000", payload.get("orderCode").asText());
@@ -96,7 +99,7 @@ class OrderRefundEventTest {
                 null,
                 Map.of("orderId", 10L, "amount", 50000L)));
 
-        new PaymentResultsConsumer(inbox, mapper, orders, items, inventory, outbox).receive(message);
+        new PaymentResultsConsumer(inbox, mapper, orders, items, outbox).receive(message);
 
         JsonNode payload = captureRefundRequiredPayload();
         assertEquals("LATE_PAYMENT", payload.get("reason").asText());

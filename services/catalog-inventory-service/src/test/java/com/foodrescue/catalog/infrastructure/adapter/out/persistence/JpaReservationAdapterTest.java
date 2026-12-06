@@ -19,7 +19,10 @@ import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.Stoc
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.StockReservationEntity;
 import com.foodrescue.catalog.infrastructure.adapter.out.persistence.entity.StockReservationItemEntity;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.OffsetDateTime;
@@ -170,5 +173,45 @@ class JpaReservationAdapterTest {
         oneItem(null);
         adapter.release(id);
         assertEquals(ReservationStatus.RELEASED, r2.getStatus());
+    }
+
+    @Test
+    void expiryReturnsStockAndClosesHeldReservationOnce() {
+        StockReservationEntity r = reservation(ReservationStatus.HELD, 1);
+        r.setExpiresAt(OffsetDateTime.now().minusMinutes(6));
+        RescueBatchEntity b = batch(BatchStatus.SOLD_OUT, 0);
+        oneItem(b);
+        Query query = mock(Query.class);
+        when(entityManager.createNativeQuery(any())).thenReturn(query);
+        when(query.setParameter(any(String.class), any())).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(id));
+
+        assertEquals(1, adapter.expireDueReservations(Instant.now().minus(Duration.ofMinutes(5))));
+        assertEquals(ReservationStatus.EXPIRED, r.getStatus());
+        assertEquals(2, b.getRemainingQuantity());
+        assertEquals(BatchStatus.AVAILABLE, b.getStatus());
+        verify(entityManager, times(2)).persist(any());
+
+        assertEquals(0, adapter.expireDueReservations(Instant.now().minus(Duration.ofMinutes(5))));
+        verify(entityManager, times(2)).persist(any());
+    }
+
+    @Test
+    void expiryClosesReservationWithoutRestockingCancelledBatch() {
+        StockReservationEntity r = reservation(ReservationStatus.HELD, 1);
+        r.setExpiresAt(OffsetDateTime.now().minusMinutes(6));
+        RescueBatchEntity cancelled = batch(BatchStatus.CANCELLED, 0);
+        oneItem(cancelled);
+        Query query = mock(Query.class);
+        when(entityManager.createNativeQuery(any())).thenReturn(query);
+        when(query.setParameter(any(String.class), any())).thenReturn(query);
+        when(query.getResultList()).thenReturn(List.of(id));
+
+        assertEquals(1, adapter.expireDueReservations(Instant.now().minus(Duration.ofMinutes(5))));
+
+        assertEquals(ReservationStatus.EXPIRED, r.getStatus());
+        assertEquals(0, cancelled.getRemainingQuantity());
+        verify(entityManager).persist(any(OutboxEventEntity.class));
+        verify(entityManager, never()).persist(any(StockMovementEntity.class));
     }
 }

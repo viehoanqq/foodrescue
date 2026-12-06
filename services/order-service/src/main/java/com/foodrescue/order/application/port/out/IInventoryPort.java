@@ -9,5 +9,6 @@ public interface IInventoryPort {
     Long requireSingleStore(List<Long> batchIds);
     StockReservation reserve(StockReservationCommand command, UUID correlationId);
     StockReservation find(UUID reservationId, UUID correlationId);
+    StockReservation commit(UUID reservationId, UUID correlationId);
     StockReservation release(UUID reservationId, UUID correlationId);
 }

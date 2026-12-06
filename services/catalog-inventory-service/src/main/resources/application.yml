@@ -43,6 +43,8 @@ management:
       exposure:
         include: health,info
 app:
+  reservation-expiry:
+    grace: ${CATALOG_RESERVATION_EXPIRY_GRACE:PT5M}
   upload-dir: ${CATALOG_UPLOAD_DIR:uploads}
   internal-api-key: ${INTERNAL_API_KEY:}
   jwt:

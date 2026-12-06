@@ -181,10 +181,6 @@ public class BatchManagementUseCase {
         if (current.status() == null || !current.status().isCancellable()) {
             throw CatalogException.conflict("BATCH_STATUS_CONFLICT", "Không thể hủy túi ở trạng thái hiện tại");
         }
-        if (batches.hasBlockingReservations(batchId)) {
-            throw CatalogException.conflict("BATCH_HAS_ACTIVE_RESERVATION",
-                    "Túi có đơn đang giữ hàng hoặc đã thanh toán, chưa thể hủy");
-        }
         LocalDateTime now = LocalDateTime.now(VIETNAM);
         RescueBatch cancelled = new RescueBatch(current.id(), current.storeId(), current.categoryId(),
                 current.title(), current.description(), current.imageUrl(), current.originalPrice(),

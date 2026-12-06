@@ -17,7 +17,6 @@ public interface IBatchManagementRepository {
     Optional<RescueBatch> findAdminForUpdate(Long batchId);
     boolean activeCategoryExists(Long storeId, Long categoryId);
     boolean categoryBelongsToStore(Long storeId, Long categoryId);
-    boolean hasBlockingReservations(Long batchId);
     RescueBatch save(RescueBatch batch);
     void appendMovement(StockMovement movement);
     Page<StockMovement> movements(Long batchId, Pageable pageable);
