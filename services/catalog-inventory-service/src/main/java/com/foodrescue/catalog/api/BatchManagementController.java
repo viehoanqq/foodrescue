@@ -95,9 +95,10 @@ public class BatchManagementController {
     @GetMapping("/api/admin/batches")
     @SecurityRequirement(name = "bearerAuth")
     public PageResponse<BatchResponse> listAdmin(@RequestParam(required = false) Long storeId,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int size) {
-        return PageResponse.from(batches.listAdmin(storeId, PageRequest.of(page, size))
+        return PageResponse.from(batches.listAdmin(storeId, status, keyword, PageRequest.of(page, size))
                 .map(BatchResponse::from));
     }
 

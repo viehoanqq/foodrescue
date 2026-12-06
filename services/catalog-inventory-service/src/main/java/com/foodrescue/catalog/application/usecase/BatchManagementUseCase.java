@@ -61,10 +61,23 @@ public class BatchManagementUseCase {
     }
 
     @Transactional(readOnly = true)
-    public Page<RescueBatch> listAdmin(Long storeId, Pageable pageable) {
-        if (storeId == null) return batches.findAllAdmin(pageable);
-        if (storeId < 1) throw invalid("storeId phải lớn hơn 0");
-        return batches.findAdminByStore(storeId, pageable);
+    public Page<RescueBatch> listAdmin(Long storeId, String status, String keyword, Pageable pageable) {
+        if (storeId != null && storeId < 1) throw invalid("storeId phải lớn hơn 0");
+        BatchStatus selectedStatus = null;
+        if (status != null && !status.isBlank()) {
+            try {
+                selectedStatus = BatchStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ex) {
+                throw invalid("status không hợp lệ");
+            }
+        }
+        String selectedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        if (selectedKeyword != null && selectedKeyword.length() > 100) {
+            throw invalid("keyword tối đa 100 ký tự");
+        }
+        if (pageable == null || pageable.getPageNumber() < 0 || pageable.getPageSize() < 1
+                || pageable.getPageSize() > 100) throw invalid("Trang hoặc kích thước trang không hợp lệ");
+        return batches.findAdmin(storeId, selectedStatus, selectedKeyword, pageable);
     }
 
     @Transactional

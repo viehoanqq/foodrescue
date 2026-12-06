@@ -10,8 +10,7 @@ import org.springframework.data.domain.Pageable;
 
 public interface IBatchManagementRepository {
     Page<RescueBatch> findByStore(Long storeId, BatchStatus status, String keyword, Pageable pageable);
-    Page<RescueBatch> findAdminByStore(Long storeId, Pageable pageable);
-    Page<RescueBatch> findAllAdmin(Pageable pageable);
+    Page<RescueBatch> findAdmin(Long storeId, BatchStatus status, String keyword, Pageable pageable);
     Optional<RescueBatch> findForUpdate(Long storeId, Long batchId);
     Optional<RescueBatch> findForRead(Long storeId, Long batchId);
     Optional<RescueBatch> findForClone(Long storeId, Long batchId);

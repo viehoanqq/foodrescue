@@ -67,16 +67,28 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
         };
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<RescueBatch> findAdminByStore(Long storeId, Pageable pageable) {
-        return batches.findByStoreIdOrderByCreatedAtDesc(storeId, pageable).map(this::toDomain);
+    static Specification<RescueBatchEntity> adminBatchSpec(Long storeId, BatchStatus status, String keyword) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (storeId != null) predicates.add(builder.equal(root.get("storeId"), storeId));
+            if (status != null) predicates.add(builder.equal(root.get("status"), status));
+            if (keyword != null && !keyword.isBlank()) {
+                String escaped = keyword.trim().toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                predicates.add(builder.like(builder.lower(root.get("title")), "%" + escaped + "%", '\\'));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<RescueBatch> findAllAdmin(Pageable pageable) {
-        return batches.findAllByOrderByCreatedAtDesc(pageable).map(this::toDomain);
+    public Page<RescueBatch> findAdmin(Long storeId, BatchStatus status, String keyword, Pageable pageable) {
+        Pageable sorted = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return batches.findAll(adminBatchSpec(storeId, status, keyword), sorted).map(this::toDomain);
     }
 
     @Override

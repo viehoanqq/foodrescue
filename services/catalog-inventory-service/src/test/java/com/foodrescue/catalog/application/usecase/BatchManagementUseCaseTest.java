@@ -202,4 +202,23 @@ class BatchManagementUseCaseTest {
         assertEquals("VALIDATION_ERROR", error.code());
         verifyNoInteractions(batches, projections, ownerLookup, storeStatus);
     }
+
+    @Test
+    void adminBatchListSupportsStoreStatusKeywordAndPagination() {
+        PageRequest page = PageRequest.of(1, 50);
+        when(batches.findAdmin(15L, BatchStatus.EXPIRED, "túi", page)).thenReturn(Page.empty(page));
+
+        assertEquals(0, useCase.listAdmin(15L, " expired ", " túi ", page).getTotalElements());
+
+        verify(batches).findAdmin(15L, BatchStatus.EXPIRED, "túi", page);
+    }
+
+    @Test
+    void adminBatchListRejectsUnknownStatus() {
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.listAdmin(null, "NOT_A_STATUS", null, PageRequest.of(0, 50)));
+
+        assertEquals("VALIDATION_ERROR", error.code());
+        verifyNoInteractions(batches);
+    }
 }

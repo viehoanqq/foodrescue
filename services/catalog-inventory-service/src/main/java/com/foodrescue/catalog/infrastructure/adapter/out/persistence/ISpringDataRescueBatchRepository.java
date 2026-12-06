@@ -22,10 +22,6 @@ public interface ISpringDataRescueBatchRepository
 
     List<RescueBatchEntity> findByStoreIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long storeId);
 
-    Page<RescueBatchEntity> findByStoreIdOrderByCreatedAtDesc(Long storeId, Pageable pageable);
-
-    Page<RescueBatchEntity> findAllByOrderByCreatedAtDesc(Pageable pageable);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<RescueBatchEntity> findForUpdateByIdAndStoreIdAndDeletedAtIsNull(Long id, Long storeId);
 
