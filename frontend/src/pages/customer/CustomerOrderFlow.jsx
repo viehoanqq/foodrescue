@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Button, Card, Empty, InputNumber, Pagination, Select, Space, Spin, Steps, Tag } from 'antd';
+import { Alert, Button, Card, Empty, InputNumber, Pagination, Radio, Select, Space, Spin, Steps, Tag } from 'antd';
 import { ArrowLeftOutlined, CheckCircleOutlined, DeleteOutlined } from '@ant-design/icons';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
@@ -183,6 +183,7 @@ export function CheckoutPaymentPage() {
   const cart = useCart();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('VNPAY');
   const submitting = useRef(false);
   const scope = checkoutScope(user);
   const rows = cart.data?.rows || [];
@@ -207,11 +208,41 @@ export function CheckoutPaymentPage() {
     <ResourceState resource={cart} />
     {cart.data && <div className="checkout-layout">
       <section className="checkout-main-card">
-        <h2>Thanh toán qua VNPay</h2>
+        <h2>Chọn hình thức thanh toán trước</h2>
         {firstBatch?.store?.name && <p><strong>{firstBatch.store.name}</strong>{firstBatch.store.address ? ` · ${firstBatch.store.address}` : ''}</p>}
         {firstBatch && <p>Khung giờ nhận: {formatDate(firstBatch.pickupStart)} – {formatDate(firstBatch.pickupEnd)}</p>}
         <p>Tài khoản đặt đơn: {user.fullName}</p>
-        <p>Sau khi tạo đơn, bạn sẽ mở trang VNPay để chọn ngân hàng và thanh toán. Đơn chỉ được xác nhận khi hệ thống nhận kết quả thanh toán.</p>
+        <Radio.Group value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} style={{ width: '100%', margin: '12px 0' }}>
+          <Space direction="vertical" style={{ width: '100%' }}>
+            <Radio value="VNPAY">
+              <strong>VNPay (VNPAY-QR / Thẻ ATM nội địa / Thẻ quốc tế)</strong>{' '}
+              <Tag color="green">Đang hoạt động</Tag>
+            </Radio>
+            <Radio value="MOMO">
+              <strong>Ví điện tử MoMo</strong>{' '}
+              <Tag color="green">Đang hoạt động</Tag>
+            </Radio>
+            <Radio value="ZALOPAY">
+              <strong>Ví điện tử ZaloPay</strong>{' '}
+              <Tag color="green">Đang hoạt động</Tag>
+            </Radio>
+            <Radio value="VIETQR">
+              <strong>Chuyển khoản nhanh VietQR</strong>{' '}
+              <Tag color="green">Đang hoạt động</Tag>
+            </Radio>
+          </Space>
+        </Radio.Group>
+        <Alert
+          showIcon
+          type="info"
+          style={{ marginBottom: 12 }}
+          message="Không hỗ trợ thanh toán tiền mặt khi nhận hàng (COD)"
+          description={
+            paymentMethod === 'VNPAY'
+              ? 'Túi giải cứu số lượng có hạn nên cần thanh toán trước để giữ chỗ. Sau khi tạo đơn, bạn sẽ chuyển sang cổng VNPay Sandbox.'
+              : 'Túi giải cứu cần thanh toán trước để giữ chỗ. Hình thức này đang ở chế độ mô phỏng và sẽ chuyển tiếp qua cổng thanh toán chung của hệ thống.'
+          }
+        />
         {pending && <Alert showIcon type="info" message="Có yêu cầu đặt đơn chưa nhận được kết quả"
           description="Bấm kiểm tra lại để lấy đơn đã tạo hoặc tiếp tục cùng yêu cầu, tránh tạo trùng." />}
         {!pending && !validCart(rows) && <Alert type="warning" message="Vui lòng kiểm tra lại sản phẩm trong giỏ" />}
