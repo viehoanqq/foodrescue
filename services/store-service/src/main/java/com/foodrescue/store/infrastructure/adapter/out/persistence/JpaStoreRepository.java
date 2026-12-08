@@ -66,6 +66,24 @@ public class JpaStoreRepository implements IStoreRepository {
         return profile(s);
     }
 
+    @Override @Transactional
+    public StoreView.Profile updateProfileImage(Long ownerId, String imageUrl) {
+        StoreEntity s = stores.findLockedByOwnerId(ownerId).orElseThrow(() ->
+                new StoreException(409, "STORE_NOT_EDITABLE", "Cửa hàng chưa thể chỉnh sửa hồ sơ"));
+        if (s.getStatus() == null || !s.getStatus().isProfileEditable())
+            throw new StoreException(409, "STORE_NOT_EDITABLE", "Cửa hàng chưa thể chỉnh sửa hồ sơ");
+        s.setImageUrl(imageUrl);
+        s.setAggregateVersion(s.getAggregateVersion() + 1);
+        stores.saveAndFlush(s);
+        UUID correlationId = UUID.randomUUID();
+        profileEvents.publishSnapshot(s, ownerId, correlationId);
+        outbox.append(EventEnvelope.create(MessagingNames.AUDIT_ACTION_EVENT, "Store", s.getId().toString(),
+                s.getAggregateVersion(), correlationId, null, ownerId,
+                Map.of("action", "STORE_PROFILE_IMAGE_UPDATED", "entityType", "STORE", "entityId", s.getId(),
+                        "detail", "Store profile image updated")));
+        return profile(s);
+    }
+
     @Override public Optional<StoreView.Detail> findApprovedById(Long storeId) {
         return stores.findByIdAndStatus(storeId, StoreStatus.APPROVED).map(s -> {
             Object[] r = rating(storeId);

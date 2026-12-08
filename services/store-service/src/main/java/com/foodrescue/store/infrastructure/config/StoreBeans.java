@@ -15,6 +15,7 @@ import com.foodrescue.store.application.usecase.ReadInternalStoreUseCase;
 import com.foodrescue.store.application.usecase.AdminStoreUseCase;
 import com.foodrescue.store.application.usecase.StoreReviewUseCase;
 import com.foodrescue.store.application.usecase.UpdateStoreProfileUseCase;
+import com.foodrescue.store.application.usecase.UpdateStoreProfileImageUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -27,6 +28,10 @@ public class StoreBeans {
     @Bean
     UpdateStoreProfileUseCase updateStoreProfileUseCase(IStoreRepository stores) {
         return new UpdateStoreProfileUseCase(stores);
+    }
+    @Bean
+    UpdateStoreProfileImageUseCase updateStoreProfileImageUseCase(IStoreRepository stores, IImageStorage images) {
+        return new UpdateStoreProfileImageUseCase(stores, images);
     }
     @Bean
     StoreReviewUseCase storeReviewUseCase(IStoreRepository stores, IReviewRepository reviews,

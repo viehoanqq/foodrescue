@@ -26,6 +26,17 @@ public class InternalBatchController {
         return InternalBatchResponse.from(batches.getById(id));
     }
 
+    @PostMapping("/details")
+    public BatchDetailsResponse details(@RequestHeader("X-Internal-Key") String key,
+                                        @RequestBody BatchDetailsRequest request) {
+        verifier.verify(key);
+        if (request == null || request.ids() == null || request.ids().size() > 100)
+            throw com.foodrescue.catalog.domain.exception.CatalogException.badRequest(
+                    "VALIDATION_ERROR", "Danh sách mã túi không hợp lệ");
+        return new BatchDetailsResponse(request.ids().stream().distinct().map(batches::getById)
+                .map(InternalBatchResponse::from).toList());
+    }
+
     @PostMapping("/checkout-store")
     public CheckoutStoreResponse checkoutStore(@RequestHeader("X-Internal-Key") String key,
                                                 @RequestBody CheckoutStoreRequest request) {
@@ -38,6 +49,7 @@ public class InternalBatchController {
             Long storeId,
             Long categoryId,
             String title,
+            String imageUrl,
             BigDecimal originalPrice,
             BigDecimal rescuePrice,
             int quantity,
@@ -53,6 +65,7 @@ public class InternalBatchController {
                     batch.storeId(),
                     batch.categoryId(),
                     batch.title(),
+                    batch.imageUrl(),
                     batch.originalPrice(),
                     batch.rescuePrice(),
                     batch.quantity(),
@@ -67,4 +80,6 @@ public class InternalBatchController {
 
     public record CheckoutStoreRequest(List<Long> batchIds) {}
     public record CheckoutStoreResponse(Long storeId) {}
+    public record BatchDetailsRequest(List<Long> ids) {}
+    public record BatchDetailsResponse(List<InternalBatchResponse> batches) {}
 }

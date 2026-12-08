@@ -6,6 +6,7 @@ import com.foodrescue.store.application.usecase.RegisterStoreUseCase;
 import com.foodrescue.store.application.usecase.ReadStoreUseCase;
 import com.foodrescue.store.application.usecase.StoreReviewUseCase;
 import com.foodrescue.store.application.usecase.UpdateStoreProfileUseCase;
+import com.foodrescue.store.application.usecase.UpdateStoreProfileImageUseCase;
 import com.foodrescue.store.application.port.out.IImageStorage.Upload;
 import com.foodrescue.store.domain.exception.StoreException;
 import com.foodrescue.store.domain.model.StoreRegistration;
@@ -29,15 +30,17 @@ public class StoreController {
     private final ReadStoreUseCase readStore;
     private final StoreReviewUseCase storeReviews;
     private final UpdateStoreProfileUseCase updateProfile;
+    private final UpdateStoreProfileImageUseCase updateProfileImage;
     private final ObjectMapper mapper;
 
     public StoreController(RegisterStoreUseCase registerStore, ReadStoreUseCase readStore,
                            StoreReviewUseCase storeReviews, UpdateStoreProfileUseCase updateProfile,
-                           ObjectMapper mapper) {
+                           UpdateStoreProfileImageUseCase updateProfileImage, ObjectMapper mapper) {
         this.registerStore = registerStore;
         this.readStore = readStore;
         this.storeReviews = storeReviews;
         this.updateProfile = updateProfile;
+        this.updateProfileImage = updateProfileImage;
         this.mapper = mapper;
     }
 
@@ -76,6 +79,15 @@ public class StoreController {
     public StoreView.Profile updateProfile(@AuthenticationPrincipal AuthenticatedUser owner,
                                            @RequestBody StoreProfileUpdate request) {
         return updateProfile.execute(owner.id(), request);
+    }
+
+    @PutMapping(value = "/api/store/profile/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @SecurityRequirement(name = "bearerAuth")
+    public StoreView.Profile updateProfileImage(@AuthenticationPrincipal AuthenticatedUser owner,
+                                                @RequestPart("image") MultipartFile image) {
+        if (image.getSize() > 5L * 1024 * 1024)
+            throw new StoreException(400, "IMAGE_TOO_LARGE", "Ảnh cửa hàng không được vượt quá 5 MB");
+        return updateProfileImage.execute(owner.id(), upload(image));
     }
 
     @GetMapping("/api/stores")

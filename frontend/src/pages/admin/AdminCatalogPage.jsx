@@ -162,7 +162,7 @@ export default function AdminCatalogPage() {
     setPage(0);
   }
 
-  return <main style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
+  return <main className="admin-content-page" style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
     <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
       <div><h1>Quản lý danh mục và túi</h1><p>Thao tác được lưu trong Catalog; xóa danh mục là ẩn mềm.</p></div>
       <Select allowClear showSearch optionFilterProp="label" placeholder="Tất cả cửa hàng"

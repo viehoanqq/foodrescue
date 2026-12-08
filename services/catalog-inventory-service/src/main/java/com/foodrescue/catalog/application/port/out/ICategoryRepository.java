@@ -17,6 +17,7 @@ public interface ICategoryRepository {
     boolean nameTaken(Long storeId, String name, Long excludeId);
 
     boolean hasBatches(Long categoryId);
+    long countBatches(Long categoryId);
 
     /** Thêm mới khi id null, ngược lại cập nhật; trả bản đã lưu. */
     Category save(Category category);

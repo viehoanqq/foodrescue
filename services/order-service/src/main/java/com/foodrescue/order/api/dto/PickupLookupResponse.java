@@ -9,6 +9,8 @@ public record PickupLookupResponse(
         String orderCode,
         String pickupCode,
         Long customerId,
+        String customerName,
+        String customerPhone,
         Integer itemCount,
         BigDecimal totalAmount,
         LocalDateTime pickupStart,

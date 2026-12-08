@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, Button, Form, Input, Modal, Select, Space, Table, Tag } from 'antd';
 import {
-  DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, ReloadOutlined, UnlockOutlined,
+  DeleteOutlined, EditOutlined, LockOutlined, PlusOutlined, UnlockOutlined,
 } from '@ant-design/icons';
 import { useApiResource } from '../../hooks/useApiResource';
 import { storeApi } from '../../services/storeApi';
@@ -155,7 +155,6 @@ export default function StoreStaffPage() {
         <p>Tài khoản nhân viên thuộc cửa hàng của bạn.</p>
       </div>
       <Space wrap>
-        <Button icon={<ReloadOutlined />} onClick={staff.reload}>Làm mới</Button>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>Thêm nhân viên</Button>
       </Space>
     </div>

@@ -106,18 +106,13 @@ export default function AppLayout() {
   const navigation = <>
     <div className="app-sidebar-heading">Điều hướng</div>
     <Menu mode="inline" selectedKeys={selected ? [selected.key] : []} items={menu} onClick={selectMenu} />
-    <div className="app-sidebar-bottom">
-      {user ? <><Link to="/me" onClick={() => setDrawerOpen(false)}><UserOutlined /> Tài khoản của tôi</Link>
-        <Button block onClick={signOut}>Đăng xuất</Button></>
-        : <><Link to="/login" onClick={() => setDrawerOpen(false)}>Đăng nhập</Link><Link to="/register" onClick={() => setDrawerOpen(false)}>Đăng ký</Link></>}
-    </div>
   </>;
 
   return <Layout className={`app-shell ${sideLayout ? 'app-shell-side' : 'app-shell-top'}`}>
     {sideLayout && <Layout.Sider width={244} theme="light" className="app-desktop-sidebar">
       <div className="app-sidebar-inner">
         <Link to={homeForRole(user?.role)} className="app-brand" aria-label="FoodRescue"><img src="/logo.svg" alt="FoodRescue" /></Link>
-        <Typography.Text type="secondary" className="app-sidebar-subtitle">{areaName}</Typography.Text>
+        {user?.role !== 'STORE_OWNER' && <Typography.Text type="secondary" className="app-sidebar-subtitle">{areaName}</Typography.Text>}
         {navigation}
       </div>
     </Layout.Sider>}
@@ -125,7 +120,7 @@ export default function AppLayout() {
       <Layout.Header className="app-topbar">
         <div className="app-topbar-inner">
           <Button className="app-mobile-menu" type="text" icon={<MenuOutlined />} aria-label="Mở menu" onClick={() => setDrawerOpen(true)} />
-          {sideLayout ? <Typography.Text strong className="app-page-name">{selected?.label || (location.pathname.startsWith('/me') ? 'Tài khoản' : areaName)}</Typography.Text>
+          {sideLayout ? <Typography.Text strong className="app-page-name">{user?.role === 'STORE_OWNER' ? 'Chủ cửa hàng' : selected?.label || areaName}</Typography.Text>
             : <>
               <Link to={homeForRole(user?.role)} className="app-top-brand" aria-label="FoodRescue"><img src="/logo.svg" alt="FoodRescue" /></Link>
               <Menu className="app-top-menu" theme="light" mode="horizontal" selectedKeys={selected ? [selected.key] : []}
@@ -140,9 +135,11 @@ export default function AppLayout() {
             </Button>
           </Dropdown>}
           {!user && <div className="app-auth-links"><Link to="/login">Đăng nhập</Link><Link to="/register">Đăng ký</Link></div>}
-          {sideLayout && <Link to="/me" className="app-current-user" aria-label="Tài khoản" title={user.fullName || user.email || 'Tài khoản'}>
-            <UserOutlined /><span className="app-current-user-name">{user.fullName || user.email || 'Tài khoản'}</span>
-          </Link>}
+          {sideLayout && user && <Dropdown menu={{ items: accountItems }} trigger={['click']} placement="bottomRight">
+            <Button type="text" className="app-current-user" aria-label="Tài khoản" title={user.fullName || user.email || 'Tài khoản'}>
+              <UserOutlined /><span className="app-current-user-name">{user.fullName || user.email || 'Tài khoản'}</span><DownOutlined />
+            </Button>
+          </Dropdown>}
         </div>
       </Layout.Header>
       <Layout.Content className="app-content"><Outlet /></Layout.Content>
@@ -152,9 +149,6 @@ export default function AppLayout() {
         <span>© 2026 FoodRescue</span>
       </Layout.Footer>}
     </Layout>
-    <Drawer title="FoodRescue" placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={264} className="app-mobile-drawer">
-      <div className="app-sidebar-inner">{navigation}</div>
-    </Drawer>
     <Drawer title="FoodRescue" placement="left" open={drawerOpen} onClose={() => setDrawerOpen(false)} width={264} className="app-mobile-drawer">
       <div className="app-sidebar-inner">{navigation}</div>
     </Drawer>

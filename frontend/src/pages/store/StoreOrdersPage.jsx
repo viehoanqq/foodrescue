@@ -1,12 +1,13 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Button, Card, DatePicker, Descriptions, Form, Input, Modal, Select, Space, Spin, Table, Tag,
 } from 'antd';
-import { ArrowLeftOutlined, ReloadOutlined, ShopOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, ShopOutlined } from '@ant-design/icons';
 import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { useApiResource } from '../../hooks/useApiResource';
 import { orderApi } from '../../services/orderApi';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import { toast } from '../../components/feedback';
 import { formatDateTime, formatVnd as money } from '../../utils/format';
 import './storePages.css';
@@ -29,19 +30,22 @@ const paymentStatusMeta = {
 
 function OrderStatusTag({ value }) {
   const meta = orderStatusMeta[value];
-  return <Tag color={meta?.color || 'default'}>{meta?.label || value || 'Không rõ'}</Tag>;
+  return <Tag className={value === 'CONFIRMED' ? 'store-order-tag-pickup' : 'store-order-tag-muted'}>{meta?.label || value || 'Không rõ'}</Tag>;
 }
 
 function PaymentStatusTag({ value }) {
   const meta = paymentStatusMeta[value];
-  return <Tag color={meta?.color || 'default'}>{meta?.label || value || 'Không rõ'}</Tag>;
+  return <Tag className="store-order-tag-muted">{meta?.label || value || 'Không rõ'}</Tag>;
 }
 
 export default function StoreOrdersPage() {
   const [status, setStatus] = useState();
   const [date, setDate] = useState(null);
+  const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(10);
+  const [searchRows, setSearchRows] = useState(null);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const load = useCallback(() => orderApi.storeOrders({
     ...(status ? { status } : {}),
@@ -51,6 +55,44 @@ export default function StoreOrdersPage() {
   }), [status, date, page, size]);
 
   const resource = useApiResource(load);
+  const rows = resource.data?.content || [];
+  const normalizedKeyword = keyword.trim().toLocaleLowerCase('vi');
+  useEffect(() => {
+    if (!normalizedKeyword) {
+      setSearchRows(null);
+      setSearchLoading(false);
+      return undefined;
+    }
+    let active = true;
+    setSearchRows([]);
+    setSearchLoading(true);
+    const timeout = setTimeout(async () => {
+      try {
+        const params = { page: 0, size: 100, ...(status ? { status } : {}), ...(date ? { date: date.format('YYYY-MM-DD') } : {}) };
+        const first = await orderApi.storeOrders(params);
+        const allRows = [...(first.content || [])];
+        for (let start = 1; active && start < (first.totalPages || 1); start += 5) {
+          const pages = await Promise.all(Array.from({ length: Math.min(5, first.totalPages - start) }, (_, index) =>
+            orderApi.storeOrders({ ...params, page: start + index })));
+          allRows.push(...pages.flatMap((pageResult) => pageResult.content || []));
+        }
+        if (active) setSearchRows(allRows);
+      } catch (failure) {
+        if (active) {
+          setSearchRows([]);
+          toast.error(failure.message || 'Không tìm được đơn hàng');
+        }
+      } finally {
+        if (active) setSearchLoading(false);
+      }
+    }, 250);
+    return () => { active = false; clearTimeout(timeout); };
+  }, [normalizedKeyword, status, date]);
+  const searchSource = searchRows ?? rows;
+  const visibleRows = normalizedKeyword ? searchSource.filter((order) => [
+    order.orderCode, order.customerName, order.customerPhone, order.customerId,
+    ...(order.items || []).flatMap((item) => [item.batchTitle, item.batchId]),
+  ].some((value) => String(value ?? '').toLocaleLowerCase('vi').includes(normalizedKeyword))) : rows;
 
   return <main className="store-page">
     <div className="store-page-title">
@@ -59,10 +101,11 @@ export default function StoreOrdersPage() {
         <h1>Đơn cửa hàng</h1>
         <p>Theo dõi đơn đặt túi giải cứu, trạng thái thanh toán và lịch nhận hàng tại cửa hàng.</p>
       </div>
-      <Button icon={<ReloadOutlined />} onClick={resource.reload}>Làm mới</Button>
     </div>
 
     <div className="store-filters">
+      <Input.Search allowClear placeholder="Tìm mã đơn, khách hàng hoặc túi"
+        value={keyword} onChange={(event) => { setKeyword(event.target.value); setPage(0); }} style={{ flex: '1 1 300px', maxWidth: 420 }} />
       <Select
         allowClear
         placeholder="Trạng thái đơn"
@@ -85,10 +128,10 @@ export default function StoreOrdersPage() {
 
     <Table
       rowKey="id"
-      loading={resource.loading}
-      dataSource={resource.data?.content || []}
+      loading={normalizedKeyword ? searchLoading : resource.loading}
+      dataSource={visibleRows}
       scroll={{ x: 960 }}
-      pagination={{
+      pagination={normalizedKeyword ? { pageSize: 20, showSizeChanger: true, pageSizeOptions: [10, 20, 50] } : {
         current: page + 1,
         pageSize: size,
         total: resource.data?.totalElements || 0,
@@ -105,7 +148,7 @@ export default function StoreOrdersPage() {
           dataIndex: 'id',
           render: (_, record) => <Link to={`/store/orders/${record.id}`}>{record.orderCode || `#${record.id}`}</Link>,
         },
-        { title: 'Khách hàng', dataIndex: 'customerId', render: (id) => `Khách #${id}` },
+        { title: 'Khách hàng', render: (_, record) => record.customerName || `Khách #${record.customerId}` },
         { title: 'Số túi', dataIndex: 'itemCount', width: 90 },
         {
           title: 'Khung giờ nhận',
@@ -159,19 +202,19 @@ export function StoreOrderDetailPage() {
     {order && <>
       <div className="store-page-title">
         <div>
-          <span>CHI TIẾT ĐƠN HÀNG</span>
           <h1>{order.orderCode || `Đơn #${order.id}`}</h1>
         </div>
-        <Space wrap>
+        <div className="store-order-detail-status">
+          <span>Trạng thái đơn</span>
           <OrderStatusTag value={order.status} />
           <PaymentStatusTag value={order.paymentStatus} />
-          <Button icon={<ReloadOutlined />} onClick={resource.reload}>Cập nhật</Button>
-        </Space>
+        </div>
       </div>
 
       <Card className="store-card" title="Thông tin đơn hàng">
         <Descriptions bordered column={{ xs: 1, sm: 2 }} items={[
-          { key: 'customer', label: 'Khách hàng', children: `Khách #${order.customerId}` },
+          { key: 'customer', label: 'Khách hàng', children: order.customerName || `Khách #${order.customerId}` },
+          { key: 'customerPhone', label: 'Số điện thoại', children: order.customerPhone || 'Chưa cập nhật' },
           { key: 'created', label: 'Ngày tạo', children: formatDateTime(order.createdAt) },
           { key: 'pickupWindow', label: 'Khung giờ nhận', children: `${formatDateTime(order.pickupStart)} → ${formatDateTime(order.pickupEnd)}` },
           { key: 'pickupCode', label: 'Mã nhận hàng', children: order.pickupCode || 'Chỉ cấp sau khi thanh toán' },
@@ -189,17 +232,20 @@ export function StoreOrderDetailPage() {
           pagination={false}
           dataSource={order.items || []}
           columns={[
-            { title: 'Mã túi', dataIndex: 'batchId', render: (id) => `#${id}` },
+            { title: 'Sản phẩm', render: (_, item) => <div className="store-order-product">
+              <img src={resolveImageUrl(item.imageUrl) || '/category-meal.svg'} alt="" />
+              <div><strong>{item.batchTitle || `Túi #${item.batchId}`}</strong><span>ID túi: #{item.batchId}</span></div>
+            </div> },
             { title: 'Số lượng', dataIndex: 'quantity' },
             { title: 'Đơn giá', dataIndex: 'unitPrice', render: money },
             { title: 'Thành tiền', dataIndex: 'subtotal', render: money },
           ]}
         />
-        <Space wrap style={{ marginTop: 20 }}>
+        <Space className="store-order-detail-actions" wrap>
+          {canOwnerCancel && <Button danger onClick={() => setCancelOpen(true)}>Hủy đơn hàng</Button>}
           {order.status === 'CONFIRMED' && order.pickupCode && <Link to={`/store/pickup?code=${encodeURIComponent(order.pickupCode)}`}>
             <Button type="primary" icon={<ShopOutlined />}>Giao hàng tại quầy</Button>
           </Link>}
-          {canOwnerCancel && <Button danger onClick={() => setCancelOpen(true)}>Hủy đơn hàng</Button>}
         </Space>
       </Card>
 

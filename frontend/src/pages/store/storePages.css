@@ -19,10 +19,51 @@
 .store-upload-preview-name { font-size: 13px; font-weight: 600; color: #163c2d; word-break: break-word; }
 .store-upload-preview-size { font-size: 12px; color: #66756c; }
 .store-upload-hint { display: block; }
+.catalog-image-upload { display: grid; justify-items: start; gap: 10px; }
+.catalog-image-upload-preview { display: flex; align-items: center; gap: 14px; padding: 10px; width: min(100%, 420px); border: 1px solid #e5eae4; border-radius: 12px; background: #fafcfa; }
+.catalog-image-upload-preview img { display: block; width: 132px; height: 88px; flex: 0 0 132px; object-fit: cover; border-radius: 8px; }
+.catalog-image-upload > small { color: #66756c; }
+.catalog-category-table-image { display: block; width: 56px; height: 42px; object-fit: cover; border-radius: 7px; }
+.catalog-category-table-image-empty { color: #89938e; font-size: 12px; }
 .store-card strong { color: #c83f32; }
 .store-confirm p { color: #5f6b65; margin-bottom: 16px; }
 .store-success-icon { color: #2e6b53; font-size: 38px; }
-.store-profile-image { width: min(100%, 380px); max-height: 240px; object-fit: cover; border-radius: 10px; margin-bottom: 18px; }
+.store-pickup-actions { display: flex; justify-content: flex-end; width: 100%; margin-top: 18px; }
+.store-pickup-value { color: #202428; font-weight: 600; }
+.store-pickup-code { display: inline-block; padding: 3px 9px; border: 1px solid #d9dee2; border-radius: 6px; background: #f5f6f7; color: #202428; font-weight: 600; letter-spacing: .04em; }
+.store-pickup-success { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 16px; border: 1px solid #d9dee2; border-radius: 12px; background: #fff; color: #202428; }
+.store-pickup-success-icon { flex: 0 0 auto; color: #202428; font-size: 22px; }
+.store-pickup-success-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.store-pickup-success-copy strong { color: #202428; }
+.store-pickup-success-copy span { color: #555d63; }
+.store-order-tag-muted.ant-tag { border: 0; background: #e9ecef; color: #454c52; font-weight: 600; }
+.store-order-tag-pickup.ant-tag { border: 0; background: #16834b; color: #fff; font-weight: 700; }
+.store-order-product { display: flex; align-items: center; gap: 12px; min-width: 220px; }
+.store-order-product img { width: 64px; height: 56px; flex: 0 0 64px; object-fit: cover; border-radius: 8px; border: 1px solid #e5eae4; background: #f5f6f7; }
+.store-order-product > div { display: grid; gap: 4px; }
+.store-order-product strong { color: #163c2d; }
+.store-order-product span { color: #68736e; font-size: 12px; }
+.store-order-detail-status { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e3e8e4; border-radius: 12px; background: #fff; }
+.store-order-detail-status > span:first-child { color: #69766f; font-size: 13px; font-weight: 600; }
+.store-order-detail-actions { display: flex; justify-content: flex-end; width: 100%; margin-top: 20px !important; }
+.store-profile-summary { display: flex; align-items: center; gap: 22px; margin-bottom: 20px; }
+.store-profile-image, .store-profile-placeholder { display: grid; place-items: center; flex: 0 0 190px; width: 190px; height: 150px; object-fit: cover; border-radius: 12px; }
+.store-profile-placeholder { background: #eef5ef; color: #2e6b53; font-size: 44px; }
+.store-profile-summary-copy h2 { margin: 8px 0; color: #163c2d; font-size: 22px; }
+.store-profile-summary-copy p { margin: 0; color: #5f6b65; }
+.store-profile-image-editor { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+.store-profile-image-editor > img, .store-profile-image-editor .store-profile-placeholder { width: 150px; height: 116px; flex-basis: 150px; object-fit: cover; border-radius: 10px; }
+.store-profile-image-editor small { display: block; margin-top: 8px; color: #6c7872; }
+@media (max-width: 600px) {
+  .store-profile-summary { align-items: flex-start; gap: 14px; }
+  .store-profile-image, .store-profile-placeholder { flex-basis: 112px; width: 112px; height: 100px; }
+  .store-profile-summary-copy h2 { font-size: 18px; }
+  .store-profile-image-editor { align-items: flex-start; flex-direction: column; }
+  .store-pickup-success { align-items: flex-start; flex-wrap: wrap; }
+  .store-pickup-success-copy { flex-basis: calc(100% - 40px); }
+  .store-pickup-success > a { margin-left: 34px; }
+  .store-order-detail-status { flex-wrap: wrap; }
+}
 .store-temp-password { font-size: 23px; letter-spacing: .07em; font-weight: 700; color: #163c2d; padding: 16px; background: #f3f7f1; border-radius: 8px; word-break: break-all; }
 .store-filters { display: flex; flex-wrap: wrap; gap: 10px; background: #fff; padding: 16px; border-radius: 14px; border: 1px solid #e5eae4; margin-bottom: 24px; }
 .store-filters .ant-input-number { width: min(190px, 100%); }

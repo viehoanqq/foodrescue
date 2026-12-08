@@ -19,6 +19,7 @@ import org.springframework.data.repository.query.Param;
 public interface ISpringDataRescueBatchRepository
         extends JpaRepository<RescueBatchEntity, Long>, JpaSpecificationExecutor<RescueBatchEntity> {
     boolean existsByCategoryId(Long categoryId);
+    long countByCategoryIdAndDeletedAtIsNull(Long categoryId);
 
     List<RescueBatchEntity> findByStoreIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long storeId);
 

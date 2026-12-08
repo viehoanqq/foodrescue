@@ -7,6 +7,8 @@ import com.foodrescue.order.api.dto.OrderResponse;
 import com.foodrescue.order.api.dto.OrderPageResponse;
 import com.foodrescue.order.api.dto.PickupLookupResponse;
 import com.foodrescue.order.application.port.out.IOutboxPort;
+import com.foodrescue.order.application.port.out.ICustomerDirectoryPort;
+import com.foodrescue.order.application.port.out.IBatchDirectoryPort;
 import com.foodrescue.order.domain.exception.OrderException;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +29,8 @@ public class StorePickupUseCase {
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataOrderItemRepository orderItemRepository;
     private final IOutboxPort outboxPort;
+    private final ICustomerDirectoryPort customers;
+    private final IBatchDirectoryPort batchDirectory;
 
     @Value("${app.order.pickup-grace-minutes:30}")
     private int pickupGraceMinutes;
@@ -34,9 +39,21 @@ public class StorePickupUseCase {
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IOutboxPort outboxPort) {
+        this(orderRepository, orderItemRepository, outboxPort, null, null);
+    }
+
+    @Autowired
+    public StorePickupUseCase(
+            SpringDataOrderRepository orderRepository,
+            SpringDataOrderItemRepository orderItemRepository,
+            IOutboxPort outboxPort,
+            ICustomerDirectoryPort customers,
+            IBatchDirectoryPort batchDirectory) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.outboxPort = outboxPort;
+        this.customers = customers;
+        this.batchDirectory = batchDirectory;
     }
 
     @Transactional(readOnly = true)
@@ -44,8 +61,16 @@ public class StorePickupUseCase {
         LocalDateTime from = date == null ? null : date.atStartOfDay();
         LocalDateTime until = date == null ? null : date.plusDays(1).atStartOfDay();
         OrderStatus normalizedStatus = CustomerOrderUseCase.parseStatusFilter(status);
-        return OrderPageResponse.from(orderRepository.findStoreOrders(storeId, normalizedStatus, from, until,
-                CustomerOrderUseCase.paging(page, size)).map(this::toOrderResponse));
+        var orders = orderRepository.findStoreOrders(storeId, normalizedStatus, from, until,
+                CustomerOrderUseCase.paging(page, size));
+        List<Long> customerIds = orders.getContent().stream().map(OrderEntity::getCustomerId).distinct().toList();
+        List<Long> batchIds = orders.getContent().stream().flatMap(order -> orderItemRepository.findByOrderId(order.getId())
+                .stream().map(OrderItemEntity::getBatchId)).distinct().toList();
+        var contacts = customers == null ? java.util.Map.<Long, ICustomerDirectoryPort.CustomerContact>of()
+                : customers.findContacts(customerIds);
+        var batchDetails = batchDirectory == null ? java.util.Map.<Long, IBatchDirectoryPort.BatchDetails>of()
+                : batchDirectory.findDetails(batchIds);
+        return OrderPageResponse.from(orders.map(order -> toStoreOrderResponse(order, contacts, batchDetails)));
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +80,7 @@ public class StorePickupUseCase {
         if (!order.getStoreId().equals(storeId)) {
             throw OrderException.forbidden("Đơn hàng không thuộc cửa hàng này");
         }
-        return toOrderResponse(order);
+        return toStoreOrderResponse(order);
     }
 
     @Transactional(readOnly = true)
@@ -84,12 +109,16 @@ public class StorePickupUseCase {
         List<OrderItemResponse> itemResponses = itemEntities.stream()
                 .map(i -> new OrderItemResponse(i.getId(), i.getBatchId(), i.getQuantity(), i.getUnitPrice(), i.getSubtotal()))
                 .toList();
+        ICustomerDirectoryPort.CustomerContact customer = customers == null ? null
+                : customers.findContact(order.getCustomerId());
 
         return new PickupLookupResponse(
                 order.getId(),
                 order.getOrderCode(),
                 order.getPickupCode(),
                 order.getCustomerId(),
+                customer == null ? null : customer.fullName(),
+                customer == null ? null : customer.phone(),
                 order.getItemCount(),
                 order.getTotalAmount(),
                 order.getPickupStart(),
@@ -180,7 +209,35 @@ public class StorePickupUseCase {
                 actorId,
                 auditPayload));
 
-        return toOrderResponse(savedOrder);
+        return toStoreOrderResponse(savedOrder);
+    }
+
+    private OrderResponse toStoreOrderResponse(OrderEntity order) {
+        List<Long> batchIds = orderItemRepository.findByOrderId(order.getId()).stream()
+                .map(OrderItemEntity::getBatchId).distinct().toList();
+        var contacts = customers == null ? java.util.Map.<Long, ICustomerDirectoryPort.CustomerContact>of()
+                : customers.findContacts(List.of(order.getCustomerId()));
+        var batchDetails = batchDirectory == null ? java.util.Map.<Long, IBatchDirectoryPort.BatchDetails>of()
+                : batchDirectory.findDetails(batchIds);
+        return toStoreOrderResponse(order, contacts, batchDetails);
+    }
+
+    private OrderResponse toStoreOrderResponse(OrderEntity order,
+            java.util.Map<Long, ICustomerDirectoryPort.CustomerContact> contacts,
+            java.util.Map<Long, IBatchDirectoryPort.BatchDetails> batchDetails) {
+        OrderResponse response = toOrderResponse(order);
+        ICustomerDirectoryPort.CustomerContact contact = contacts.get(order.getCustomerId());
+        List<OrderItemResponse> enrichedItems = response.items().stream().map(item -> {
+            IBatchDirectoryPort.BatchDetails details = batchDetails.get(item.batchId());
+            return new OrderItemResponse(item.id(), item.batchId(), item.quantity(), item.unitPrice(), item.subtotal(),
+                    details == null ? null : details.title(), details == null ? null : details.imageUrl());
+        }).toList();
+        return new OrderResponse(response.id(), response.orderCode(), response.customerId(), response.storeId(),
+                response.itemCount(), response.totalAmount(), response.commissionRate(), response.commissionAmount(),
+                response.storeEarning(), response.pickupStart(), response.pickupEnd(), response.pickupCode(),
+                response.status(), response.paymentStatus(), response.cancelReason(), response.paymentExpiresAt(),
+                response.completedAt(), response.createdAt(), response.reservationId(), response.aggregateVersion(),
+                enrichedItems, contact == null ? null : contact.fullName(), contact == null ? null : contact.phone());
     }
 
     public OrderResponse toOrderResponse(OrderEntity o) {

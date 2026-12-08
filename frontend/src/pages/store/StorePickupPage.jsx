@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Descriptions, Input, Space, Table, Tag } from 'antd';
+import { Alert, Button, Card, Descriptions, Input, Space, Table } from 'antd';
 import { CheckCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import { Link, useSearchParams } from 'react-router-dom';
 import { orderApi } from '../../services/orderApi';
@@ -100,17 +100,14 @@ export default function StorePickupPage() {
 
       {error && <Alert type="warning" showIcon message={error} style={{ marginTop: 16 }} />}
 
-      {completed && <Alert
-        type="success"
-        showIcon
-        icon={<CheckCircleOutlined />}
-        style={{ marginTop: 16 }}
-        message={`Đã bàn giao đơn ${completed.orderCode || `#${completed.id}`}`}
-        description={<Space style={{ marginTop: 8 }}>
-          <span>Trạng thái: <Tag color="blue">{completed.status}</Tag> · Thực nhận: {money(completed.storeEarning)}</span>
-          <Link to={`/store/orders/${completed.id}`}><Button size="small">Xem chi tiết đơn</Button></Link>
-        </Space>}
-      />}
+      {completed && <div className="store-pickup-success" role="status">
+        <CheckCircleOutlined className="store-pickup-success-icon" />
+        <div className="store-pickup-success-copy">
+          <strong>Đã bàn giao đơn {completed.orderCode || `#${completed.id}`}</strong>
+          <span>Trạng thái: Đã hoàn tất · Thực nhận: {money(completed.storeEarning)}</span>
+        </div>
+        <Link to={`/store/orders/${completed.id}`}><Button>Xem đơn hàng</Button></Link>
+      </div>}
 
       {lookup && <div style={{ marginTop: 20 }}>
         {lookup.early && <Alert type="info" showIcon style={{ marginBottom: 14 }}
@@ -121,9 +118,10 @@ export default function StorePickupPage() {
           description="Kiểm tra nhanh tình trạng túi trước khi xác nhận bàn giao trong thời gian ân hạn." />}
 
         <Descriptions bordered column={{ xs: 1, sm: 2 }} items={[
-          { key: 'orderCode', label: 'Mã đơn', children: <Link to={`/store/orders/${lookup.orderId}`}>{lookup.orderCode || `#${lookup.orderId}`}</Link> },
-          { key: 'pickupCode', label: 'Mã nhận hàng', children: <Tag color="green">{lookup.pickupCode}</Tag> },
-          { key: 'customer', label: 'Khách hàng', children: `Khách #${lookup.customerId}` },
+          { key: 'orderCode', label: 'Mã đơn', children: <Link className="store-pickup-value" to={`/store/orders/${lookup.orderId}`}>{lookup.orderCode || `#${lookup.orderId}`}</Link> },
+          { key: 'pickupCode', label: 'Mã nhận hàng', children: <span className="store-pickup-code">{lookup.pickupCode}</span> },
+          { key: 'customer', label: 'Khách hàng', children: lookup.customerName || `Khách #${lookup.customerId}` },
+          { key: 'phone', label: 'Số điện thoại', children: lookup.customerPhone || 'Chưa cập nhật' },
           { key: 'total', label: 'Tổng tiền', children: money(lookup.totalAmount) },
           { key: 'window', label: 'Khung giờ nhận', span: 2, children: `${formatDateTime(lookup.pickupStart)} → ${formatDateTime(lookup.pickupEnd)}` },
         ]} />
@@ -141,7 +139,8 @@ export default function StorePickupPage() {
           ]}
         />
 
-        <Space style={{ marginTop: 18 }}>
+        <Space className="store-pickup-actions" wrap>
+          <Link to={`/store/orders/${lookup.orderId}`}><Button>Xem đơn hàng</Button></Link>
           <Button
             type="primary"
             loading={handingOver}
@@ -156,7 +155,6 @@ export default function StorePickupPage() {
           >
             Xác nhận đã giao
           </Button>
-          <Link to={`/store/orders/${lookup.orderId}`}><Button>Xem đơn hàng</Button></Link>
         </Space>
       </div>}
     </Card>

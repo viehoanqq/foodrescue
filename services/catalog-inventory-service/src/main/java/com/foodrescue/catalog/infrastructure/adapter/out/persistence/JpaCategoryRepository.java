@@ -56,6 +56,11 @@ public class JpaCategoryRepository implements ICategoryRepository {
     }
 
     @Override
+    public long countBatches(Long categoryId) {
+        return batches.countByCategoryIdAndDeletedAtIsNull(categoryId);
+    }
+
+    @Override
     public Category save(Category category) {
         CategoryEntity entity = category.id() == null
                 ? new CategoryEntity()

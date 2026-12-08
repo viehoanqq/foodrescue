@@ -88,7 +88,7 @@ export default function AdminUsersPage() {
     </Space> },
   ];
 
-  return <Card style={{ marginTop: 24 }}>
+  return <Card className="admin-users-panel" style={{ marginTop: 24 }}>
     <Typography.Title level={4}>Quản lý tài khoản</Typography.Title>
     <Space wrap style={{ marginBottom: 16 }}>
       <Input.Search placeholder="Email, họ tên hoặc số điện thoại" allowClear value={draftKeyword}

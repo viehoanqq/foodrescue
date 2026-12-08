@@ -45,7 +45,7 @@ export default function AdminAuditLogsPage() {
     { title: 'Chi tiết', dataIndex: 'detail', render: (value) => value || '—' },
   ];
 
-  return <Card style={{ marginTop: 24 }}>
+  return <Card className="admin-users-panel" style={{ marginTop: 24 }}>
     <Typography.Title level={4}>Nhật ký hệ thống</Typography.Title>
     <Form form={form} layout="inline" onFinish={search} style={{ gap: 8, marginBottom: 16 }}>
       <Form.Item name="actorId"><InputNumber placeholder="ID người thao tác" min={1} style={{ width: 160 }} /></Form.Item>

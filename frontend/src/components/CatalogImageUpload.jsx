@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Image, Space, Upload, message } from 'antd';
+import { Button, Upload, message } from 'antd';
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons';
 import { catalogApi } from '../services/catalogApi';
 import { resolveImageUrl } from '../utils/imageUrl';
@@ -37,19 +37,18 @@ export default function CatalogImageUpload({ value, onChange, disabled = false }
     }
   }
 
-  return <Space direction="vertical" size="small">
+  return <div className="catalog-image-upload">
     <Upload accept="image/jpeg,image/png,image/webp" maxCount={1} showUploadList={false}
       beforeUpload={validateFile} customRequest={uploadFile} disabled={disabled}>
       <Button icon={<UploadOutlined />} loading={uploading} disabled={disabled}>
-        {value ? 'Đổi ảnh' : 'Chọn ảnh'}
+        {value ? 'Thay ảnh' : 'Chọn ảnh'}
       </Button>
     </Upload>
-    {value && <Space align="start">
-      <Image src={resolveImageUrl(value)} alt="Ảnh đã chọn" width={144} height={96}
-        style={{ objectFit: 'cover', borderRadius: 8 }} />
+    {value && <div className="catalog-image-upload-preview">
+      <img src={resolveImageUrl(value)} alt="Ảnh danh mục" />
       <Button type="text" danger icon={<DeleteOutlined />} disabled={disabled || uploading}
         onClick={() => onChange?.(null)}>Gỡ ảnh</Button>
-    </Space>}
+    </div>}
     <small>JPEG, PNG hoặc WebP · tối đa 5 MB</small>
-  </Space>;
+  </div>;
 }

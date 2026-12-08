@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Form, Image, Input, InputNumber, Modal, Space, Table, Tag, message } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Button, Form, Input, InputNumber, Modal, Space, Table, Tag, message } from 'antd';
+import { DeleteOutlined, EditOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 import CatalogImageUpload from '../../components/CatalogImageUpload';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import './storePages.css';
 
 export default function CatalogCategoriesPage() {
   const { user } = useAuth();
@@ -15,7 +16,13 @@ export default function CatalogCategoriesPage() {
   const [editing, setEditing] = useState(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [keyword, setKeyword] = useState('');
   const [form] = Form.useForm();
+  const visibleRows = useMemo(() => {
+    const normalized = keyword.trim().toLocaleLowerCase('vi');
+    if (!normalized) return rows;
+    return rows.filter((row) => `${row.name || ''} ${row.description || ''}`.toLocaleLowerCase('vi').includes(normalized));
+  }, [keyword, rows]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -29,7 +36,8 @@ export default function CatalogCategoriesPage() {
 
   function showEditor(category = null) {
     setEditing(category);
-    form.setFieldsValue(category || { name: '', description: '', imageUrl: '', sortOrder: 0 });
+    const nextSortOrder = rows.reduce((maximum, row) => Math.max(maximum, Number(row.sortOrder) || 0), -1) + 1;
+    form.setFieldsValue(category || { name: '', description: '', imageUrl: '', sortOrder: nextSortOrder });
     setOpen(true);
   }
 
@@ -58,18 +66,21 @@ export default function CatalogCategoriesPage() {
     finally { setBusy(false); }
   }
 
-  return <main style={{ maxWidth: 1180, margin: '0 auto', padding: 24 }}>
+  return <main className="admin-content-page" style={{ maxWidth: 1180, margin: '0 auto', padding: 24 }}>
     <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
       <div><h1>Danh mục cửa hàng</h1><p>Danh mục thuộc cửa hàng của bạn; ẩn danh mục không xóa túi hay lịch sử tồn kho.</p></div>
       {owner && <Button type="primary" icon={<PlusOutlined />} onClick={() => showEditor()}>Thêm danh mục</Button>}
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-    <Table rowKey="id" loading={loading} dataSource={rows} columns={[
-      { title: 'Ảnh', dataIndex: 'imageUrl', render: (value) => value
-        ? <Image src={resolveImageUrl(value)} alt="" width={56} height={42} style={{ objectFit: 'cover' }} />
-        : '—' },
+    <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm theo tên hoặc mô tả danh mục"
+      value={keyword} onChange={(event) => setKeyword(event.target.value)} style={{ maxWidth: 420, marginBottom: 16 }} />
+    <Table rowKey="id" loading={loading} dataSource={visibleRows} columns={[
+      { title: 'Ảnh', dataIndex: 'imageUrl', width: 100, render: (value) => value
+        ? <img className="catalog-category-table-image" src={resolveImageUrl(value)} alt="" />
+        : <span className="catalog-category-table-image-empty">Chưa có ảnh</span> },
       { title: 'Tên danh mục', dataIndex: 'name' },
       { title: 'Mô tả', dataIndex: 'description', ellipsis: true },
+      { title: 'Số túi', dataIndex: 'batchCount', width: 110, render: (value) => <Tag>{value ?? 0} túi</Tag> },
       { title: 'Thứ tự', dataIndex: 'sortOrder' },
       { title: 'Trạng thái', render: (_, row) => <Tag color={row.active ? 'green' : 'default'}>{row.active ? 'Đang dùng' : 'Đã ẩn'}</Tag> },
       ...(owner ? [{ title: 'Thao tác', render: (_, row) => row.active && <Space>

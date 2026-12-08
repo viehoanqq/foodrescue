@@ -37,7 +37,8 @@ public class CategoryController {
     @GetMapping("/api/store/categories")
     @SecurityRequirement(name = "bearerAuth")
     public List<CategoryResponse> listMine(@AuthenticationPrincipal AuthenticatedUser user) {
-        return categories.listMine(actor(user)).stream().map(CategoryResponse::from).toList();
+        return categories.listMine(actor(user)).stream()
+                .map(category -> CategoryResponse.from(category, categories.batchCount(category.id()))).toList();
     }
 
     @PostMapping("/api/store/categories")
@@ -108,10 +109,14 @@ public class CategoryController {
     }
 
     public record CategoryResponse(Long id, Long storeId, String name, String description,
-                                   String imageUrl, int sortOrder, boolean active) {
+                                   String imageUrl, int sortOrder, boolean active, long batchCount) {
         static CategoryResponse from(Category c) {
             return new CategoryResponse(c.id(), c.storeId(), c.name(), c.description(), c.imageUrl(),
-                    c.sortOrder(), c.active());
+                    c.sortOrder(), c.active(), 0);
+        }
+        static CategoryResponse from(Category c, long batchCount) {
+            return new CategoryResponse(c.id(), c.storeId(), c.name(), c.description(), c.imageUrl(),
+                    c.sortOrder(), c.active(), batchCount);
         }
     }
 }

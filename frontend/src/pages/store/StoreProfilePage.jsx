@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Descriptions, Form, Image, Input, InputNumber, Modal, Row, Spin, Tag, TimePicker } from 'antd';
+import { Alert, Button, Card, Col, Descriptions, Form, Input, InputNumber, Modal, Row, Spin, Tag, TimePicker, Upload } from 'antd';
+import { ShopOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { storeApi } from '../../services/storeApi';
 import { confirmDialog, toast } from '../../components/feedback';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import './storePages.css';
 
 const statusText = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Bị từ chối', LOCKED: 'Đã khóa' };
@@ -13,6 +15,8 @@ export default function StoreProfilePage() {
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [form] = Form.useForm();
   useEffect(() => {
     let active = true;
@@ -21,6 +25,9 @@ export default function StoreProfilePage() {
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
+  useEffect(() => () => {
+    if (imagePreview.startsWith('blob:')) URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
   function openEditor() {
     form.setFieldsValue({
       name: profile.name, description: profile.description, phone: profile.phone,
@@ -29,6 +36,8 @@ export default function StoreProfilePage() {
       closeTime: dayjs(`2000-01-01T${profile.closeTime}`),
       bankName: profile.bankName, bankAccountNo: '', bankAccountName: profile.bankAccountName,
     });
+    setImageFile(null);
+    setImagePreview(profile.imageUrl ? resolveImageUrl(profile.imageUrl) : '');
     setEditOpen(true);
   }
   async function save(values) {
@@ -42,9 +51,11 @@ export default function StoreProfilePage() {
     }
     setSaving(true);
     try {
-      const updated = await storeApi.updateProfile(request);
+      let updated = await storeApi.updateProfile(request);
+      if (imageFile) updated = await storeApi.updateProfileImage(imageFile);
       setProfile(updated);
       setEditOpen(false);
+      setImageFile(null);
       toast.success('Đã cập nhật hồ sơ cửa hàng');
     } catch (failure) { toast.error(failure.message || 'Không cập nhật được hồ sơ'); }
     finally { setSaving(false); }
@@ -53,10 +64,16 @@ export default function StoreProfilePage() {
     {loading ? <div className="store-center"><Spin size="large" /></div> : error ? <Alert type="error" showIcon message={error} /> : <>
       {profile.status !== 'APPROVED' && <Alert style={{ marginBottom: 20 }} type="warning" showIcon message={`Trạng thái: ${statusText[profile.status] || profile.status}`} description={profile.rejectReason || 'Cửa hàng chưa thể bán túi giải cứu.'} />}
       <Card className="store-card" title="Thông tin cửa hàng" extra={<Button type="primary" onClick={openEditor}>Chỉnh sửa hồ sơ</Button>}>
-        {profile.imageUrl && <Image src={profile.imageUrl} alt={profile.name} className="store-profile-image" />}
+        <div className="store-profile-summary">
+          {profile.imageUrl ? <img src={resolveImageUrl(profile.imageUrl)} alt={profile.name} className="store-profile-image" />
+            : <div className="store-profile-placeholder"><ShopOutlined /></div>}
+          <div className="store-profile-summary-copy">
+            <Tag color={profile.status === 'APPROVED' ? 'green' : 'gold'}>{statusText[profile.status] || profile.status}</Tag>
+            <h2>{profile.name}</h2>
+            <p>{profile.description || profile.address}</p>
+          </div>
+        </div>
         <Descriptions column={{ xs: 1, sm: 2 }} bordered items={[
-          { key: 'name', label: 'Tên cửa hàng', children: profile.name },
-          { key: 'status', label: 'Trạng thái', children: <Tag color={profile.status === 'APPROVED' ? 'green' : 'gold'}>{statusText[profile.status] || profile.status}</Tag> },
           { key: 'phone', label: 'Số điện thoại', children: profile.phone },
           { key: 'hours', label: 'Giờ hoạt động', children: `${profile.openTime?.slice(0, 5)} – ${profile.closeTime?.slice(0, 5)}` },
           { key: 'address', label: 'Địa chỉ', span: 2, children: profile.address },
@@ -74,6 +91,23 @@ export default function StoreProfilePage() {
         onOk={() => form.submit()} okText="Lưu thay đổi" confirmLoading={saving} destroyOnClose>
         <Form form={form} layout="vertical" onFinish={(values) => confirmDialog({ title: 'Lưu thay đổi hồ sơ cửa hàng?',
           content: 'Thông tin mới sẽ hiển thị trên trang cửa hàng.', okText: 'Lưu thay đổi', cancelText: 'Kiểm tra lại', tone: 'eco', onOk: () => save(values) })}>
+          <div className="store-profile-image-editor">
+            {imagePreview ? <img src={imagePreview} alt="Ảnh cửa hàng" /> : <div className="store-profile-placeholder"><ShopOutlined /></div>}
+            <div>
+              <Form.Item label="Ảnh cửa hàng">
+                <Upload accept="image/jpeg,image/png,image/webp" maxCount={1} showUploadList={false}
+                  beforeUpload={(file) => {
+                    if (file.size > 5 * 1024 * 1024) { toast.error('Ảnh cửa hàng không được vượt quá 5 MB'); return Upload.LIST_IGNORE; }
+                    setImageFile(file);
+                    setImagePreview(URL.createObjectURL(file));
+                    return false;
+                  }}>
+                  <Button icon={<UploadOutlined />}>{imageFile ? 'Chọn ảnh khác' : 'Đổi ảnh cửa hàng'}</Button>
+                </Upload>
+                <small>JPEG, PNG hoặc WebP, tối đa 5 MB.</small>
+              </Form.Item>
+            </div>
+          </div>
           <Row gutter={16}><Col xs={24} sm={12}><Form.Item name="name" label="Tên cửa hàng" rules={[{ required: true, whitespace: true }, { max: 150 }]}><Input maxLength={150} /></Form.Item></Col>
             <Col xs={24} sm={12}><Form.Item name="phone" label="Số điện thoại" rules={[{ required: true, whitespace: true }, { max: 20 }]}><Input maxLength={20} /></Form.Item></Col></Row>
           <Form.Item name="description" label="Giới thiệu" rules={[{ max: 1000 }]}><Input.TextArea rows={3} maxLength={1000} showCount /></Form.Item>

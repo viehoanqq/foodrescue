@@ -15,6 +15,11 @@ export const storeApi = {
   createReview: (id, values) => api.post(`/stores/${id}/reviews`, values),
   profile: () => api.get('/store/profile'),
   updateProfile: (values) => api.put('/store/profile', values),
+  updateProfileImage: (image) => {
+    const form = new FormData();
+    form.append('image', image);
+    return api.put('/store/profile/image', form);
+  },
   staff: (params) => api.get('/store/staff', { params }),
   createStaff: (values) => api.post('/store/staff', values),
   updateStaff: (id, values) => api.put(`/store/staff/${id}`, values),

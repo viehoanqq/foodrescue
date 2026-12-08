@@ -13,6 +13,7 @@ public interface IStoreRepository {
     Optional<StoreView.Registration> findRegistration(Long ownerId);
     Optional<StoreView.Profile> findProfileByOwnerId(Long ownerId);
     StoreView.Profile updateProfile(Long ownerId, StoreProfileUpdate input);
+    StoreView.Profile updateProfileImage(Long ownerId, String imageUrl);
     Optional<StoreView.Detail> findApprovedById(Long storeId);
     StoreView.Page findApproved(BigDecimal latitude, BigDecimal longitude, BigDecimal radiusKm,
                                 String keyword, int page, int size);

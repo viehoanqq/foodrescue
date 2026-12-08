@@ -59,6 +59,11 @@ public class CategoryUseCase {
     }
 
     @Transactional(readOnly = true)
+    public long batchCount(Long categoryId) {
+        return categories.countBatches(categoryId);
+    }
+
+    @Transactional(readOnly = true)
     public List<Category> listAdmin(Long storeId) {
         requireStoreId(storeId);
         return categories.findAllByStore(storeId);

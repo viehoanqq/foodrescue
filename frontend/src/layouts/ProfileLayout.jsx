@@ -1,12 +1,14 @@
-import { Menu, Select, Typography } from 'antd';
-import { EnvironmentOutlined, InboxOutlined, LockOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
+import { Button, Dropdown, Menu, Typography } from 'antd';
+import { DownOutlined, EnvironmentOutlined, InboxOutlined, LockOutlined, LogoutOutlined, ShopOutlined, UserOutlined } from '@ant-design/icons';
 import { useAuth } from '../auth/AuthProvider';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { loginForRole } from '../routes/paths';
+import { confirmDialog } from '../components/feedback';
 import './layout.css';
 
 export default function ProfileLayout() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
   const selected = location.pathname.startsWith('/me/orders')
     ? '/me/orders'
@@ -27,6 +29,18 @@ export default function ProfileLayout() {
       ? [{ key: '/me/store', icon: <ShopOutlined />, label: 'Cửa hàng của tôi' }]
       : []),
   ];
+  function signOut() {
+    confirmDialog({ title: 'Đăng xuất khỏi tài khoản?', content: 'Bạn sẽ cần đăng nhập lại để tiếp tục.',
+      okText: 'Đăng xuất', cancelText: 'Ở lại', onOk: () => {
+        logout();
+        navigate(loginForRole(user?.role), { replace: true });
+      } });
+  }
+  const mobileItems = [
+    ...visibleItems.map(({ key, icon, label }) => ({ key, icon, label, onClick: () => navigate(key) })),
+    { type: 'divider' },
+    { key: 'logout', icon: <LogoutOutlined />, label: 'Đăng xuất', onClick: signOut },
+  ];
 
   return (
     <div className="account-layout">
@@ -35,9 +49,13 @@ export default function ProfileLayout() {
           <Typography.Text type="secondary">TÀI KHOẢN CỦA TÔI</Typography.Text>
           <Menu mode="inline" selectedKeys={[selected]} items={visibleItems} onClick={({ key }) => navigate(key)} />
         </div>
-        <Select className="account-aside-mobile" aria-label="Điều hướng tài khoản" value={selected}
-          options={visibleItems.map(({ key, label }) => ({ value: key, label }))}
-          onChange={value => navigate(value)} />
+        <div className="account-aside-mobile-dropdown">
+          <Dropdown menu={{ items: mobileItems }} trigger={['click']} placement="bottomLeft">
+            <Button className="account-aside-mobile" aria-label="Điều hướng tài khoản">
+              {visibleItems.find((item) => item.key === selected)?.label || 'Tài khoản'}<DownOutlined />
+            </Button>
+          </Dropdown>
+        </div>
       </aside>
       <section className="account-content"><Outlet /></section>
     </div>

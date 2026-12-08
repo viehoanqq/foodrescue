@@ -39,6 +39,23 @@ public class InternalUserController {
                 user.tokenVersion(), user.mustChangePassword());
     }
 
+    @GetMapping("/internal/users/{id}/contact")
+    public UserContact contact(@RequestHeader("X-Internal-Key") String key, @PathVariable Long id) {
+        verifier.verify(key);
+        var user = service.find(id);
+        return new UserContact(user.id(), user.fullName(), user.phone());
+    }
+
+    @PostMapping("/internal/users/contacts")
+    public UserContacts contacts(@RequestHeader("X-Internal-Key") String key,
+                                 @RequestBody UserContactsRequest request) {
+        verifier.verify(key);
+        if (request == null || request.ids() == null || request.ids().size() > 100)
+            throw new IllegalArgumentException("Danh sách khách hàng không hợp lệ");
+        return new UserContacts(request.ids().stream().distinct().map(service::find)
+                .map(user -> new UserContact(user.id(), user.fullName(), user.phone())).toList());
+    }
+
     @GetMapping("/internal/users/count")
     public IdentityService.UserCounts count(@RequestHeader("X-Internal-Key") String key) {
         verifier.verify(key);
@@ -104,6 +121,9 @@ public class InternalUserController {
 
     public record UserStatus(Long userId, String status, String role, String fullName, Long storeId,
                              long tokenVersion, boolean mustChangePassword) {}
+    public record UserContact(Long userId, String fullName, String phone) {}
+    public record UserContactsRequest(java.util.List<Long> ids) {}
+    public record UserContacts(java.util.List<UserContact> contacts) {}
     public record CreateStaffRequest(@NotNull @Positive Long actorId, @NotNull @Positive Long storeId,
                                      @NotBlank @Email @Size(max = 100) String email,
                                      @NotBlank @Size(max = 100) String fullName,

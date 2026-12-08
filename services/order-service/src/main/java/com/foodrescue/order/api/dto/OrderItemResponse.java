@@ -7,5 +7,11 @@ public record OrderItemResponse(
         Long batchId,
         Integer quantity,
         BigDecimal unitPrice,
-        BigDecimal subtotal
-) {}
+        BigDecimal subtotal,
+        String batchTitle,
+        String imageUrl
+) {
+    public OrderItemResponse(Long id, Long batchId, Integer quantity, BigDecimal unitPrice, BigDecimal subtotal) {
+        this(id, batchId, quantity, unitPrice, subtotal, null, null);
+    }
+}

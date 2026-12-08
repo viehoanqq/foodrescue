@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Image, Input, InputNumber, Modal, Pagination, Select, Space, Table, Tag, message } from 'antd';
 import { CopyOutlined, HistoryOutlined, PlusOutlined } from '@ant-design/icons';
 import { useAuth } from '../../auth/AuthProvider';
@@ -51,8 +51,10 @@ export default function StoreCatalogPage() {
   const [form] = Form.useForm();
   const [stockForm] = Form.useForm();
   const [cancelForm] = Form.useForm();
+  const loadSequence = useRef(0);
 
   const load = useCallback(async () => {
+    const sequence = ++loadSequence.current;
     setLoading(true);
     setError('');
     try {
@@ -65,14 +67,29 @@ export default function StoreCatalogPage() {
           keyword: batchKeyword || undefined,
         }),
       ]);
-      setCategories(categoryRows.filter((category) => category.active));
-      setRows(batchPageResult.content || []);
-      setBatchTotal(batchPageResult.totalElements || 0);
-    } catch (failure) { setError(failure.message || 'Không tải được túi và danh mục'); }
-    finally { setLoading(false); }
+      if (sequence === loadSequence.current) {
+        setCategories(categoryRows.filter((category) => category.active));
+        setRows(batchPageResult.content || []);
+        setBatchTotal(batchPageResult.totalElements || 0);
+      }
+    } catch (failure) {
+      if (sequence === loadSequence.current) setError(failure.message || 'Không tải được túi và danh mục');
+    } finally {
+      if (sequence === loadSequence.current) setLoading(false);
+    }
   }, [batchKeyword, batchPage, batchStatus]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      const nextKeyword = batchSearchInput.trim();
+      if (nextKeyword !== batchKeyword) {
+        setBatchKeyword(nextKeyword);
+        setBatchPage(0);
+      }
+    }, 250);
+    return () => clearTimeout(timeout);
+  }, [batchSearchInput, batchKeyword]);
 
   function showEditor(batch = null) {
     setEditing(batch);
@@ -190,16 +207,16 @@ export default function StoreCatalogPage() {
     </Space> },
   ];
 
-  return <main style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
+  return <main className="admin-content-page" style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
     <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
-      <div><h1>Túi giải cứu của cửa hàng</h1><p>Điều chỉnh tồn luôn tạo một dòng sổ kho; không sửa/xóa lịch sử.</p></div>
+      <div><h1>Túi giải cứu của cửa hàng</h1></div>
       {owner && <Button type="primary" icon={<PlusOutlined />} disabled={!categories.length} onClick={() => showEditor()}>Tạo túi</Button>}
     </Space>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     <Space wrap style={{ marginBottom: 16 }}>
       <Input.Search allowClear placeholder="Tìm tên túi" value={batchSearchInput}
         onChange={(event) => setBatchSearchInput(event.target.value)}
-        onSearch={(value) => { setBatchKeyword(value.trim()); setBatchPage(0); }} />
+        onSearch={(value) => { setBatchSearchInput(value); setBatchKeyword(value.trim()); setBatchPage(0); }} />
       <Select aria-label="Lọc trạng thái túi" value={batchStatus}
         onChange={(value) => { setBatchStatus(value); setBatchPage(0); }}
         options={[
@@ -207,7 +224,7 @@ export default function StoreCatalogPage() {
           ...Object.entries(states).map(([value, label]) => ({ value, label })),
         ]} />
     </Space>
-    <Table rowKey="id" loading={loading} dataSource={rows} columns={columns} scroll={{ x: 1000 }} />
+    <Table rowKey="id" loading={loading} dataSource={rows} columns={columns} pagination={false} scroll={{ x: 1000 }} />
     <Pagination current={batchPage + 1} pageSize={20} total={batchTotal} showSizeChanger={false}
       onChange={(current) => setBatchPage(current - 1)} style={{ marginTop: 16, textAlign: 'right' }} />
 

@@ -66,6 +66,7 @@ switch ($Service) {
         Set-LocalEnv 'DB_USERNAME' 'finance_app'
         Set-LocalEnv 'DB_PASSWORD' $settings['FINANCE_DB_PASSWORD']
         Set-LocalEnv 'FINANCE_STORE_API_KEY' $settings['FINANCE_STORE_API_KEY']
+        Set-LocalEnv 'PAYMENT_SIMULATION_ENABLED' $(if ($settings.ContainsKey('PAYMENT_SIMULATION_ENABLED')) { $settings['PAYMENT_SIMULATION_ENABLED'] } else { 'true' })
         Set-LocalEnv 'ORDER_SERVICE_URL' 'http://localhost:8085'
         Set-LocalEnv 'STORE_SERVICE_URL' 'http://localhost:8083'
     }
