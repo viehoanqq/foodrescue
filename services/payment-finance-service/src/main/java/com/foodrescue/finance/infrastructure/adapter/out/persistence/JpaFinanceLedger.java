@@ -64,6 +64,19 @@ public class JpaFinanceLedger implements FinanceLedger {
             String url,
             LocalDateTime expires,
             UUID correlation) {
+        return createPayment(intent, key, txnRef, url, expires, "VNPAY", correlation);
+    }
+
+    @Override
+    @Transactional
+    public Link createPayment(
+            Intent intent,
+            String key,
+            String txnRef,
+            String url,
+            LocalDateTime expires,
+            String paymentMethod,
+            UUID correlation) {
         lock("payment-key:" + intent.customerId() + ":" + key);
         lock("order:" + intent.orderId());
         Link old = existing(intent.customerId(), key, intent.orderId());
@@ -78,6 +91,7 @@ public class JpaFinanceLedger implements FinanceLedger {
         payment.setCustomerId(intent.customerId());
         payment.setAmount(intent.totalAmount());
         payment.setTxnRef(txnRef);
+        payment.setPaymentMethod(paymentMethod);
         payment.setIdempotencyKey(key);
         payment.setPaymentUrl(url);
         var gatewayDate = java.util.regex.Pattern.compile("[?&]vnp_CreateDate=([0-9]{14})(?:&|$)").matcher(url);
@@ -135,6 +149,7 @@ public class JpaFinanceLedger implements FinanceLedger {
         payload.put("paymentId", id);
         payload.put("orderId", order);
         payload.put("txnRef", c.txnRef());
+        payload.put("paymentMethod", payment.getPaymentMethod());
         if (c.success()) {
             payload.put("amount", c.amount());
             payload.put("gatewayTxnNo", c.gatewayTxnNo());
@@ -198,6 +213,7 @@ WHERE payment_reconciliations.state<>'MANUAL_REVIEW' RETURNING payment_id
         view.put("orderId", p.getOrderId());
         view.put("amount", p.getAmount());
         view.put("txnRef", p.getTxnRef());
+        view.put("paymentMethod", p.getPaymentMethod());
         view.put("status", p.getStatus());
         var review = db.queryForList("SELECT state,last_code FROM payment_reconciliations WHERE payment_id=?", p.getId());
         view.put("reconciliationState", review.isEmpty() ?

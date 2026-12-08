@@ -92,6 +92,13 @@ public class BatchManagementController {
         return BatchResponse.from(batches.cancel(actor(user), id, request.reason(), false));
     }
 
+    @PostMapping("/api/store/batches/{id}/soft-delete")
+    @SecurityRequirement(name = "bearerAuth")
+    public BatchResponse softDelete(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                    @Valid @RequestBody CancelBatchRequest request) {
+        return BatchResponse.from(batches.softDelete(actor(user), id, request.reason(), false));
+    }
+
     @GetMapping("/api/admin/batches")
     @SecurityRequirement(name = "bearerAuth")
     public PageResponse<BatchResponse> listAdmin(@RequestParam(required = false) Long storeId,
@@ -107,6 +114,13 @@ public class BatchManagementController {
     public BatchResponse cancelAdmin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
                                      @Valid @RequestBody CancelBatchRequest request) {
         return BatchResponse.from(batches.cancel(actor(user), id, request.reason(), true));
+    }
+
+    @PostMapping("/api/admin/batches/{id}/soft-delete")
+    @SecurityRequirement(name = "bearerAuth")
+    public BatchResponse softDeleteAdmin(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable Long id,
+                                         @Valid @RequestBody CancelBatchRequest request) {
+        return BatchResponse.from(batches.softDelete(actor(user), id, request.reason(), true));
     }
 
     private static Actor actor(AuthenticatedUser user) {

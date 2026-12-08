@@ -17,6 +17,12 @@ public interface FinanceLedger {
             LocalDateTime expires,
             UUID correlation);
 
+    default Link createPayment(
+            Intent intent, String key, String txnRef, String url, LocalDateTime expires,
+            String paymentMethod, UUID correlation) {
+        return createPayment(intent, key, txnRef, url, expires, correlation);
+    }
+
     Map<String, String> ipn(Callback callback, UUID correlation);
 
     Map<String, Object> paymentStatus(long order);

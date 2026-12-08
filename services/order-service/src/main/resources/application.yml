@@ -36,3 +36,4 @@ app:
   jwt:
     secret: ${JWT_SECRET:3qCTqWepEe1ycaz_ge8zYdxG9okY9nQNVhMBU-jPJCcBgrffhw7dJlrfmE6s5wPW}
   identity-service-url: ${IDENTITY_SERVICE_URL:http://localhost:8082}
+  finance-service-url: ${FINANCE_SERVICE_URL:http://localhost:8086}

@@ -28,7 +28,8 @@ public record OrderResponse(
         Long aggregateVersion,
         List<OrderItemResponse> items,
         String customerName,
-        String customerPhone
+        String customerPhone,
+        String paymentMethod
 ) {
     public OrderResponse(Long id, String orderCode, Long customerId, Long storeId, Integer itemCount,
             BigDecimal totalAmount, BigDecimal commissionRate, BigDecimal commissionAmount, BigDecimal storeEarning,
@@ -37,6 +38,6 @@ public record OrderResponse(
             UUID reservationId, Long aggregateVersion, List<OrderItemResponse> items) {
         this(id, orderCode, customerId, storeId, itemCount, totalAmount, commissionRate, commissionAmount,
                 storeEarning, pickupStart, pickupEnd, pickupCode, status, paymentStatus, cancelReason,
-                paymentExpiresAt, completedAt, createdAt, reservationId, aggregateVersion, items, null, null);
+                paymentExpiresAt, completedAt, createdAt, reservationId, aggregateVersion, items, null, null, null);
     }
 }

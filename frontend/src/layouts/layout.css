@@ -66,6 +66,9 @@
 .admin-content-page .ant-table-content, .admin-users-panel .ant-table-content { overflow-x: auto !important; }
 .store-page .ant-table-cell, .admin-page .ant-table-cell,
 .admin-content-page .ant-table-cell, .admin-users-panel .ant-table-cell { overflow-wrap: normal; }
+.admin-content-page .catalog-category-table .ant-table-content { overflow-x: hidden !important; }
+.admin-content-page .catalog-category-table table { width: 100%; table-layout: fixed; }
+.admin-content-page .catalog-category-table .ant-table-cell { overflow-wrap: anywhere; }
 .store-page .ant-pagination, .admin-page .ant-pagination,
 .admin-content-page .ant-pagination, .admin-users-panel .ant-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; }
 .store-page .ant-modal, .admin-page .ant-modal,
@@ -105,6 +108,9 @@
     width: max-content;
     min-width: 100%;
   }
+  .admin-content-page .catalog-category-table .ant-table-content { overflow-x: auto !important; }
+  .admin-content-page .catalog-category-table table { width: max-content; table-layout: auto; }
+  .admin-content-page .catalog-category-table .ant-table-cell { overflow-wrap: normal; }
   .store-page .ant-table-pagination, .admin-page .ant-table-pagination,
   .admin-content-page .ant-table-pagination, .admin-users-panel .ant-table-pagination { margin-block: 12px; }
   .store-page .ant-modal-wrap, .admin-page .ant-modal-wrap,

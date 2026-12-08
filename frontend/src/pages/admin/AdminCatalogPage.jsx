@@ -111,15 +111,15 @@ export default function AdminCatalogPage() {
     finally { setBusy(false); }
   }
 
-  async function doCancelBatch(values) {
+  async function doSoftDeleteBatch(values) {
     setBusy(true);
     try {
-      await catalogApi.cancelAdminBatch(cancelBatch.id, values.reason.trim());
+      await catalogApi.softDeleteAdminBatch(cancelBatch.id, values.reason.trim());
       setCancelBatch(null);
       cancelForm.resetFields();
       await loadCatalog();
-      message.success('Đã hủy túi và ghi sổ kho');
-    } catch (failure) { message.error(failure.message || 'Không hủy được túi'); }
+      message.success('Đã xóa mềm túi và ghi sổ kho');
+    } catch (failure) { message.error(failure.message || 'Không xóa mềm được túi'); }
     finally { setBusy(false); }
   }
 
@@ -150,9 +150,11 @@ export default function AdminCatalogPage() {
     } },
     { title: 'Cửa hàng', dataIndex: 'storeId' },
     { title: 'Tồn', render: (_, row) => `${row.remainingQuantity} / ${row.quantity}` },
-    { title: 'Trạng thái', dataIndex: 'status' },
+    { title: 'Trạng thái', dataIndex: 'status', render: (value, row) => row.deleted
+      ? <Tag>Đã xóa mềm</Tag>
+      : <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{value}</Tag> },
     { title: 'Thao tác', render: (_, row) => !row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status) && <Button danger
-      onClick={() => { setCancelBatch(row); cancelForm.resetFields(); }}>Hủy túi</Button> },
+      onClick={() => { setCancelBatch(row); cancelForm.resetFields(); }}>Xóa mềm</Button> },
   ];
 
   function clearBatchFilters() {
@@ -221,11 +223,11 @@ export default function AdminCatalogPage() {
         <Form.Item name="sortOrder" label="Thứ tự"><InputNumber min={0} max={9999} style={{ width: '100%' }} /></Form.Item>
       </Form>
     </Modal>
-    <Modal title={`Hủy túi "${cancelBatch?.title || ''}"?`} open={Boolean(cancelBatch)} onCancel={() => setCancelBatch(null)}
+    <Modal title={`Xóa mềm túi "${cancelBatch?.title || ''}"?`} open={Boolean(cancelBatch)} onCancel={() => setCancelBatch(null)}
       onOk={() => cancelForm.submit()} confirmLoading={busy} destroyOnClose>
-      <p>Tồn còn lại sẽ được ghi là REMOVED. Túi, reservations và lịch sử vẫn được lưu.</p>
-      <Form form={cancelForm} layout="vertical" onFinish={doCancelBatch}>
-        <Form.Item name="reason" label="Lý do hủy" rules={[{ required: true, whitespace: true }, { max: 255 }]}>
+      <p>Túi sẽ được ẩn khỏi danh sách bán. Tồn còn lại được ghi vào sổ kho; thông tin và lịch sử vẫn được giữ.</p>
+      <Form form={cancelForm} layout="vertical" onFinish={doSoftDeleteBatch}>
+        <Form.Item name="reason" label="Lý do xóa mềm" rules={[{ required: true, whitespace: true }, { max: 255 }]}>
           <Input.TextArea maxLength={255} rows={3} />
         </Form.Item>
       </Form>

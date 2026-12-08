@@ -31,6 +31,9 @@ public class PaymentEntity {
     @Column(name = "bank_code", length = 20)
     private String bankCode;
 
+    @Column(name = "payment_method", nullable = false, length = 20)
+    private String paymentMethod = "VNPAY";
+
     @Column(name = "response_code", length = 10)
     private String responseCode;
 
@@ -90,6 +93,9 @@ public class PaymentEntity {
     public void setBankCode(String bankCode) {
         this.bankCode = bankCode;
     }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
 
     public String getResponseCode() {
         return responseCode;

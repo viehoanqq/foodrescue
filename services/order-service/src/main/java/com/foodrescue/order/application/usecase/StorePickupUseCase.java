@@ -9,6 +9,7 @@ import com.foodrescue.order.api.dto.PickupLookupResponse;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.application.port.out.ICustomerDirectoryPort;
 import com.foodrescue.order.application.port.out.IBatchDirectoryPort;
+import com.foodrescue.order.application.port.out.IPaymentDirectoryPort;
 import com.foodrescue.order.domain.exception.OrderException;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
@@ -31,6 +32,7 @@ public class StorePickupUseCase {
     private final IOutboxPort outboxPort;
     private final ICustomerDirectoryPort customers;
     private final IBatchDirectoryPort batchDirectory;
+    private final IPaymentDirectoryPort payments;
 
     @Value("${app.order.pickup-grace-minutes:30}")
     private int pickupGraceMinutes;
@@ -39,7 +41,16 @@ public class StorePickupUseCase {
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IOutboxPort outboxPort) {
-        this(orderRepository, orderItemRepository, outboxPort, null, null);
+        this(orderRepository, orderItemRepository, outboxPort, null, null, null);
+    }
+
+    public StorePickupUseCase(
+            SpringDataOrderRepository orderRepository,
+            SpringDataOrderItemRepository orderItemRepository,
+            IOutboxPort outboxPort,
+            ICustomerDirectoryPort customers,
+            IBatchDirectoryPort batchDirectory) {
+        this(orderRepository, orderItemRepository, outboxPort, customers, batchDirectory, null);
     }
 
     @Autowired
@@ -48,12 +59,14 @@ public class StorePickupUseCase {
             SpringDataOrderItemRepository orderItemRepository,
             IOutboxPort outboxPort,
             ICustomerDirectoryPort customers,
-            IBatchDirectoryPort batchDirectory) {
+            IBatchDirectoryPort batchDirectory,
+            IPaymentDirectoryPort payments) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.outboxPort = outboxPort;
         this.customers = customers;
         this.batchDirectory = batchDirectory;
+        this.payments = payments;
     }
 
     @Transactional(readOnly = true)
@@ -80,7 +93,7 @@ public class StorePickupUseCase {
         if (!order.getStoreId().equals(storeId)) {
             throw OrderException.forbidden("Đơn hàng không thuộc cửa hàng này");
         }
-        return toStoreOrderResponse(order);
+        return toStoreOrderResponse(order, true);
     }
 
     @Transactional(readOnly = true)
@@ -213,13 +226,25 @@ public class StorePickupUseCase {
     }
 
     private OrderResponse toStoreOrderResponse(OrderEntity order) {
+        return toStoreOrderResponse(order, false);
+    }
+
+    private OrderResponse toStoreOrderResponse(OrderEntity order, boolean includePaymentMethod) {
         List<Long> batchIds = orderItemRepository.findByOrderId(order.getId()).stream()
                 .map(OrderItemEntity::getBatchId).distinct().toList();
         var contacts = customers == null ? java.util.Map.<Long, ICustomerDirectoryPort.CustomerContact>of()
                 : customers.findContacts(List.of(order.getCustomerId()));
         var batchDetails = batchDirectory == null ? java.util.Map.<Long, IBatchDirectoryPort.BatchDetails>of()
                 : batchDirectory.findDetails(batchIds);
-        return toStoreOrderResponse(order, contacts, batchDetails);
+        OrderResponse response = toStoreOrderResponse(order, contacts, batchDetails);
+        String paymentMethod = includePaymentMethod && payments != null
+                ? payments.findPaymentMethod(order.getId()) : null;
+        return new OrderResponse(response.id(), response.orderCode(), response.customerId(), response.storeId(),
+                response.itemCount(), response.totalAmount(), response.commissionRate(), response.commissionAmount(),
+                response.storeEarning(), response.pickupStart(), response.pickupEnd(), response.pickupCode(),
+                response.status(), response.paymentStatus(), response.cancelReason(), response.paymentExpiresAt(),
+                response.completedAt(), response.createdAt(), response.reservationId(), response.aggregateVersion(),
+                response.items(), response.customerName(), response.customerPhone(), paymentMethod);
     }
 
     private OrderResponse toStoreOrderResponse(OrderEntity order,
@@ -237,7 +262,8 @@ public class StorePickupUseCase {
                 response.storeEarning(), response.pickupStart(), response.pickupEnd(), response.pickupCode(),
                 response.status(), response.paymentStatus(), response.cancelReason(), response.paymentExpiresAt(),
                 response.completedAt(), response.createdAt(), response.reservationId(), response.aggregateVersion(),
-                enrichedItems, contact == null ? null : contact.fullName(), contact == null ? null : contact.phone());
+                enrichedItems, contact == null ? null : contact.fullName(), contact == null ? null : contact.phone(),
+                response.paymentMethod());
     }
 
     public OrderResponse toOrderResponse(OrderEntity o) {

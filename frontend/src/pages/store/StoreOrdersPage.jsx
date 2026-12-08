@@ -28,6 +28,13 @@ const paymentStatusMeta = {
   REFUNDED: { label: 'Đã hoàn tiền', color: 'purple' },
 };
 
+const paymentMethodNames = {
+  VNPAY: 'VNPay',
+  MOMO: 'Ví MoMo',
+  ZALOPAY: 'ZaloPay',
+  VIETQR: 'VietQR',
+};
+
 function OrderStatusTag({ value }) {
   const meta = orderStatusMeta[value];
   return <Tag className={value === 'CONFIRMED' ? 'store-order-tag-pickup' : 'store-order-tag-muted'}>{meta?.label || value || 'Không rõ'}</Tag>;
@@ -213,8 +220,10 @@ export function StoreOrderDetailPage() {
 
       <Card className="store-card" title="Thông tin đơn hàng">
         <Descriptions bordered column={{ xs: 1, sm: 2 }} items={[
-          { key: 'customer', label: 'Khách hàng', children: order.customerName || `Khách #${order.customerId}` },
+          { key: 'customerId', label: 'Mã khách hàng', children: order.customerId ? `#${order.customerId}` : 'Không có dữ liệu' },
+          { key: 'customer', label: 'Tên khách hàng', children: order.customerName || 'Không có dữ liệu' },
           { key: 'customerPhone', label: 'Số điện thoại', children: order.customerPhone || 'Chưa cập nhật' },
+          { key: 'paymentMethod', label: 'Phương thức thanh toán', children: paymentMethodNames[order.paymentMethod] || order.paymentMethod || 'Không có dữ liệu' },
           { key: 'created', label: 'Ngày tạo', children: formatDateTime(order.createdAt) },
           { key: 'pickupWindow', label: 'Khung giờ nhận', children: `${formatDateTime(order.pickupStart)} → ${formatDateTime(order.pickupEnd)}` },
           { key: 'pickupCode', label: 'Mã nhận hàng', children: order.pickupCode || 'Chỉ cấp sau khi thanh toán' },
@@ -233,8 +242,8 @@ export function StoreOrderDetailPage() {
           dataSource={order.items || []}
           columns={[
             { title: 'Sản phẩm', render: (_, item) => <div className="store-order-product">
-              <img src={resolveImageUrl(item.imageUrl) || '/category-meal.svg'} alt="" />
-              <div><strong>{item.batchTitle || `Túi #${item.batchId}`}</strong><span>ID túi: #{item.batchId}</span></div>
+              <img src={resolveImageUrl(item.imageUrl) || '/category-meal.svg'} alt={item.batchTitle || `Túi #${item.batchId}`} />
+              <div><strong>{item.batchTitle || 'Túi giải cứu'}</strong><span>ID túi: #{item.batchId}</span></div>
             </div> },
             { title: 'Số lượng', dataIndex: 'quantity' },
             { title: 'Đơn giá', dataIndex: 'unitPrice', render: money },

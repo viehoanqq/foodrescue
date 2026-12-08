@@ -58,7 +58,7 @@ public class FinanceUseCase {
         if (expires.isAfter(now.plusMinutes(10))) expires = now.plusMinutes(10);
         String ref = UUID.randomUUID().toString().replace("-", "");
         String url = gateway.url(intent, ref, now, expires, ip);
-        return ledger.createPayment(intent, key, ref, url, expires, correlation);
+        return ledger.createPayment(intent, key, ref, url, expires, "VNPAY", correlation);
     }
 
     public Map<String, String> ipn(Map<String, String> params, UUID correlation) {
@@ -92,7 +92,7 @@ public class FinanceUseCase {
 
         String txnRef = old != null ? old.txnRef() : UUID.randomUUID().toString().replace("-", "");
         if (old == null) ledger.createPayment(intent, key, txnRef,
-                "SIMULATED://" + method + "/" + txnRef, intent.paymentExpiresAt(), correlation);
+                "SIMULATED://" + method + "/" + txnRef, intent.paymentExpiresAt(), method, correlation);
         ledger.ipn(new Callback(txnRef, intent.totalAmount(), "00", "00",
                 "SIM-" + txnRef, method, now), correlation);
         return ledger.paymentStatus(order);

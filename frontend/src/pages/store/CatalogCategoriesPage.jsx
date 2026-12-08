@@ -74,7 +74,7 @@ export default function CatalogCategoriesPage() {
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     <Input allowClear prefix={<SearchOutlined />} placeholder="Tìm theo tên hoặc mô tả danh mục"
       value={keyword} onChange={(event) => setKeyword(event.target.value)} style={{ maxWidth: 420, marginBottom: 16 }} />
-    <Table rowKey="id" loading={loading} dataSource={visibleRows} columns={[
+    <Table className="catalog-category-table" rowKey="id" loading={loading} dataSource={visibleRows} columns={[
       { title: 'Ảnh', dataIndex: 'imageUrl', width: 100, render: (value) => value
         ? <img className="catalog-category-table-image" src={resolveImageUrl(value)} alt="" />
         : <span className="catalog-category-table-image-empty">Chưa có ảnh</span> },

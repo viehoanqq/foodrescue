@@ -171,15 +171,24 @@ public class BatchManagementUseCase {
 
     @Transactional
     public RescueBatch cancel(Actor actor, Long batchId, String reason, boolean admin) {
+        return removeBatch(actor, batchId, reason, admin, false);
+    }
+
+    @Transactional
+    public RescueBatch softDelete(Actor actor, Long batchId, String reason, boolean admin) {
+        return removeBatch(actor, batchId, reason, admin, true);
+    }
+
+    private RescueBatch removeBatch(Actor actor, Long batchId, String reason, boolean admin, boolean softDelete) {
         long storeId = admin ? -1 : storeAccess.requireManagedStoreId(actor);
         RescueBatch current = admin
                 ? batches.findAdminForUpdate(batchId).orElseThrow(this::batchNotFound)
                 : batches.findForUpdate(storeId, batchId).orElseThrow(this::batchNotFound);
         if (reason == null || reason.isBlank() || reason.trim().length() > 255) {
-            throw invalid("Lý do hủy phải từ 1 đến 255 ký tự");
+            throw invalid("Lý do phải từ 1 đến 255 ký tự");
         }
         if (current.status() == null || !current.status().isCancellable()) {
-            throw CatalogException.conflict("BATCH_STATUS_CONFLICT", "Không thể hủy túi ở trạng thái hiện tại");
+            throw CatalogException.conflict("BATCH_STATUS_CONFLICT", "Không thể xóa túi ở trạng thái hiện tại");
         }
         LocalDateTime now = LocalDateTime.now(VIETNAM);
         RescueBatch cancelled = new RescueBatch(current.id(), current.storeId(), current.categoryId(),
@@ -189,9 +198,11 @@ public class BatchManagementUseCase {
         RescueBatch saved = batches.save(cancelled);
         if (current.remainingQuantity() > 0) {
             batches.appendMovement(new StockMovement(null, current.id(), -current.remainingQuantity(),
-                    StockMovementReason.REMOVED, null, actor.userId(), 0, limitNote("Hủy túi: " + reason.trim()), now));
+                    StockMovementReason.REMOVED, null, actor.userId(), 0,
+                    limitNote((softDelete ? "Xóa mềm túi: " : "Hủy túi: ") + reason.trim()), now));
         }
-        audit(actor, saved, "BATCH_CANCELLED", "storeId=" + saved.storeId() + "; reason=" + reason.trim());
+        audit(actor, saved, softDelete ? "BATCH_SOFT_DELETED" : "BATCH_CANCELLED",
+                "storeId=" + saved.storeId() + "; reason=" + reason.trim());
         outbox.append(EventEnvelope.create("catalog.batch-cancelled.v1", "RescueBatch",
                 saved.id().toString(), saved.version(), UUID.randomUUID(), null, actor.userId(),
                 Map.of("batchId", saved.id(), "storeId", saved.storeId(), "reason", reason.trim(),

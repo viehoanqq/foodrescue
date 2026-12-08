@@ -159,15 +159,15 @@ export default function StoreCatalogPage() {
     finally { setBusy(false); }
   }
 
-  async function cancel(values) {
+  async function softDelete(values) {
     setBusy(true);
     try {
-      await catalogApi.cancelBatch(cancelBatch.id, values.reason.trim());
+      await catalogApi.softDeleteBatch(cancelBatch.id, values.reason.trim());
       setCancelBatch(null);
       cancelForm.resetFields();
       await load();
-      message.success('Đã hủy túi và ghi sổ kho');
-    } catch (failure) { message.error(failure.message || 'Không hủy được túi'); }
+      message.success('Đã xóa mềm túi và ghi sổ kho');
+    } catch (failure) { message.error(failure.message || 'Không xóa mềm được túi'); }
     finally { setBusy(false); }
   }
 
@@ -191,7 +191,9 @@ export default function StoreCatalogPage() {
     { title: 'Giá gốc / giá cứu', render: (_, row) => `${Number(row.originalPrice).toLocaleString('vi-VN')} / ${Number(row.rescuePrice).toLocaleString('vi-VN')} đ` },
     { title: 'Tồn', render: (_, row) => `${row.remainingQuantity} / ${row.quantity}` },
     { title: 'Giờ nhận', render: (_, row) => `${row.pickupStart?.replace('T', ' ').slice(0, 16)} – ${row.pickupEnd?.replace('T', ' ').slice(11, 16)}` },
-    { title: 'Trạng thái', dataIndex: 'status', render: (value) => <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{states[value] || value}</Tag> },
+    { title: 'Trạng thái', dataIndex: 'status', render: (value, row) => row.deleted
+      ? <Tag>Đã xóa mềm</Tag>
+      : <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{states[value] || value}</Tag> },
     { title: 'Thao tác', render: (_, row) => <Space wrap>
       <Button icon={<HistoryOutlined />} onClick={() => showLedger(row)}>Sổ kho</Button>
       {!row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status)
@@ -199,11 +201,11 @@ export default function StoreCatalogPage() {
       {owner && row.status === 'AVAILABLE' && <Button onClick={() => showEditor(row)}>Sửa</Button>}
       {owner && <Button icon={<CopyOutlined />} onClick={() => showClone(row)}>Mở đợt mới</Button>}
       {owner && !row.deleted && ['AVAILABLE', 'SOLD_OUT'].includes(row.status) && <Button danger onClick={() => Modal.confirm({
-        title: `Hủy túi "${row.title}"?`,
-        content: 'Tồn còn lại sẽ được ghi là REMOVED; túi được lưu lại và phát sự kiện hủy.',
-        okText: 'Tiếp tục', cancelText: 'Quay lại', okButtonProps: { danger: true },
+        title: `Xóa mềm túi "${row.title}"?`,
+        content: 'Túi sẽ được ẩn khỏi danh sách bán. Tồn còn lại được ghi vào sổ kho; thông tin túi và lịch sử vẫn được giữ.',
+        okText: 'Xóa mềm', cancelText: 'Giữ lại', okButtonProps: { danger: true },
         onOk: () => { setCancelBatch(row); cancelForm.resetFields(); },
-      })}>Hủy</Button>}
+      })}>Xóa mềm</Button>}
     </Space> },
   ];
 
@@ -285,10 +287,10 @@ export default function StoreCatalogPage() {
       </Form>
     </Modal>
 
-    <Modal title={`Lý do hủy túi · ${cancelBatch?.title || ''}`} open={Boolean(cancelBatch)}
+    <Modal title={`Lý do xóa mềm · ${cancelBatch?.title || ''}`} open={Boolean(cancelBatch)}
       onCancel={() => setCancelBatch(null)} onOk={() => cancelForm.submit()} confirmLoading={busy} destroyOnClose>
-      <Form form={cancelForm} layout="vertical" onFinish={cancel}>
-        <Form.Item name="reason" label="Lý do" rules={[{ required: true, whitespace: true }, { max: 255 }]}>
+      <Form form={cancelForm} layout="vertical" onFinish={softDelete}>
+        <Form.Item name="reason" label="Lý do xóa mềm" rules={[{ required: true, whitespace: true }, { max: 255 }]}>
           <Input.TextArea rows={3} maxLength={255} />
         </Form.Item>
       </Form>

@@ -24,6 +24,8 @@ export const catalogApi = {
   adjustStock: (id, values) => api.patch(`/store/batches/${id}/quantity`, values),
   stockMovements: (id, params) => api.get(`/store/batches/${id}/stock-movements`, { params }),
   cancelBatch: (id, reason) => api.post(`/store/batches/${id}/cancel`, { reason }),
+  softDeleteBatch: (id, reason) => api.post(`/store/batches/${id}/soft-delete`, { reason }),
   adminBatches: (params) => api.get('/admin/batches', { params }),
   cancelAdminBatch: (id, reason) => api.post(`/admin/batches/${id}/cancel`, { reason }),
+  softDeleteAdminBatch: (id, reason) => api.post(`/admin/batches/${id}/soft-delete`, { reason }),
 };
