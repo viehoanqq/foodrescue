@@ -34,6 +34,28 @@ function pickupInfo(batch, store) {
   return `Bán từ ${startDate} đến ${endDate}${hours}`;
 }
 
+function dateLabel(value) {
+  if (!value) return '';
+  const [year, month, day] = value.slice(0, 10).split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function PickupBadge({ batch, store }) {
+  const start = batch.pickupStart;
+  const end = batch.pickupEnd;
+  if (!start || !end) return <span className="batch-pickup-badge">Chưa cập nhật khung giờ nhận</span>;
+  const sameDay = start.slice(0, 10) === end.slice(0, 10);
+  const hours = sameDay
+    ? `${start.slice(11, 16)} – ${end.slice(11, 16)}`
+    : store?.openTime && store?.closeTime
+      ? `${store.openTime.slice(0, 5)} – ${store.closeTime.slice(0, 5)} mỗi ngày`
+      : 'Giờ nhận hàng theo cửa hàng';
+  const dates = sameDay
+    ? dateLabel(start)
+    : `${dateLabel(start)} – ${dateLabel(end)}`;
+  return <span className="batch-pickup-badge"><strong>{hours}</strong><small>{dates}</small></span>;
+}
+
 function formatStoreDistance(store) {
   const value = store?.distanceKm;
   if (value == null) return null;
@@ -72,6 +94,7 @@ export default function BatchCatalogPage() {
   const [minPrice, setMinPrice] = useState(null);
   const [maxPrice, setMaxPrice] = useState(null);
   const [radiusKm, setRadiusKm] = useState('ALL');
+  const [manualLocation, setManualLocation] = useState(null);
   const [page, setPage] = useState(0);
   const [resultState, setResultState] = useState({
     key: null, data: { content: [], totalElements: 0, totalPages: 0 }, error: '',
@@ -82,7 +105,7 @@ export default function BatchCatalogPage() {
     const lon = Number(user.longitude);
     return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
   }, [user?.latitude, user?.longitude]);
-  const location = profileLocation;
+  const location = manualLocation || profileLocation;
 
   const query = useMemo(() => {
     const value = { page, size: 12, sort };
@@ -138,13 +161,25 @@ export default function BatchCatalogPage() {
   }, [search, keyword]);
 
   function selectRadius(value) {
-    if (value !== 'ALL' && (!user?.address?.trim() || !profileLocation)) {
+    if (value !== 'ALL' && !user?.address?.trim()) {
       confirmDialog({
         title: 'Cần địa chỉ để lọc theo khoảng cách',
         content: 'Hãy nhập địa chỉ và vị trí trong hồ sơ để tìm các cửa hàng gần bạn.',
         okText: 'Nhập địa chỉ', cancelText: 'Để sau', tone: 'info',
         onOk: () => navigate('/me/address'),
       });
+      return;
+    }
+    if (value !== 'ALL' && !location) {
+      if (!navigator.geolocation) {
+        toast.warning('Địa chỉ đã có nhưng chưa có tọa độ. Hãy bổ sung vị trí tại trang địa chỉ.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        setManualLocation({ lat: coords.latitude, lon: coords.longitude });
+        setRadiusKm(value);
+        setPage(0);
+      }, () => toast.warning('Không lấy được vị trí hiện tại. Hãy bổ sung tọa độ trong trang địa chỉ.'));
       return;
     }
     setRadiusKm(value);
@@ -248,6 +283,18 @@ export function BatchDetailPage() {
     finally { setAdding(false); }
   }
 
+  async function buyNow() {
+    if (!user) { navigate('/login', { state: { from: { pathname: `/batches/${batchId}` } } }); return; }
+    if (user.role !== 'CUSTOMER' || adding) return;
+    setAdding(true);
+    try {
+      await orderApi.addItem(Number(batchId), 1);
+      notifyCartChanged();
+      navigate('/customer/checkout');
+    } catch (failure) { toast.error(failure.message); }
+    finally { setAdding(false); }
+  }
+
   if (loading) return <main className="batch-page"><div className="batch-loading"><Spin size="large" /></div></main>;
   if (error || !batch) return <main className="batch-page"><Alert type="error" showIcon message={error || 'Không tìm thấy túi đang bán'} />
     <Link to="/batches">Về danh sách túi</Link></main>;
@@ -261,19 +308,19 @@ export function BatchDetailPage() {
     {relatedError && <Alert type="warning" showIcon message={`Một số thông tin cửa hàng chưa tải được: ${relatedError}`} style={{ marginBottom: 16 }} />}
     <section className="batch-detail-hero"><div className="batch-detail-gallery"><img src={imageFor(batch, category)} alt={batch.title} />
       <span>Giảm {discount(batch)}%</span></div>
-      <div className="batch-detail-info"><div className="batch-detail-label"><Tag color={soldOut ? 'red' : 'green'}>{soldOut ? 'Đã hết' : category?.name || 'Đang bán'}</Tag><span>#{batch.id}</span></div>
-        <h1>{batch.title}</h1><div className="batch-detail-store-line"><Link className="batch-detail-store" to={`/stores/${batch.storeId}`}><ShopOutlined /> {store?.name || `Cửa hàng #${batch.storeId}`}</Link>{distance && <span><EnvironmentOutlined /> {distance} từ bạn</span>}</div>
+      <div className="batch-detail-info"><div className="batch-detail-label"><Tag color={soldOut ? 'red' : 'green'}>{soldOut ? 'Đã hết' : category?.name || 'Đang bán'}</Tag></div>
+        <h1>{batch.title}</h1><div className="batch-detail-store-line"><Link className="batch-detail-store" to={`/stores/${batch.storeId}`}><ShopOutlined /> {store?.name || `Cửa hàng #${batch.storeId}`}</Link></div>
         <div className="batch-detail-rating"><StarFilled /> <strong>{rating}</strong><span>{store?.reviewCount ?? reviews.length} đánh giá cửa hàng</span></div>
-        <div className="batch-detail-price"><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del><span>Tiết kiệm {discount(batch)}%</span></div>
+        <div className="batch-detail-price"><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
         <p className="batch-detail-description">{batch.description || `Túi ${category?.name?.toLocaleLowerCase('vi-VN') || 'thực phẩm'} còn tốt từ ${store?.name || 'cửa hàng'}. Nội dung túi có thể thay đổi theo thực phẩm trong ngày.`}</p>
-        <div className="batch-detail-facts">        <div><ClockCircleOutlined /><span><b>Giờ nhận / hạn bán</b>{pickupInfo(batch, store)}</span></div>
-          <div><EnvironmentOutlined /><span><b>Nhận tại cửa hàng</b>{store?.address || 'Xem địa chỉ cửa hàng'}</span></div>
+        <div className="batch-detail-facts"><div><ClockCircleOutlined /><span><b>Khung giờ nhận</b><PickupBadge batch={batch} store={store} /></span></div>
+          <div><EnvironmentOutlined /><span><b>Nhận tại cửa hàng</b>{store?.address || 'Xem địa chỉ cửa hàng'}{distance && <small className="batch-store-distance"><EnvironmentOutlined /> {distance} từ bạn</small>}</span></div>
           <div><ShopOutlined /><span><b>Số lượng còn</b>{batch.remainingQuantity} / {batch.quantity} túi</span></div></div>
         {soldOut && <p className="batch-unavailable">Túi đã hết, hiện không thể đặt thêm.</p>}
-        {(!user || user.role === 'CUSTOMER') && <Space wrap>
-          <Button type="primary" size="large" loading={adding} disabled={soldOut || batch.status !== 'AVAILABLE'} onClick={addToCart}>
+        {(!user || user.role === 'CUSTOMER') && <Space wrap className="batch-detail-actions">
+          <Button className="batch-add-cart" size="large" loading={adding} disabled={soldOut || batch.status !== 'AVAILABLE'} onClick={addToCart}>
             {user ? 'Thêm vào giỏ hàng' : 'Đăng nhập để đặt túi'}
-          </Button><Link to="/customer/cart"><Button size="large">Xem giỏ hàng</Button></Link>
+          </Button><Button type="primary" className="batch-buy-now" size="large" loading={adding} disabled={soldOut || batch.status !== 'AVAILABLE'} onClick={buyNow}>Mua ngay</Button>
         </Space>}
       </div></section>
     <section className="batch-detail-section"><div className="batch-section-head"><div><span>TRẢI NGHIỆM KHÁCH HÀNG</span><h2>Đánh giá cửa hàng</h2></div><Link to={`/stores/${batch.storeId}`}>Xem cửa hàng</Link></div>

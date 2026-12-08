@@ -399,80 +399,42 @@ Nhóm gồm 4 thành viên phân chia phụ trách rõ ràng theo ranh giới d�
 \chapter{Cơ sở lý thuyết và Công nghệ}
 % ------------------------------------------------------------------------------
 
-\section{Kiến trúc Microservices, Clean Architecture và Các mẫu thiết kế phân tán}
+\section{Ki?n tr?c ph?n m?m ph?n t?n}
+\subsection{Microservices v? ph?n r? mi?n}
+Microservices t? ch?c h? th?ng th?nh c?c d?ch v? nh?, t?p trung v?o mi?n nghi?p v? ri?ng v? giao ti?p qua h?p ??ng r? r?ng~\cite{richardson}. C?c d?ch v? c? th? ph?t tri?n, tri?n khai v? m? r?ng ??c l?p. ??i l?i, ki?n tr?c n?y l?m t?ng y?u c?u v? giao ti?p m?ng, gi?m s?t v? x? l? l?i ph?n t?n.
 
-\subsection{Kiến trúc Microservices và nguyên lý Database-per-Service}
-Theo định hướng phân rã miền nghiệp vụ trong kiến trúc microservices~\cite{richardson}, hệ thống phân tách thành 5 bounded contexts độc lập ứng với 5 microservice nghiệp vụ (\code{identity}, \code{store}, \code{catalog-inventory}, \code{order}, \code{payment-finance}) cùng một cửa ngõ định tuyến \code{api-gateway}. Mỗi dịch vụ sở hữu độc quyền một cơ sở dữ liệu riêng biệt (\textit{Database-per-Service}); mọi tham chiếu giữa các dịch vụ sử dụng mã định danh vô hướng (\code{store\us id}, \code{order\us id}, \code{customer\us id}) mà không dùng Foreign Key hay truy vấn JOIN xuyên cơ sở dữ liệu.
+Nguy?n l? \textit{Database-per-Service} g?n quy?n s? h?u d? li?u v?i d?ch v?. D?ch v? kh?c truy c?p d? li?u qua API ho?c th?ng ?i?p thay v? ??c b?ng n?i b?. V? giao d?ch ACID kh?ng bao tr?m nhi?u c? s? d? li?u ??c l?p, quy tr?nh li?n d?ch v? th??ng ch?p nh?n tr?ng th?i trung gian v? h??ng t?i nh?t qu?n cu?i.
 
-\subsection{Clean Architecture (Ports \& Adapters) và Shared Kernel}
-Bên trong mỗi microservice nghiệp vụ, mã nguồn được tổ chức thành các tầng theo nguyên tắc phụ thuộc hướng tâm (\textit{Dependency Rule}) của Clean Architecture~\cite{martin}:
-\begin{itemize}[leftmargin=1.2em]
-  \item \textbf{Tầng Domain (\code{domain/}):} Chứa các thực thể miền, Java \code{record}, Rich Domain Enums và lớp ngoại lệ nghiệp vụ thuần Java 17, không phụ thuộc Spring Framework, JPA hay RabbitMQ.
-  \item \textbf{Tầng Application (\code{application/}):} Chứa các Use Case (\code{Create\-Order\-UseCase}, \code{Payment\-Reconciliation\-UseCase}, \code{Finance\-UseCase}...) cùng hai nhóm cổng giao tiếp là \code{port.in} và \code{port.out}.
-  \item \textbf{Tầng Adapters (\code{api/}, \code{infrastructure/}):} Triển khai chi tiết REST Controller, Persistence Adapter (JPA/JDBC), Outbox Publisher, RabbitMQ Consumer và HTTP Client gọi ra bên ngoài.
-  \item \textbf{Shared Kernel (\code{building-blocks}):} Thư viện Maven dùng chung chứa \code{Event\-Envelope}, \code{Messaging\-Names}, bộ lọc JWT (\code{Bearer\-User\-Filter}), kiểm tra khóa nội bộ (\code{Internal\-Key\-Verifier}) và \code{Database\-Health\-Controller}.
-\end{itemize}
+\subsection{Clean Architecture v? nguy?n t?c ph? thu?c}
+Clean Architecture ??t ch?nh s?ch nghi?p v? ? trung t?m v? chi ti?t k? thu?t ? c?c l?p ngo?i~\cite{martin}. Quy t?c ph? thu?c h??ng v?o trong: mi?n nghi?p v? kh?ng ph? thu?c framework, c? s? d? li?u hay giao th?c. C?c c?ng (\textit{ports}) m? t? kh? n?ng l?i ?ng d?ng c?n; b? chuy?n ??i (\textit{adapters}) k?t n?i l?i v?i giao di?n, l?u tr? ho?c d?ch v? ngo?i. C?u tr?c n?y gi?p thay ??i h? t?ng v? ki?m th? nghi?p v? ??c l?p.
 
-\subsection{Mẫu Transactional Outbox, Claim Lease / SKIP LOCKED và Idempotent Inbox}
-Thay cho giao dịch phân tán hai pha (2PC) vốn dễ gây khóa treo khi broker chậm, các dịch vụ áp dụng mô hình nhất quán cuối (\textit{Eventual Consistency}) an toàn:
-\begin{itemize}[leftmargin=1.2em]
-  \item \textbf{Transactional Outbox:} Mọi thay đổi nghiệp vụ và bản ghi sự kiện trong bảng \code{outbox\us events} được lưu trong \textit{cùng một transaction CSDL cục bộ}. Worker nền xuất bản sự kiện ra RabbitMQ bằng cơ chế \textbf{Claim Lease} (\code{claim\us token}, \code{claim\us until}) hoặc truy vấn PostgreSQL \code{FOR UPDATE SKIP LOCKED}, giải phóng khóa DB trước khi chờ Broker Confirm và hỗ trợ Exponential Backoff tối đa 300 giây.
-  \item \textbf{Idempotent Inbox:} Mọi consumer đều kiểm tra bảng \code{inbox\us events} với khóa chính kép \code{(consumer\us name, event\us id)} kết hợp so sánh \code{aggregate\us version} để loại bỏ thông điệp trùng hoặc đến sai thứ tự, biến bảo đảm \textit{at-least-once} của RabbitMQ thành \textit{effectively-once}.
-\end{itemize}
+\subsection{Th?ng ?i?p b?t ??ng b?, Outbox v? Saga}
+H?ng ??i th?ng ?i?p cho ph?p b?n g?i v? nh?n ho?t ??ng ??c l?p, nh?ng th?ng ?i?p c? th? ???c giao l?i, ??n tr? ho?c sai th? t?. Consumer c?n x? l? l?p an to?n (\textit{idempotency}) v? c? c?ch kh?i ph?c khi th?t b?i~\cite{rabbitmq}. Transactional Outbox ghi thay ??i nghi?p v? v? s? ki?n v?o c?ng giao d?ch c?c b?, sau ?? chuy?n s? ki?n ??n broker. Inbox ghi nh?n th?ng ?i?p ?? x? l? ?? b? qua l?n giao l?i. Saga chia quy tr?nh li?n d?ch v? th?nh c?c giao d?ch c?c b? v? d?ng h?nh ??ng b? tr? khi m?t b??c kh?ng th? ho?n t?t.
 
-\subsection{Strategy Pattern, Rich Domain Enum, Compensation Worker và Khóa đồng thời}
-\begin{enumerate}[leftmargin=1.4em]
-  \item \textbf{Strategy Pattern (\code{PaymentGateway} / \code{PaymentInquiryGateway}):} Tách rời giao diện thanh toán và truy vấn trạng thái khỏi nghiệp vụ sổ cái trong \code{payment-finance-service}, giúp mở rộng cổng thanh toán mới mà không chỉnh sửa \code{FinanceUseCase}.
-  \item \textbf{Rich Domain Enum:} Đóng gói trực tiếp luật chuyển trạng thái trong Enum (\code{Order\-Status.can\-Cancel\-By\-Customer()}, \code{is\-Late\-Payment\-Refundable()}, \code{Batch\-Status.is\-Stock\-Adjustable()}, \code{Reservation\-Status.can\-Commit()}).
-  \item \textbf{Compensation \& Reconciliation Workers:} Sử dụng \code{Reservation\-Recovery\-Worker} bù trừ giải phóng tồn kho khi lưu đơn lỗi; \code{Pending\-Payment\-Reconciliation} truy vấn VNPay QueryDR mỗi 30 giây; và \code{Refund\-Reconciliation} tạo yêu cầu hoàn tiền cho đơn hủy/hết hạn nhận thanh toán muộn.
-  \item \textbf{Khóa đồng thời PostgreSQL:} \code{Jpa\-Reservation\-Adapter} dùng khóa tư vấn theo giao dịch \code{pg\us advisory\us xact\us lock(hashtextextended(reservationId, 0))} kết hợp khóa dòng \code{rescue\us batches} theo thứ tự \code{batchId} tăng dần để triệt tiêu deadlock và overselling.
-\end{enumerate}
+\section{N?n t?ng ?ng d?ng doanh nghi?p v? b?o m?t}
+\subsection{Java, Spring v? API Gateway}
+Java l? ng?n ng? h??ng ??i t??ng v?i h? ki?u t?nh, x? l? ngo?i l? v? h? sinh th?i th? vi?n r?ng~\cite{java}. Spring cung c?p dependency injection c?ng c?c th?nh ph?n truy c?p d? li?u, b?o m?t v? x?y d?ng API; Spring Boot b? sung c?u h?nh t? ??ng v? c?ch ??ng g?i ?ng d?ng ??c l?p~\cite{spring}. API Gateway ti?p nh?n y?u c?u, ??nh tuy?n t?i d?ch v? ph? h?p v? c? th? ?p d?ng ch?nh s?ch d?ng chung~\cite{gateway}.
 
-\section{Nền tảng Java 17, Spring Boot 3 và Bảo mật phân tán}
+\subsection{REST, JWT v? RBAC}
+REST t? ch?c API quanh t?i nguy?n, URI v? ng? ngh?a ph??ng th?c HTTP. API c?n th?ng nh?t bi?u di?n d? li?u, m? tr?ng th?i v? quy t?c l?i. JWT mang c?c claim ???c k? ?? b?n nh?n x?c minh t?nh to?n v?n v? ch? th? ph?t h?nh. M? h?nh kh?ng l?u phi?n h? tr? ph?n t?n x?c minh, nh?ng thu h?i token tr??c th?i h?n c?n c? ch? b? sung. RBAC g?n quy?n cho vai tr? r?i g?n vai tr? cho ng??i d?ng; m?y ch? ph?i ki?m tra quy?n v?i t?ng t?i nguy?n v? h?nh ??ng.
 
-\subsection{Java 17 LTS, Spring Boot 3.3.5 và Spring Cloud Gateway WebFlux}
-Dự án chuẩn hóa \textbf{Java 17 LTS} với cấu trúc \code{record} bất biến, \code{switch} expression, SQL text block và múi giờ thống nhất \code{Asia/Ho\us Chi\us Minh}~\cite{java}. Toàn bộ 7 module chia sẻ cấu hình qua Multi-Module POM (\code{services\slsh pom.xml}) trên \textbf{Spring Boot 3.3.5}, tích hợp OpenAPI Swagger UI (\code{springdoc-openapi 2.6.0})~\cite{spring}. Tầng cửa ngõ \code{api-gateway} sử dụng \textbf{Spring Cloud Gateway 2023.0.2} chạy bất đồng bộ trên WebFlux tại cổng \code{8080}~\cite{gateway}.
+\section{C? s? d? li?u v? giao d?ch}
+C? s? d? li?u quan h? t? ch?c d? li?u th?nh b?ng li?n k?t b?ng kh?a. Kh?a ch?nh, kh?a ngo?i v? r?ng bu?c duy nh?t gi?p duy tr? t?nh to?n v?n; ch? m?c t?ng t?c truy v?n nh?ng l?m t?ng dung l??ng v? chi ph? c?p nh?t. Giao d?ch ACID c? t?nh nguy?n t?, nh?t qu?n, c? l?p v? b?n v?ng. M?c c? l?p v? c? ch? kh?a ?nh h??ng ??n c?ch c?c giao d?ch ??ng th?i ??c, c?p nh?t d? li?u v? nguy c? deadlock.
 
-\subsection{Xác thực Stateless JWT với cơ chế kiểm tra Live Token Version}
-\code{identity-service} phát hành Access Token ký đối xứng HMAC qua thư viện \code{jjwt 0.12.6}. Tại từng dịch vụ tài nguyên, bộ lọc \code{Bearer\-User\-Filter} giải mã JWT thông qua \code{Access\-Token\-Verifier} và gọi \code{Identity\-Status\-Client} tới \code{GET /internal\slsh users\slsh \{id\}\slsh status} để đối chiếu trạng thái khóa tài khoản và giá trị \code{token\us version}. Khi người dùng đổi mật khẩu, bị Admin khóa hoặc được nâng quyền từ \code{CUSTOMER} lên \code{STORE\us OWNER}, \code{token\us version} tăng lập tức khiến mọi JWT cũ mất hiệu lực ngay mà không cần lưu phiên trên Redis.
+MySQL v? PostgreSQL h? tr? giao d?ch, ch? m?c v? r?ng bu?c; PostgreSQL c?n cung c?p c?c ki?u d? li?u v? c? ch? m? r?ng phong ph?~\cite{mysql,postgresql}. Polyglot persistence k?t h?p nhi?u h? l?u tr? theo y?u c?u, ??ng th?i l?m t?ng ?? ph?c t?p v?n h?nh. C?ng c? migration nh? Flyway ghi nh?n thay ??i l??c ?? th?nh c?c b??c c? th? t?, gi?p c?p nh?t c?c m?i tr??ng theo quy tr?nh l?p l?i.
 
-\subsection{Cô lập API nội bộ, Email OTP SHA-256 và Google OAuth 2.0}
-\begin{itemize}[leftmargin=1.2em]
-  \item \textbf{Cô lập đường dẫn \code{/internal/**}:} Mọi API nội bộ giữa các microservice đều không mở route trên Gateway và bắt buộc xác thực header \code{X-Internal-Key} tại \code{Internal\-Key\-Verifier}. Riêng API đọc tài khoản ngân hàng chi trả (\code{GET /internal\slsh stores\slsh \{id\}\slsh payout-account}) dùng khóa riêng \code{FINANCE\us\allowbreak STORE\us\allowbreak API\us\allowbreak KEY}.
-  \item \textbf{Email OTP \& Google OAuth:} Đăng ký tài khoản và quên mật khẩu dùng OTP 6 chữ số gửi qua SMTP BKNS; mã OTP được băm SHA-256 lưu trong \code{email\us otps} với giới hạn số lần nhập sai và thời gian chờ gửi lại. Xác thực Google dùng thư viện \code{google-api-client 2.9.2} kiểm chứng ID Token.
-\end{itemize}
+\section{Thanh to?n, d? li?u kh?ng gian v? tr? tu? nh?n t?o}
+HMAC t?o m? x?c th?c th?ng ?i?p b?ng h?m b?m v? kh?a b? m?t d?ng chung. B?n nh?n chu?n h?a d? li?u r?i t?nh l?i ch? k? ?? ph?t hi?n n?i dung b? s?a ??i. ??i so?t so s?nh tr?ng th?i giao d?ch gi?a h? th?ng v? nh? cung c?p, ??c bi?t khi callback tr? ho?c th?t l?c~\cite{vnpay}.
 
-\section{Tích hợp thanh toán, bản đồ định tuyến và Trí tuệ nhân tạo}
+V? ?? v? kinh ?? bi?u di?n v? tr? ??a l?. C?ng th?c Haversine ??c l??ng kho?ng c?ch ???ng tr?n l?n gi?a hai t?a ?? nh?ng kh?ng ph?n ?nh ???ng giao th?ng; OSRM d?ng d? li?u m?ng l??i ???ng ?? t?nh tuy?n v? th?i gian ??c l??ng~\cite{osrm}.
 
-\subsection{Cổng thanh toán VNPay 2.1.0 và cơ chế đối soát QueryDR}
-Cổng thanh toán VNPay 2.1.0 sử dụng chuẩn ký \code{HMAC-SHA512} trên chuỗi tham số sắp xếp tăng dần theo tài liệu tích hợp của nhà cung cấp~\cite{vnpay}. \code{payment-finance-service} lưu chuỗi 14 ký tự \code{gateway\us create\us date} từ lúc sinh URL Pay để phục vụ giao thức \textbf{QueryDR} khi đối soát giao dịch \code{PENDING}, đồng thời xác thực chữ ký callback bằng phép so sánh thời gian hằng số (\textit{constant-time comparison}).
+M? h?nh ng?n ng? l?n t?o ph?n h?i t? ng? c?nh v? x?c su?t chu?i token. Function Calling cho ph?p ?ng d?ng m? t? c?ng c? ?? m? h?nh ?? xu?t s? d?ng; ?ng d?ng v?n ph?i x?c th?c c?ng c?, tham s?, quy?n truy c?p v? k?t qu?~\cite{gemini}.
 
-\subsection{Dịch vụ định tuyến OSRM và tính khoảng cách dự phòng Haversine}
-Để hiển thị khoảng cách đường đi thực tế và thời gian di chuyển ước tính (ETA), \code{Osrm\-Route\-Distance\-Adapter} gọi \textbf{OSRM Table API}~\cite{osrm}. Nếu dịch vụ không phản hồi hoặc chưa cấu hình \code{OSRM\us BASE\us URL}, hệ thống chuyển sang tính khoảng cách đường chim bay (\textit{Haversine / STRAIGHT\us LINE}) kèm cờ đánh dấu nguồn đo.
-
-\subsection{Google Gemini Function Calling và suy luận đa lượt}
-Tại \code{api-gateway}, \code{Gemini\-Chat\-Service} điều phối trợ lý ảo qua chuẩn \textbf{Gemini Tool Declarations / Function Calling}~\cite{gemini}. Hệ thống truyền danh sách định nghĩa công cụ phụ thuộc theo vai trò phiên (công khai vs khách hàng đã đăng nhập) vào mô hình được cấu hình, bảo toàn dữ liệu hội thoại và trạng thái gọi hàm qua tối đa 4 vòng trước khi tổng hợp câu trả lời tiếng Việt kèm thẻ liên kết sâu.
-
-\section{Hệ quản trị CSDL, Hàng đợi sự kiện, Giao diện SPA và Đóng gói triển khai}
-
-\subsection{Polyglot Persistence: MySQL 8.4, PostgreSQL 17, Flyway và MongoDB}
-Hệ thống kết hợp MySQL 8.4 và PostgreSQL 17~\cite{mysql,postgresql}, quản lý phiên bản lược đồ bằng \textbf{Flyway}:
-\begin{itemize}[leftmargin=1.2em]
-  \item \textbf{MySQL 8.4 (3 DB: \code{identity\us db}, \code{store\us db}, \code{order\us db}):} Tối ưu cho giao dịch OLTP tài khoản, hồ sơ cửa hàng, giỏ hàng và đơn hàng; tận dụng trigger \code{BEFORE UPDATE/DELETE} bảo vệ tính bất biến của \code{audit\us logs}.
-  \item \textbf{PostgreSQL 17 (2 DB: \code{catalog\us db}, \code{finance\us db}):} Tận dụng \textit{Partial Unique Index} (cho danh mục đang hoạt động, giao dịch thanh toán sống, khoản mục payout hiệu lực), kiểu \code{JSONB} cho Outbox, trigger \code{reject\us stock\us change()} trên sổ kho và \code{pg\us advisory\us xact\us lock}.
-  \item \textbf{MongoDB 8 (Tùy chọn \code{profile: search}):} Khai báo sẵn trong \code{docker-compose.yml} tại cổng \code{27018}; đây mới là cấu hình dự phòng cho khả năng mở rộng, chưa được kết nối vào chức năng tìm kiếm đang chạy.
-\end{itemize}
-
-\subsection{Giao tiếp bất đồng bộ RabbitMQ 4}
-Sử dụng \textbf{RabbitMQ 4}~\cite{rabbitmq} với mô hình \textit{Topic Exchange} (\code{foodrescue.events}) và \textit{Dead-Letter Exchange} (\code{foodrescue.dlx}). Các sự kiện nghiệp vụ được bọc trong \code{EventEnvelope<T>}; tập hợp schema và ví dụ được kiểm tra bằng \code{contracts\slsh validate.py}.
-
-\subsection{Giao diện React 18, Vite 8, Ant Design 6 và Thư viện trực quan hóa}
-Frontend (\code{frontend\slsh}) phát triển bằng \textbf{React 18.3.1} và Vite 8 theo các dependency khai báo trong \code{package.json}~\cite{react,vite}, cùng Ant Design, React Router DOM và Axios; tích hợp Leaflet/React-Leaflet, \code{qrcode.react} và Recharts.
-
-\subsection{Đóng gói Docker Compose và GitHub Actions CI/CD}
-Toàn bộ hạ tầng và 6 ứng dụng Java được container hóa qua \code{docker-compose.yml} chia profile (\code{gateway}, \code{services}, \code{search}) kết hợp các script khởi tạo CSDL tại \code{docker\slsh mysql\slsh init} và \code{docker\slsh postgres\slsh init}. Quy trình tích hợp liên tục định nghĩa trong \code{.github\slsh workflows\slsh ci.yml} tự động chạy kiểm thử Backend (\code{mvn -B verify}) và Frontend (\code{npm run lint}, \code{npm run build}) trên mỗi lần đẩy mã.
+\section{Giao di?n SPA v? tri?n khai}
+SPA t?i khung ?ng d?ng r?i c?p nh?t n?i dung ph?a tr?nh duy?t khi ?i?u h??ng. React x?y d?ng giao di?n t? component v? qu?n l? tr?ng th?i; Vite h? tr? ph?t tri?n v? ??ng g?i t?i nguy?n t?nh~\cite{react,vite}. Container ??ng g?i ?ng d?ng c?ng ph? thu?c ?? t?o m?i tr??ng ch?y nh?t qu?n; Docker Compose m? t? nh?m container. T?ch h?p li?n t?c t? ??ng h?a ki?m tra v? ??ng g?i khi m? thay ??i.
 
 % ------------------------------------------------------------------------------
+
 \chapter{Phân tích và Thiết kế hệ thống}
 % ------------------------------------------------------------------------------
 

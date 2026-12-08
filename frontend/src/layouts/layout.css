@@ -51,7 +51,11 @@
 .app-mobile-drawer .app-sidebar-inner { min-height: calc(100vh - 100px); padding: 0; }
 .account-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; width: 100%; margin: 24px auto; }
 .account-aside { align-self: start; padding: 20px 8px; border: 1px solid #e9e9e9; border-radius: 14px; background: #fff; }
-.account-aside > .ant-typography { display: block; padding: 0 14px 12px; font-size: 12px; font-weight: 700; }
+.account-aside-desktop > .ant-typography { display: block; padding: 0 14px 12px; font-size: 12px; font-weight: 700; }
+.account-aside-mobile { display:none; width:100%; }
+.account-aside-mobile.ant-select { position:relative; align-items:center; }
+.account-aside-mobile.ant-select .ant-select-selector { display:flex; align-items:center; width:100%; }
+.account-aside-mobile.ant-select .ant-select-arrow { position:absolute; top:50%; right:12px; inset-inline-end:12px; transform:translateY(-50%); margin:0; }
 .account-aside .ant-menu { border-inline-end: 0 !important; }
 .account-aside .ant-menu-item { width: 100%; margin-inline: 0; }
 .account-content { min-width: 0; }
@@ -72,7 +76,9 @@
   .app-topbar-inner { gap: 8px; }
   .app-top-brand { flex-basis: 150px; }
   .app-top-brand img { width: 150px; height: 44px; }
-  .app-current-user { max-width: 110px; font-size: 12px; }
+  .app-current-user { display:inline-flex; align-items:center; justify-content:center; flex:none; width:38px; min-width:38px; height:38px; max-width:none; padding:0; border-radius:50%; font-size:16px; }
+  .app-current-user-name,.app-current-user .anticon-down { display:none; }
+  .app-current-user .anticon { margin:0; }
   .app-cart-link { padding: 0 10px; }
   .app-cart-link span:not(.anticon) { display: none; }
   .app-cart-link .anticon { font-size: 18px; }
@@ -80,8 +86,19 @@
   .app-footer { display: block; }
   .app-footer nav { margin-top: 16px; }
   .app-footer > span { display: block; margin-top: 12px; }
-  .account-layout { grid-template-columns: 1fr; gap: 14px; }
-  .account-aside { padding: 10px; }
-  .account-aside .ant-menu { display: flex; }
-  .account-aside .ant-menu-item { flex: 1; text-align: center; }
+  .account-layout { grid-template-columns: 1fr; gap: 12px; margin: 12px auto; }
+  .account-aside { min-width:0; overflow:hidden; padding:8px; }
+  .account-aside > .ant-typography { display:none; }
+  .account-aside .ant-menu { display:flex; flex-wrap:nowrap; width:100%; min-width:0; overflow-x:auto; }
+  .account-aside .ant-menu-item { flex:0 0 auto; width:auto; margin:0 4px 0 0; padding-inline:12px; text-align:center; white-space:nowrap; }
+}
+@media (max-width: 760px) {
+  .account-layout { grid-template-columns:minmax(0,1fr); gap:12px; margin:12px auto; }
+  .account-aside { min-width:0; overflow:hidden; padding:8px; }
+  .account-aside-desktop { display:none; }
+  .account-aside-mobile.ant-select { display:inline-flex; }
+  .account-aside .ant-menu { display:flex; flex-wrap:nowrap; width:100%; min-width:0; overflow-x:auto; }
+  .account-aside .ant-menu-item { flex:0 0 auto; width:auto; margin:0 4px 0 0; padding-inline:12px; text-align:center; white-space:nowrap; }
+  .account-content { width:100%; min-width:0; }
+  .account-content > .ant-card,.account-content .customer-orders-page { min-width:0; }
 }

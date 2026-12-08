@@ -135,10 +135,14 @@ export default function AppLayout() {
             <Link className="app-cart-link" to="/customer/cart"><ShoppingCartOutlined /> <span>Giỏ hàng</span></Link>
           </Badge>}
           {!sideLayout && user && <Dropdown menu={{ items: accountItems }} trigger={['click']} placement="bottomRight">
-            <Button type="text" className="app-current-user"><UserOutlined /> {user.fullName || user.email || 'Tài khoản'} <DownOutlined /></Button>
+            <Button type="text" className="app-current-user" aria-label="Tài khoản" title={user.fullName || user.email || 'Tài khoản'}>
+              <UserOutlined /><span className="app-current-user-name">{user.fullName || user.email || 'Tài khoản'}</span><DownOutlined />
+            </Button>
           </Dropdown>}
           {!user && <div className="app-auth-links"><Link to="/login">Đăng nhập</Link><Link to="/register">Đăng ký</Link></div>}
-          {sideLayout && <Link to="/me" className="app-current-user"><UserOutlined /> {user.fullName || user.email || 'Tài khoản'}</Link>}
+          {sideLayout && <Link to="/me" className="app-current-user" aria-label="Tài khoản" title={user.fullName || user.email || 'Tài khoản'}>
+            <UserOutlined /><span className="app-current-user-name">{user.fullName || user.email || 'Tài khoản'}</span>
+          </Link>}
         </div>
       </Layout.Header>
       <Layout.Content className="app-content"><Outlet /></Layout.Content>

@@ -1,4 +1,4 @@
-import { api } from './axios';
+import { api, TOKEN_KEY } from './axios';
 
 // Keep keys across reloads and ambiguous network failures. Only rotate after a definitive FAILED result.
 export function requestKey(scope) {
@@ -27,6 +27,15 @@ export const financeApi = {
   paymentLink: (orderId, key) => api.post('/payments/vnpay-url', { orderId }, {
     headers: { 'Idempotency-Key': key },
   }),
+  simulatePayment: (orderId, method, key) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    return api.post('/payments/simulate', { orderId, method }, {
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        'Idempotency-Key': key,
+      },
+    });
+  },
   // The signed return URL works even when the browser session has expired.
   result: (params) => api.get('/payments/vnpay/return', { params, skipAuth: true }),
   storeRevenue: (params) => api.get('/store/revenue', { params }),

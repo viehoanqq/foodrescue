@@ -6,7 +6,7 @@ import { useAuth } from '../../auth/AuthProvider';
 import { storeApi } from '../../services/storeApi';
 import { catalogApi } from '../../services/catalogApi';
 import StoreReviews from '../store/StoreReviews';
-import { confirmDialog } from '../../components/feedback';
+import { confirmDialog, toast } from '../../components/feedback';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import '../store/storePages.css';
@@ -76,13 +76,26 @@ export default function StoresPage() {
   }
 
   function selectStoreRadius(value) {
-    if (value !== 'ALL' && (!user?.address?.trim() || user.latitude == null || user.longitude == null)) {
+    if (value !== 'ALL' && !user?.address?.trim()) {
       confirmDialog({
         title: 'Cần địa chỉ để lọc theo khoảng cách',
         content: 'Hãy nhập địa chỉ và vị trí trong hồ sơ để tìm các cửa hàng gần bạn.',
         okText: 'Nhập địa chỉ', cancelText: 'Để sau', tone: 'info',
         onOk: () => navigate('/me/address'),
       });
+      return;
+    }
+    if (value !== 'ALL' && (user.latitude == null || user.longitude == null
+      || !Number.isFinite(Number(user.latitude)) || !Number.isFinite(Number(user.longitude)))) {
+      if (!navigator.geolocation) {
+        toast.warning('Địa chỉ đã có nhưng chưa có tọa độ. Hãy bổ sung vị trí tại trang địa chỉ.');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(({ coords }) => {
+        setRadiusKm(value);
+        setFilters(current => ({ ...current, lat: coords.latitude, lon: coords.longitude, radiusKm: value }));
+        setPage(0);
+      }, () => toast.warning('Không lấy được vị trí hiện tại. Hãy bổ sung tọa độ trong trang địa chỉ.'));
       return;
     }
     const allStores = value === 'ALL';

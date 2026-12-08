@@ -72,6 +72,32 @@ public class FinanceUseCase {
         }
     }
 
+    public Map<String, Object> simulatePayment(long customer, long order, String method, String key,
+                                               UUID correlation) {
+        key(key);
+        if (!Set.of("MOMO", "ZALOPAY", "VIETQR").contains(method))
+            throw new FinanceException(400, "INVALID_PAYMENT_METHOD", "Phương thức mô phỏng không hợp lệ");
+        Link old = ledger.existing(customer, key, order);
+        if (old != null && "SUCCESS".equals(old.status())) return ledger.paymentStatus(order);
+
+        Intent intent = dependencies.intent(order, correlation);
+        if (intent == null || intent.customerId() == null || intent.customerId() != customer
+                || intent.orderId() != order)
+            throw new FinanceException(403, "FORBIDDEN", "Đơn hàng không thuộc tài khoản này");
+        LocalDateTime now = LocalDateTime.ofInstant(clock.instant(), ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (!"PENDING_PAYMENT".equals(intent.status()) || !"UNPAID".equals(intent.paymentStatus())
+                || intent.totalAmount() == null || intent.paymentExpiresAt() == null
+                || !intent.paymentExpiresAt().isAfter(now))
+            throw FinanceException.conflict("PAYMENT_INTENT_INVALID");
+
+        String txnRef = old != null ? old.txnRef() : UUID.randomUUID().toString().replace("-", "");
+        if (old == null) ledger.createPayment(intent, key, txnRef,
+                "SIMULATED://" + method + "/" + txnRef, intent.paymentExpiresAt(), correlation);
+        ledger.ipn(new Callback(txnRef, intent.totalAmount(), "00", "00",
+                "SIM-" + txnRef, method, now), correlation);
+        return ledger.paymentStatus(order);
+    }
+
     public Map<String, Object> result(Map<String, String> params) {
         Callback callback = gateway.verify(params);
         if (returnConfirmsPayment && callback.success()) {

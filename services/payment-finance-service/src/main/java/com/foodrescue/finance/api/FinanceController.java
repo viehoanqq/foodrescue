@@ -27,21 +27,25 @@ public class FinanceController {
     private final FinanceDependencies dependencies;
     private final FinanceReports reports;
     private final InternalKeyVerifier keys;
+    private final boolean simulationEnabled;
 
     public FinanceController(
             FinanceUseCase useCase,
             FinanceLedger ledger,
             FinanceDependencies dependencies,
             FinanceReports reports,
-            @Value("${app.internal-api-key}") String key) {
+            @Value("${app.internal-api-key}") String key,
+            @Value("${app.payment.simulation-enabled:false}") boolean simulationEnabled) {
         this.useCase = useCase;
         this.ledger = ledger;
         this.dependencies = dependencies;
         this.reports = reports;
+        this.simulationEnabled = simulationEnabled;
         keys = new InternalKeyVerifier(key);
     }
 
     public record PaymentRequest(@Positive long orderId) {}
+    public record SimulatedPaymentRequest(@Positive long orderId, @NotBlank String method) {}
 
     public record Reference(@NotBlank @Size(max = 100) String gatewayRef) {}
 
@@ -57,6 +61,17 @@ public class FinanceController {
             HttpServletRequest request) {
         return useCase.payment(
                 user.id(), body.orderId(), key, request.getRemoteAddr(), correlation(request));
+    }
+
+    @PostMapping("/api/payments/simulate")
+    public Map<String, Object> simulatePayment(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestHeader("Idempotency-Key") String key,
+            @RequestBody @Valid SimulatedPaymentRequest body,
+            HttpServletRequest request) {
+        if (!simulationEnabled) throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND);
+        return useCase.simulatePayment(user.id(), body.orderId(), body.method(), key, correlation(request));
     }
 
     @GetMapping("/api/payments/vnpay/ipn")
