@@ -1,6 +1,8 @@
 package com.foodrescue.order.infrastructure.adapter.out.persistence;
 
 import com.foodrescue.order.domain.model.enums.OrderStatus;
+import com.foodrescue.order.domain.model.enums.PaymentStatus;
+import com.foodrescue.order.domain.model.enums.ReservationCommitStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -50,4 +52,15 @@ public interface SpringDataOrderRepository extends JpaRepository<OrderEntity, Lo
 
     @Query("SELECT o.id FROM OrderEntity o WHERE o.status = :status AND o.pickupEnd < :deadline")
     List<Long> findNoShowOrderIds(@Param("status") OrderStatus status, @Param("deadline") LocalDateTime deadline);
+
+    @Query("SELECT o.id FROM OrderEntity o WHERE o.reservationId IS NOT NULL "
+            + "AND o.reservationCommitStatus = :commitStatus AND o.paymentStatus = :paymentStatus "
+            + "AND o.status IN :statuses "
+            + "AND (o.reservationCommitNextAttemptAt IS NULL OR o.reservationCommitNextAttemptAt <= :now) "
+            + "ORDER BY o.reservationCommitNextAttemptAt, o.id")
+    List<Long> findPendingReservationCommitIds(
+            @Param("commitStatus") ReservationCommitStatus commitStatus,
+            @Param("paymentStatus") PaymentStatus paymentStatus,
+            @Param("statuses") List<OrderStatus> statuses,
+            @Param("now") LocalDateTime now, Pageable pageable);
 }

@@ -13,6 +13,9 @@ export default function AdminCatalogPage() {
   const [batches, setBatches] = useState({ content: [], totalElements: 0 });
   const [tab, setTab] = useState('categories');
   const [page, setPage] = useState(0);
+  const [batchSearchInput, setBatchSearchInput] = useState('');
+  const [batchKeyword, setBatchKeyword] = useState('');
+  const [batchStatus, setBatchStatus] = useState();
   const [storesLoading, setStoresLoading] = useState(true);
   const [storesError, setStoresError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,7 +58,13 @@ export default function AdminCatalogPage() {
     try {
       const [categoryRows, batchRows] = await Promise.all([
         storeId ? catalogApi.adminCategories(storeId) : Promise.resolve([]),
-        catalogApi.adminBatches({ ...(storeId ? { storeId } : {}), page, size: 50 }),
+        catalogApi.adminBatches({
+          ...(storeId ? { storeId } : {}),
+          ...(batchStatus ? { status: batchStatus } : {}),
+          ...(batchKeyword ? { keyword: batchKeyword } : {}),
+          page,
+          size: 50,
+        }),
       ]);
       if (requestId !== catalogRequest.current) return;
       setCategories(categoryRows);
@@ -65,7 +74,7 @@ export default function AdminCatalogPage() {
     } finally {
       if (requestId === catalogRequest.current) setLoading(false);
     }
-  }, [storeId, page]);
+  }, [storeId, page, batchKeyword, batchStatus]);
 
   useEffect(() => { loadStores(); }, [loadStores]);
   useEffect(() => {
@@ -146,6 +155,13 @@ export default function AdminCatalogPage() {
       onClick={() => { setCancelBatch(row); cancelForm.resetFields(); }}>Hủy túi</Button> },
   ];
 
+  function clearBatchFilters() {
+    setBatchSearchInput('');
+    setBatchKeyword('');
+    setBatchStatus(undefined);
+    setPage(0);
+  }
+
   return <main style={{ maxWidth: 1280, margin: '0 auto', padding: 24 }}>
     <Space style={{ width: '100%', justifyContent: 'space-between', marginBottom: 16 }}>
       <div><h1>Quản lý danh mục và túi</h1><p>Thao tác được lưu trong Catalog; xóa danh mục là ẩn mềm.</p></div>
@@ -167,10 +183,34 @@ export default function AdminCatalogPage() {
         <Table rowKey="id" loading={loading} dataSource={categories} columns={categoryColumns}
           locale={{ emptyText: storeId ? 'Cửa hàng này chưa có danh mục.' : 'Chọn một cửa hàng để xem danh mục.' }} />
       </> },
-      { key: 'batches', label: 'Túi giải cứu', children: <Table rowKey="id" loading={loading}
-        dataSource={batches.content} pagination={{ current: page + 1, pageSize: 50, total: batches.totalElements,
-          showSizeChanger: false, onChange: (current) => setPage(current - 1) }}
-        columns={batchColumns} scroll={{ x: 900 }} /> },
+      { key: 'batches', label: 'Túi giải cứu', children: <>
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input.Search allowClear placeholder="Tìm theo tên túi" value={batchSearchInput}
+            onChange={(event) => {
+              const value = event.target.value;
+              setBatchSearchInput(value);
+              if (!value) {
+                setBatchKeyword('');
+                setPage(0);
+              }
+            }}
+            onSearch={(value) => { setBatchKeyword(value.trim()); setPage(0); }}
+            style={{ width: 280 }} />
+          <Select allowClear placeholder="Trạng thái túi" value={batchStatus} style={{ width: 180 }}
+            options={[
+              { value: 'AVAILABLE', label: 'Đang bán' },
+              { value: 'SOLD_OUT', label: 'Hết hàng' },
+              { value: 'CANCELLED', label: 'Đã hủy (xóa mềm)' },
+              { value: 'EXPIRED', label: 'Hết hạn' },
+            ]}
+            onChange={(value) => { setBatchStatus(value); setPage(0); }} />
+          <Button onClick={clearBatchFilters}>Xóa lọc</Button>
+        </Space>
+        <Table rowKey="id" loading={loading} dataSource={batches.content} pagination={{
+          current: page + 1, pageSize: 50, total: batches.totalElements,
+          showSizeChanger: false, onChange: (current) => setPage(current - 1),
+        }} columns={batchColumns} scroll={{ x: 900 }} />
+      </> },
     ]} />
     <Modal title={editing ? 'Sửa danh mục' : 'Tạo danh mục'} open={editorOpen} onCancel={() => setEditorOpen(false)}
       onOk={() => form.submit()} confirmLoading={busy} destroyOnClose>

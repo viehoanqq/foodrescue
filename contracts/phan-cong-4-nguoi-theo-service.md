@@ -57,7 +57,7 @@
 
 **DB sở hữu:** PostgreSQL `catalog_db`: `categories`, `rescue_batches`, `stock_movements`, `stock_reservations`, `stock_reservation_items`, Outbox/Inbox. Chỉ Catalog được sửa `remaining_quantity`; `stock_movements` chỉ thêm. `order_id`, `store_id` là tham chiếu, không FK xuyên DB.
 
-**Đã có:** `POST/GET /internal/reservations`, `POST /internal/reservations/{id}/release`; giữ/trả nhiều túi, khóa row và trừ kho atomic; `stock.reserved.v1`/`stock.released.v1` vào Outbox. Cần thêm kiểm tra store APPROVED trước khi dùng cho đơn thật.
+**Đã có:** `POST/GET /internal/reservations`, `POST /internal/reservations/{id}/commit` và `/release`; giữ/trả nhiều túi, khóa row và trừ kho atomic; Catalog tự expire reservation HELD sau hạn cộng grace; `stock.reserved.v1`/`stock.released.v1` vào Outbox. Hủy batch vẫn phát event để Order xử lý các đơn liên quan.
 
 **API phải làm:**
 
@@ -67,7 +67,7 @@
 | Khám phá | `GET /api/batches` theo category, giá, tọa độ/bán kính, thời gian; `GET /api/batches/{id}`. Chỉ AVAILABLE, còn hàng, còn giờ và store APPROVED; OSRM dùng cho quãng đường/ETA với timeout/fallback |
 | Túi của cửa hàng | Owner `GET/POST/PUT /api/store/batches/**`, `POST .../{id}/cancel`; owner/staff `GET /api/store/batches`, `PATCH .../{id}/quantity`, `GET .../{id}/stock-movements`; giá cứu ≤60% giá gốc, thời gian nhận hợp lệ, mọi thay đổi tồn có sổ kho |
 | Admin catalog | `GET /api/admin/batches?storeId&page&size`, `POST .../{id}/cancel`; admin CRUD danh mục theo `storeId`, xem túi giữa các cửa hàng |
-| Reservation nội bộ | Hoàn thiện giữ/trả idempotent, `GET /internal/reservations/{id}` khi Order timeout; chốt và thêm commit reservation khi thanh toán nếu dùng trạng thái `COMMITTED` |
+| Reservation nội bộ | Giữ/trả/commit idempotent; Order gọi commit sau thanh toán qua worker ngoài transaction, với retry bền vững |
 | Internal batch | `GET /internal/batches/{id}` nếu Order cần đối chiếu ngoài kết quả reservation |
 
 **Publisher:** `catalog.batch-cancelled.v1` khi chủ/admin hủy túi → queue `order.batch-cancelled`, consumer Order hủy các đơn còn hiệu lực. Ghi `audit.action.v1` cùng transaction cho tạo/sửa/ẩn danh mục, tạo/sửa/hủy túi và điều chỉnh tồn → `identity.audit-events`. `stock.reserved.v1`/`stock.released.v1` được ghi vào Outbox; V1 **không bắt buộc Order consume** vì HTTP reservation là nguồn kết quả. `catalog.batch-changed.v1` chỉ thêm khi có projection/search thật cần nhận.
@@ -96,7 +96,7 @@ Store cần cung cấp `GET /internal/stores/by-owner/{ownerId}` cho Catalog tra
 | Cửa hàng | `GET /api/store/orders/**`, `GET /api/store/pickup/lookup`, `POST /api/store/pickup/handover`; chỉ store phù hợp xử lý, mã nhận hàng chỉ mở sau payment SUCCESS |
 | Admin | `GET /api/admin/orders/**`, lệnh hủy theo quyền |
 | Nội bộ | `GET /internal/orders/{id}/payment-intent` cho Finance; `GET /internal/orders/{id}/review-eligibility` cho Store |
-| Scheduler | Hết hạn thanh toán, NO_SHOW; dùng transition có điều kiện và release kho một lần |
+| Scheduler | Hết hạn thanh toán, NO_SHOW; worker riêng commit reservation đã thanh toán ngoài transaction; dùng transition có điều kiện và release kho một lần |
 
 **Migration phải làm trước:** thêm `reservation_id`, `aggregate_version`, idempotency key hoặc bảng request tương ứng vào order DB. Chốt một order ↔ một reservation. `order.state-changed.v1` phải có version tăng cho mỗi đổi trạng thái để Finance không ghi đè snapshot mới bằng event cũ.
 

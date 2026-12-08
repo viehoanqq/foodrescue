@@ -81,25 +81,9 @@ class BatchManagementUseCaseTest {
     }
 
     @Test
-    void cancellingBatchWithBlockingReservationIsRejected() {
+    void cancellingAvailableBatchEmitsCancellationEvents() {
         approvedStore();
         when(batches.findForUpdate(15L, 5L)).thenReturn(Optional.of(batch));
-        when(batches.hasBlockingReservations(5L)).thenReturn(true);
-
-        CatalogException error = assertThrows(CatalogException.class,
-                () -> useCase.cancel(staff, 5L, "Không còn hàng", false));
-
-        assertEquals("BATCH_HAS_ACTIVE_RESERVATION", error.code());
-        verify(batches, never()).save(any());
-        verify(batches, never()).appendMovement(any());
-        verifyNoInteractions(outbox);
-    }
-
-    @Test
-    void cancellingBatchWithoutBlockingReservationCancelsBatchAndAppendsRemovedMovement() {
-        approvedStore();
-        when(batches.findForUpdate(15L, 5L)).thenReturn(Optional.of(batch));
-        when(batches.hasBlockingReservations(5L)).thenReturn(false);
         when(batches.save(any())).thenAnswer(call -> call.getArgument(0));
 
         RescueBatch cancelled = useCase.cancel(staff, 5L, "Hết nguyên liệu", false);
@@ -201,5 +185,24 @@ class BatchManagementUseCaseTest {
 
         assertEquals("VALIDATION_ERROR", error.code());
         verifyNoInteractions(batches, projections, ownerLookup, storeStatus);
+    }
+
+    @Test
+    void adminBatchListSupportsStoreStatusKeywordAndPagination() {
+        PageRequest page = PageRequest.of(1, 50);
+        when(batches.findAdmin(15L, BatchStatus.EXPIRED, "túi", page)).thenReturn(Page.empty(page));
+
+        assertEquals(0, useCase.listAdmin(15L, " expired ", " túi ", page).getTotalElements());
+
+        verify(batches).findAdmin(15L, BatchStatus.EXPIRED, "túi", page);
+    }
+
+    @Test
+    void adminBatchListRejectsUnknownStatus() {
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.listAdmin(null, "NOT_A_STATUS", null, PageRequest.of(0, 50)));
+
+        assertEquals("VALIDATION_ERROR", error.code());
+        verifyNoInteractions(batches);
     }
 }
