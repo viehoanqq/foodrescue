@@ -6,6 +6,7 @@ import com.foodrescue.catalog.domain.exception.CatalogException;
 import com.foodrescue.catalog.domain.model.CatalogStore;
 import com.foodrescue.catalog.domain.model.ReservationRequest;
 import com.foodrescue.catalog.domain.model.ReservationResult;
+import java.time.Instant;
 import java.util.UUID;
 
 public class ReservationService {
@@ -29,4 +30,7 @@ public class ReservationService {
     public ReservationResult commit(UUID id) { return reservations.commit(id); }
     public ReservationResult release(UUID id) { return reservations.release(id); }
     public ReservationResult load(UUID id) { return reservations.load(id); }
+    public int expireDueReservations(Instant expiredBefore) {
+        return reservations.expireDueReservations(expiredBefore);
+    }
 }

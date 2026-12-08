@@ -2,6 +2,7 @@ package com.foodrescue.order.infrastructure.adapter.out.persistence.entity;
 
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.domain.model.enums.PaymentStatus;
+import com.foodrescue.order.domain.model.enums.ReservationCommitStatus;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.*;
@@ -91,6 +92,17 @@ public class OrderEntity {
     @Column(name = "aggregate_version", nullable = false)
     private Long aggregateVersion = 1L;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "reservation_commit_status", nullable = false, length = 20)
+    private ReservationCommitStatus reservationCommitStatus = ReservationCommitStatus.NOT_REQUIRED;
+
+    @Column(name = "reservation_commit_attempts", nullable = false)
+    private Integer reservationCommitAttempts = 0;
+
+    @Column(name = "reservation_commit_next_attempt_at")
+    private LocalDateTime reservationCommitNextAttemptAt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -159,4 +171,15 @@ public class OrderEntity {
 
     public Long getAggregateVersion() { return aggregateVersion; }
     public void setAggregateVersion(Long aggregateVersion) { this.aggregateVersion = aggregateVersion; }
+
+    public ReservationCommitStatus getReservationCommitStatus() { return reservationCommitStatus; }
+    public void setReservationCommitStatus(ReservationCommitStatus status) { this.reservationCommitStatus = status; }
+
+    public Integer getReservationCommitAttempts() { return reservationCommitAttempts; }
+    public void setReservationCommitAttempts(Integer attempts) { this.reservationCommitAttempts = attempts; }
+
+    public LocalDateTime getReservationCommitNextAttemptAt() { return reservationCommitNextAttemptAt; }
+    public void setReservationCommitNextAttemptAt(LocalDateTime nextAttemptAt) {
+        this.reservationCommitNextAttemptAt = nextAttemptAt;
+    }
 }

@@ -30,15 +30,12 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     private final ISpringDataRescueBatchRepository batches;
     private final ISpringDataCategoryRepository categories;
     private final ISpringDataStockMovementRepository movements;
-    private final ISpringDataStockReservationItemRepository reservationItems;
 
     public JpaBatchManagementAdapter(ISpringDataRescueBatchRepository batches,
-            ISpringDataCategoryRepository categories, ISpringDataStockMovementRepository movements,
-            ISpringDataStockReservationItemRepository reservationItems) {
+            ISpringDataCategoryRepository categories, ISpringDataStockMovementRepository movements) {
         this.batches = batches;
         this.categories = categories;
         this.movements = movements;
-        this.reservationItems = reservationItems;
     }
 
     @Override
@@ -67,16 +64,28 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
         };
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public Page<RescueBatch> findAdminByStore(Long storeId, Pageable pageable) {
-        return batches.findByStoreIdOrderByCreatedAtDesc(storeId, pageable).map(this::toDomain);
+    static Specification<RescueBatchEntity> adminBatchSpec(Long storeId, BatchStatus status, String keyword) {
+        return (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (storeId != null) predicates.add(builder.equal(root.get("storeId"), storeId));
+            if (status != null) predicates.add(builder.equal(root.get("status"), status));
+            if (keyword != null && !keyword.isBlank()) {
+                String escaped = keyword.trim().toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+                predicates.add(builder.like(builder.lower(root.get("title")), "%" + escaped + "%", '\\'));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<RescueBatch> findAllAdmin(Pageable pageable) {
-        return batches.findAllByOrderByCreatedAtDesc(pageable).map(this::toDomain);
+    public Page<RescueBatch> findAdmin(Long storeId, BatchStatus status, String keyword, Pageable pageable) {
+        Pageable sorted = PageRequest.of(
+                pageable.getPageNumber(),
+                pageable.getPageSize(),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return batches.findAll(adminBatchSpec(storeId, status, keyword), sorted).map(this::toDomain);
     }
 
     @Override
@@ -111,12 +120,6 @@ public class JpaBatchManagementAdapter implements IBatchManagementRepository {
     @Transactional(readOnly = true)
     public boolean categoryBelongsToStore(Long storeId, Long categoryId) {
         return categories.existsByIdAndStoreId(categoryId, storeId);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public boolean hasBlockingReservations(Long batchId) {
-        return reservationItems.hasBlockingReservationForBatch(batchId);
     }
 
     @Override

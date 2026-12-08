@@ -4,12 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
-import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IInboxPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.application.usecase.OrderOutboxSupport;
 import com.foodrescue.order.domain.model.enums.OrderStatus;
 import com.foodrescue.order.domain.model.enums.PaymentStatus;
+import com.foodrescue.order.domain.model.enums.ReservationCommitStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
@@ -31,7 +31,6 @@ public class PaymentResultsConsumer {
     private final ObjectMapper json;
     private final SpringDataOrderRepository orderRepository;
     private final SpringDataOrderItemRepository orderItemRepository;
-    private final IInventoryPort inventoryPort;
     private final IOutboxPort outboxPort;
 
     public PaymentResultsConsumer(
@@ -39,13 +38,11 @@ public class PaymentResultsConsumer {
             ObjectMapper json,
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
-            IInventoryPort inventoryPort,
             IOutboxPort outboxPort) {
         this.inbox = inbox;
         this.json = json;
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
-        this.inventoryPort = inventoryPort;
         this.outboxPort = outboxPort;
     }
 
@@ -89,6 +86,8 @@ public class PaymentResultsConsumer {
             if (status == OrderStatus.PENDING_PAYMENT) {
                 order.setStatus(OrderStatus.CONFIRMED);
                 order.setPaymentStatus(PaymentStatus.PAID);
+                order.setReservationCommitStatus(order.getReservationId() == null
+                        ? ReservationCommitStatus.NOT_REQUIRED : ReservationCommitStatus.PENDING);
                 order.setAggregateVersion(order.getAggregateVersion() + 1);
                 orderRepository.save(order);
 
