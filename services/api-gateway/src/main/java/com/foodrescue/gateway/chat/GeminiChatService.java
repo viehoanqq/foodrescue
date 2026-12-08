@@ -57,10 +57,9 @@ public class GeminiChatService {
                     ObjectNode systemInstruction = buildSystemInstruction(session);
                     Set<String> toolsUsed = Collections.synchronizedSet(new LinkedHashSet<>());
                     List<Suggestion> suggestions = Collections.synchronizedList(new ArrayList<>());
-
                     return runTurn(session, systemInstruction, contents, tools, toolsUsed, suggestions, 0);
                 });
-    }
+    } 
 
     private Mono<ChatResponse> runTurn(UserSession session, ObjectNode systemInstruction, ArrayNode contents,
                                        ArrayNode tools, Set<String> toolsUsed, List<Suggestion> suggestions, int round) {

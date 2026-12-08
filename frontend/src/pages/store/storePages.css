@@ -26,6 +26,9 @@
 .store-temp-password { font-size: 23px; letter-spacing: .07em; font-weight: 700; color: #163c2d; padding: 16px; background: #f3f7f1; border-radius: 8px; word-break: break-all; }
 .store-filters { display: flex; flex-wrap: wrap; gap: 10px; background: #fff; padding: 16px; border-radius: 14px; border: 1px solid #e5eae4; margin-bottom: 24px; }
 .store-filters .ant-input-number { width: min(190px, 100%); }
+.store-name-search { flex: 1 1 320px; min-width: min(100%, 260px); }
+.store-radius-filter { display: flex; align-items: center; gap: 8px; color: #5f6b65; white-space: nowrap; }
+.store-radius-filter .ant-select { width: 180px; }
 .store-list-link { display: block; height: 100%; color: inherit; }
 .store-list-card { height: 100%; overflow: hidden; }
 .store-list-card .ant-card-cover img, .store-list-placeholder { width: 100%; height: 190px; object-fit: cover; }

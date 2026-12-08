@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Empty, Input, InputNumber, Pagination, Rate, Select, Space, Spin, Tag } from 'antd';
+import { Alert, Button, Empty, Input, InputNumber, Pagination, Rate, Select, Slider, Space, Spin, Tag } from 'antd';
 import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined, ShopOutlined, StarFilled } from '@ant-design/icons';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 import { storeApi } from '../../services/storeApi';
 import { orderApi, notifyCartChanged } from '../../services/orderApi';
-import { toast } from '../../components/feedback';
+import { confirmDialog, toast } from '../../components/feedback';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import './batchCatalog.css';
@@ -61,6 +61,7 @@ function BatchCard({ batch }) {
 
 export default function BatchCatalogPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const [search, setSearch] = useState(params.get('q') || '');
   const [keyword, setKeyword] = useState(params.get('q') || '');
@@ -70,13 +71,7 @@ export default function BatchCatalogPage() {
   const [categoryError, setCategoryError] = useState('');
   const [minPrice, setMinPrice] = useState(null);
   const [maxPrice, setMaxPrice] = useState(null);
-  const [pickupStartAfter, setPickupStartAfter] = useState('');
-  const [pickupEndBefore, setPickupEndBefore] = useState('');
   const [radiusKm, setRadiusKm] = useState('ALL');
-  const [manualLocation, setManualLocation] = useState(null);
-  const [locationDraft, setLocationDraft] = useState(null);
-  const [locationError, setLocationError] = useState('');
-  const [locating, setLocating] = useState(false);
   const [page, setPage] = useState(0);
   const [resultState, setResultState] = useState({
     key: null, data: { content: [], totalElements: 0, totalPages: 0 }, error: '',
@@ -87,8 +82,7 @@ export default function BatchCatalogPage() {
     const lon = Number(user.longitude);
     return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : null;
   }, [user?.latitude, user?.longitude]);
-  const location = manualLocation || profileLocation;
-  const locationDraftValues = locationDraft || profileLocation || { lat: null, lon: null };
+  const location = profileLocation;
 
   const query = useMemo(() => {
     const value = { page, size: 12, sort };
@@ -96,16 +90,13 @@ export default function BatchCatalogPage() {
     if (categoryId !== 'ALL') value.categoryId = categoryId;
     if (minPrice != null) value.minPrice = minPrice;
     if (maxPrice != null) value.maxPrice = maxPrice;
-    if (pickupStartAfter) value.pickupStartAfter = pickupStartAfter;
-    if (pickupEndBefore) value.pickupEndBefore = pickupEndBefore;
     if (location) {
       value.lat = location.lat;
       value.lon = location.lon;
       if (radiusKm !== 'ALL') value.radiusKm = radiusKm;
     }
     return value;
-  }, [categoryId, keyword, location, maxPrice, minPrice, page, pickupEndBefore,
-    pickupStartAfter, radiusKm, sort]);
+  }, [categoryId, keyword, location, maxPrice, minPrice, page, radiusKm, sort]);
   const queryKey = JSON.stringify(query);
   const result = resultState.data;
   const loading = resultState.key !== queryKey;
@@ -135,93 +126,56 @@ export default function BatchCatalogPage() {
 
   const rows = result.content || [];
 
-  function applySearch(value) {
-    setKeyword(value.trim());
-    setPage(0);
-  }
-
-  function useBrowserLocation() {
-    if (!navigator.geolocation) {
-      setLocationError('Trình duyệt không hỗ trợ lấy vị trí hiện tại');
-      return;
-    }
-    setLocating(true);
-    setLocationError('');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const nextLocation = { lat: coords.latitude, lon: coords.longitude };
-        setManualLocation(nextLocation);
-        setLocationDraft(nextLocation);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const nextKeyword = search.trim();
+      if (nextKeyword !== keyword) {
+        setKeyword(nextKeyword);
         setPage(0);
-        setLocating(false);
-      },
-      (failure) => {
-        setLocationError(failure.message || 'Không thể lấy vị trí hiện tại');
-        setLocating(false);
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
-    );
-  }
+      }
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search, keyword]);
 
-  function applyManualLocation() {
-    if (locationDraftValues.lat == null || locationDraftValues.lon == null) {
-      setLocationError('Vui lòng nhập cả vĩ độ và kinh độ');
+  function selectRadius(value) {
+    if (value !== 'ALL' && (!user?.address?.trim() || !profileLocation)) {
+      confirmDialog({
+        title: 'Cần địa chỉ để lọc theo khoảng cách',
+        content: 'Hãy nhập địa chỉ và vị trí trong hồ sơ để tìm các cửa hàng gần bạn.',
+        okText: 'Nhập địa chỉ', cancelText: 'Để sau', tone: 'info',
+        onOk: () => navigate('/me/address'),
+      });
       return;
     }
-    const lat = Number(locationDraftValues.lat);
-    const lon = Number(locationDraftValues.lon);
-    if (!Number.isFinite(lat) || lat < -90 || lat > 90
-      || !Number.isFinite(lon) || lon < -180 || lon > 180) {
-      setLocationError('Vui lòng nhập vĩ độ từ -90 đến 90 và kinh độ từ -180 đến 180');
-      return;
-    }
-    setLocationError('');
-    setManualLocation({ lat, lon });
-    setPage(0);
-  }
-
-  function clearManualLocation() {
-    setManualLocation(null);
-    setLocationDraft(profileLocation);
-    if (!profileLocation && sort === 'distance') setSort('newest');
+    setRadiusKm(value);
     setPage(0);
   }
 
   return <main className="batch-page"><div className="batch-page-intro"><span>TÚI GIẢI CỨU</span><h1>Tìm món ngon gần bạn</h1><p>Thực phẩm còn tốt từ các cửa hàng đối tác, với giá dễ chịu hơn mỗi ngày.</p></div>
-    <div className="batch-filters"><Input.Search placeholder="Tìm túi, cửa hàng hoặc danh mục" allowClear value={search}
-        onChange={event => setSearch(event.target.value)} onSearch={applySearch} />
-      <Select aria-label="Danh mục" value={categoryId} onChange={value => { setCategoryId(value); setPage(0); }}
+    <div className="batch-filters"><Input.Search className="batch-search-filter" placeholder="Tìm túi, cửa hàng hoặc danh mục" allowClear value={search}
+        onChange={event => setSearch(event.target.value)} />
+      <Select className="batch-category-filter" aria-label="Danh mục" value={categoryId} onChange={value => { setCategoryId(value); setPage(0); }}
         options={[{ value: 'ALL', label: 'Tất cả danh mục' }, ...categories.map(row => ({ value: row.id, label: row.name }))]} />
-      <InputNumber min={0} value={minPrice} placeholder="Giá từ" onChange={value => { setMinPrice(value); setPage(0); }} />
-      <InputNumber min={0} value={maxPrice} placeholder="Đến giá" onChange={value => { setMaxPrice(value); setPage(0); }} />
-      <Input aria-label="Nhận từ" type="datetime-local" value={pickupStartAfter}
-        onChange={event => { setPickupStartAfter(event.target.value); setPage(0); }} />
-      <Input aria-label="Hạn đến" type="datetime-local" value={pickupEndBefore}
-        onChange={event => { setPickupEndBefore(event.target.value); setPage(0); }} />
-      <Select aria-label="Sắp xếp" value={sort} onChange={value => { setSort(value); setPage(0); }} options={[
+      <Select className="batch-sort-filter" aria-label="Sắp xếp" value={sort} onChange={value => { setSort(value); setPage(0); }} options={[
         { value: 'newest', label: 'Mới đăng' }, { value: 'price_asc', label: 'Giá thấp trước' },
         { value: 'price_desc', label: 'Giá cao trước' }, { value: 'discount_desc', label: 'Giảm nhiều nhất' },
         { value: 'ending_soon', label: 'Sắp hết giờ' },
         ...(location ? [{ value: 'distance', label: 'Gần tôi nhất' }] : [])]} />
-      <Select aria-label="Bán kính" value={radiusKm} disabled={!location}
-        onChange={value => { setRadiusKm(value); setPage(0); }}
+      <Select className="batch-radius-filter" aria-label="Phạm vi tìm kiếm" value={radiusKm}
+        onChange={selectRadius}
         options={[{ value: 'ALL', label: 'Mọi khoảng cách' }, ...[1, 3, 5, 10].map(value => ({ value, label: `${value} km` }))]} />
+      <div className="batch-price-slider">
+        <div className="batch-price-fields">
+          <label>Giá từ<InputNumber min={0} max={500000} value={minPrice} placeholder="Thấp nhất" onChange={value => { setMinPrice(value); setPage(0); }} /></label>
+          <label>Đến giá<InputNumber min={0} max={500000} value={maxPrice} placeholder="Cao nhất" onChange={value => { setMaxPrice(value); setPage(0); }} /></label>
+        </div>
+        <div className="batch-price-summary"><span>Khoảng giá</span><small>{money(minPrice ?? 0)} – {maxPrice == null ? 'Không giới hạn' : money(maxPrice)}</small></div>
+        <Slider range min={0} max={500000} step={10000} value={[minPrice ?? 0, maxPrice ?? 500000]}
+          onChange={([minimum, maximum]) => { setMinPrice(minimum || null); setMaxPrice(maximum === 500000 ? null : maximum); setPage(0); }} />
+      </div>
     </div>
-    <div className="batch-location-controls">
-      <span>{location ? 'Lọc khoảng cách từ vị trí đã chọn' : 'Chọn vị trí để lọc túi theo khoảng cách'}</span>
-      <InputNumber aria-label="Vĩ độ" min={-90} max={90} precision={6} placeholder="Vĩ độ"
-        value={locationDraftValues.lat} onChange={lat => setLocationDraft(current => ({ ...(current || profileLocation), lat }))} />
-      <InputNumber aria-label="Kinh độ" min={-180} max={180} precision={6} placeholder="Kinh độ"
-        value={locationDraftValues.lon} onChange={lon => setLocationDraft(current => ({ ...(current || profileLocation), lon }))} />
-      <Button onClick={applyManualLocation}>Dùng vị trí này</Button>
-      <Button loading={locating} onClick={useBrowserLocation}>Lấy vị trí hiện tại</Button>
-      {manualLocation && <Button onClick={clearManualLocation}>
-        {profileLocation ? 'Dùng vị trí tài khoản' : 'Xóa vị trí'}
-      </Button>}
-    </div>
-    {locationError && <Alert type="warning" showIcon message={locationError} style={{ marginTop: 12 }} />}
     <div className="batch-result"><span>{result.totalElements || 0} túi trong khu vực bán</span>
-      {user && !location && <Link to="/me">Lưu vị trí để lọc theo khoảng cách</Link>}</div>
+      {user && !location && <Link to="/me/address">Lưu địa chỉ để lọc theo khoảng cách</Link>}</div>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     {loading ? <div className="batch-loading"><Spin size="large" /></div>
       : rows.length ? <><div className="batch-grid">{rows.map(batch => <BatchCard key={batch.id} batch={batch} />)}</div>

@@ -82,9 +82,10 @@ public class StoreController {
     public StoreView.Page list(@RequestParam(required = false) BigDecimal lat,
                                @RequestParam(required = false) BigDecimal lon,
                                @RequestParam(required = false) BigDecimal radiusKm,
+                               @RequestParam(required = false) String keyword,
                                @RequestParam(defaultValue = "0") int page,
                                @RequestParam(defaultValue = "20") int size) {
-        return readStore.list(lat, lon, radiusKm, page, size);
+        return readStore.list(lat, lon, radiusKm, keyword, page, size);
     }
 
     @GetMapping("/api/stores/{id}")

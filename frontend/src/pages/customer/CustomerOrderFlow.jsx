@@ -423,8 +423,8 @@ export function CustomerOrderDetailPage() {
           {order.status === 'PENDING_PAYMENT' && order.paymentStatus === 'UNPAID'
             && <Link to={`/customer/payment/${order.id}`}><Button type="primary">Tiếp tục thanh toán</Button></Link>}
           {['PENDING_PAYMENT', 'CONFIRMED'].includes(order.status) && <Button danger loading={busy} onClick={() => confirmDialog({
-            title: 'Hủy đơn hàng?', content: 'Đơn đã thanh toán sẽ được xử lý hoàn tiền.',
-            okText: 'Hủy đơn', cancelText: 'Giữ đơn', danger: true, onOk: cancel,
+            title: 'Xác nhận hoàn tiền?', content: 'Đơn đã thanh toán sẽ được xử lý hoàn tiền. Bạn cần chờ chủ cửa hàng xác nhận và hệ thống xử lý hoàn tiền. Bạn có chắc muốn hủy đơn này?',
+            okText: 'Xác nhận', cancelText: 'Giữ đơn', danger: true, onOk: cancel,
           })}>Hủy đơn</Button>}
         </Space>
       </Card></>}

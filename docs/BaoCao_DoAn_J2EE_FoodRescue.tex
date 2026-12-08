@@ -199,7 +199,7 @@
                                          & 2. [Họ và tên Thành viên B] --- MSSV: [...] \\
                                          & 3. [Họ và tên Thành viên C] --- MSSV: [...] \\
                                          & 4. [Họ và tên Thành viên D] --- MSSV: [...] \\
-    \textbf{Lớp học phần:} & [Mã lớp --- Học kỳ ... --- Năm học 2025--2026] \\
+    \textbf{Lớp học phần:} & [Mã lớp --- Học kỳ ... --- Năm học ...] \\
   \end{tabular}
   \end{flushleft}
 
@@ -256,14 +256,16 @@ Nhóm cũng xin cảm ơn quý thầy cô Khoa Công nghệ Thông tin đã tạ
 \markboth{Tóm tắt đề tài}{}
 Tình trạng thực phẩm tươi sống, bánh ngọt và đồ ăn chế biến sẵn bị tồn đọng cuối ngày tại các cửa hàng bán lẻ thường dẫn đến lãng phí tài nguyên do hạn sử dụng ngắn, trong khi đông đảo sinh viên và người lao động trẻ có nhu cầu tiếp cận nguồn thực phẩm an toàn với chi phí tiết kiệm. Đề tài \textbf{FoodRescue} giải quyết bài toán này thông qua nền tảng thương mại điện tử kết nối cửa hàng mở bán ``túi giải cứu'' (\textit{rescue batch}) với mức giá tối đa bằng 60\% giá gốc và hẹn khung giờ đến nhận trực tiếp tại quầy.
 
-Về kỹ thuật, hệ thống xây dựng theo kiến trúc \textbf{Microservices} trên nền tảng \textbf{Java 17} và \textbf{Spring Boot 3.3.5} gồm 7 module Maven (\code{services\slsh pom.xml}): \code{api-gateway} (Spring Cloud Gateway WebFlux cổng \code{8080}), thư viện hạ tầng dùng chung \code{building-blocks} và 5 dịch vụ nghiệp vụ độc lập (\code{identity-service}, \code{store-service}, \code{catalog-inventory-service}, \code{order-service}, \code{payment-finance-service}), kết hợp giao diện \textbf{React 18.3 + Vite 8.3.2 + Ant Design 6.6.5}.
+Về kỹ thuật, hệ thống xây dựng theo kiến trúc \textbf{Microservices} trên nền tảng \textbf{Java 17} và \textbf{Spring Boot 3.3.5} gồm 7 module Maven (\code{services\slsh pom.xml}): \code{api-gateway} (Spring Cloud Gateway WebFlux cổng \code{8080}), thư viện hạ tầng dùng chung \code{building-blocks} và 5 dịch vụ nghiệp vụ độc lập (\code{identity-service}, \code{store-service}, \code{catalog-inventory-service}, \code{order-service}, \code{payment-finance-service}), kết hợp giao diện \textbf{React 18.3, Vite 8 và Ant Design 6}.
 
-Cả 5 dịch vụ đều áp dụng \textit{Clean Architecture (Ports \& Adapters)} và quản trị CSDL tách biệt trên \textbf{MySQL 8.4} (\code{identity\us db}, \code{store\us db}, \code{order\us db}) cùng \textbf{PostgreSQL 17} (\code{catalog\us db}, \code{finance\us db}) thông qua 25 kịch bản di trú Flyway (\code{V1..Vn}). Truyền thông bất đồng bộ qua \textbf{RabbitMQ 4} sử dụng \textit{Transactional Outbox (Claim Lease / SKIP LOCKED + Backoff)}, \textit{Idempotent Inbox} và \textit{Dead-Letter Queue}. Ngoài các luồng thương mại cốt lõi, hệ thống hoàn thiện thanh toán \textbf{VNPay HMAC-SHA512}, đối soát giao dịch treo qua \textbf{VNPay QueryDR}, hoàn tiền tự động, chi trả theo yêu cầu cửa hàng, định tuyến \textbf{OSRM}, đăng nhập \textbf{Google OAuth / OTP Email} và trợ lý \textbf{AI Chatbot Gemini} sử dụng cơ chế \textit{multi-turn function calling}.
+Cả 5 dịch vụ nghiệp vụ áp dụng \textit{Clean Architecture (Ports \& Adapters)} và quản trị CSDL tách biệt trên \textbf{MySQL 8.4} (\code{identity\us db}, \code{store\us db}, \code{order\us db}) cùng \textbf{PostgreSQL 17} (\code{catalog\us db}, \code{finance\us db}) thông qua 26 migration Flyway hiện có. Truyền thông bất đồng bộ qua \textbf{RabbitMQ 4} sử dụng \textit{Transactional Outbox}, \textit{Idempotent Inbox} và \textit{Dead-Letter Queue}. Ngoài các luồng thương mại cốt lõi, hệ thống tích hợp thanh toán \textbf{VNPay HMAC-SHA512}, đối soát giao dịch treo qua \textbf{VNPay QueryDR}, hoàn tiền, chi trả cửa hàng, định tuyến \textbf{OSRM}, đăng nhập \textbf{Google OAuth / OTP Email} và trợ lý \textbf{AI Chatbot Gemini}. Khi đơn chuyển sang trạng thái đã thanh toán, hệ thống phát sự kiện để gửi email xác nhận có mã đơn, mã nhận hàng và hướng dẫn nhận túi; khách chỉ có thể đánh giá đơn đã hoàn thành và mỗi đơn được đánh giá tối đa một lần.
 
 \chapter*{Phần mở đầu}
 \addcontentsline{toc}{chapter}{Phần mở đầu}
 \markboth{Phần mở đầu}{}
-Trong học phần \textit{Phát triển ứng dụng J2EE}, việc chuyển dịch từ tư duy ứng dụng đơn khối (\textit{Monolith}) sang kiến trúc vi dịch vụ (\textit{Microservices}) đòi hỏi không chỉ biết tổ chức REST API hay thao tác ORM, mà còn phải giải quyết triệt để tính nhất quán dữ liệu phân tán, tranh chấp tài nguyên đồng thời, an toàn tài chính và khả năng phục hồi khi dịch vụ đối tác gặp sự cố.
+Trong học phần \textit{Phát triển ứng dụng J2EE}, việc chuyển dịch từ tư duy ứng dụng đơn khối (\textit{Monolith}) sang kiến trúc vi dịch vụ (\textit{Microservices}) đòi hỏi không chỉ biết tổ chức REST API hay thao tác ORM, mà còn phải giải quyết tính nhất quán dữ liệu phân tán, tranh chấp tài nguyên đồng thời, an toàn tài chính và khả năng phục hồi khi dịch vụ đối tác gặp sự cố. Vì vậy, báo cáo phân biệt rõ phần đã được triển khai, phần đã được kiểm thử tự động và phần còn phụ thuộc cấu hình hoặc chưa được kiểm chứng đầu-cuối; các số liệu kiểm thử được ghi kèm lệnh và ngày chạy thay vì xem cấu hình là bằng chứng vận hành.
+
+Phương pháp thực hiện gồm khảo sát quy trình nghiệp vụ, phân rã miền thành các dịch vụ, thiết kế hợp đồng REST/sự kiện và lược đồ dữ liệu, triển khai theo từng luồng nghiệp vụ, sau đó kiểm chứng bằng unit test, kiểm thử hợp đồng, lint/build và rà soát luồng tích hợp. Phạm vi báo cáo được chốt theo mã nguồn và kết quả kiểm thử tại ngày 06/12/2026; đây không phải đánh giá năng lực chịu tải hay chứng nhận triển khai production.
 
 Báo cáo được tổ chức thống nhất thành 5 chương trọng tâm nhằm phản ánh đầy đủ từ bối cảnh bài toán, cơ sở lý thuyết, phân tích thiết kế, hiện thực từng mô-đun nghiệp vụ và trợ lý AI cho đến triển khai kiểm thử toàn hệ thống:
 \begin{itemize}[leftmargin=1.2em]
@@ -271,7 +273,7 @@ Báo cáo được tổ chức thống nhất thành 5 chương trọng tâm nh�
   \item \textbf{Chương 2 --- Cơ sở lý thuyết và Công nghệ:} Hệ thống hóa nền tảng Java 17 / Spring Boot 3, Clean Architecture, các mẫu Outbox/Inbox/Compensation, bảo mật JWT, VNPay QueryDR, OSRM, Gemini Function Calling, MySQL/PostgreSQL/RabbitMQ và React/Docker.
   \item \textbf{Chương 3 --- Phân tích và Thiết kế hệ thống:} Trình bày phân tích yêu cầu, sơ đồ và đặc tả Use Case, sơ đồ hoạt động/tuần tự, sơ đồ lớp miền, ERD MySQL/PostgreSQL, kiến trúc tổng thể/triển khai, thiết kế API và Wireframe giao diện.
   \item \textbf{Chương 4 --- Xây dựng các mô-đun nghiệp vụ trọng tâm và Trợ lý AI:} Đi sâu chi tiết cài đặt mã nguồn 5 microservice nghiệp vụ cùng trợ lý AI Chatbot trên \code{api-gateway}.
-  \item \textbf{Chương 5 --- Cài đặt, Kiểm thử và Đánh giá:} Hướng dẫn cấu hình môi trường Docker Compose, minh họa kết quả giao diện theo từng vai trò và tổng hợp số liệu kiểm thử tự động (JUnit 5, JSON Schema, oxlint, Vite build).
+  \item \textbf{Chương 5 --- Cài đặt, Kiểm thử và Đánh giá:} Hướng dẫn cấu hình môi trường Docker Compose, trình bày kết quả giao diện theo từng vai trò, ghi nhận các kiểm thử đã chạy và nêu rõ các giới hạn chưa được kiểm chứng (JUnit 5, JSON Schema, oxlint, Vite build).
 \end{itemize}
 
 \subsection*{Danh mục từ viết tắt và Thuật ngữ}
@@ -363,11 +365,14 @@ Bảng~\ref{tab:comparison} tóm tắt đối chiếu giữa các giải pháp h
 \section{Mục tiêu, đối tượng sử dụng và phân công thực hiện}
 Mục tiêu của đề tài được chia thành hai trụ cột:
 \begin{itemize}[leftmargin=1.2em]
-  \item \textbf{Mục tiêu nghiệp vụ:} Xây dựng trọn vẹn sàn FoodRescue kết nối 4 vai trò người dùng (\code{CUSTOMER}, \code{STORE\us OWNER}, \code{STORE\us STAFF}, \code{ADMIN}) từ khâu đăng ký mở quán, kiểm duyệt giấy phép, quản lý nhân viên, quản lý danh mục/lô túi/sổ kho, đặt đơn giữ tồn kho, thanh toán VNPay và nhận túi bằng QR, đến đối soát tài chính và yêu cầu chi trả Payout.
-  \item \textbf{Mục tiêu kỹ thuật J2EE:} Áp dụng chuẩn \textit{Clean Architecture} trên cả 5 Spring Boot Microservices; cô lập CSDL theo dịch vụ (\textit{Database-per-Service}) trên MySQL 8.4 và PostgreSQL 17 với 25 Flyway migration; vận hành tin cậy \textit{Transactional Outbox}, \textit{Idempotent Inbox}, \textit{DLQ}, \textit{pg\us advisory\us xact\us lock} và trợ lý AI \textit{Function Calling}.
+  \item \textbf{Mục tiêu nghiệp vụ:} Xây dựng sàn FoodRescue kết nối 4 vai trò người dùng (\code{CUSTOMER}, \code{STORE\us OWNER}, \code{STORE\us STAFF}, \code{ADMIN}) từ khâu đăng ký mở quán, kiểm duyệt giấy phép, quản lý nhân viên, danh mục/lô túi/sổ kho, đặt đơn, thanh toán VNPay và nhận túi tại quầy đến đánh giá cửa hàng, đối soát tài chính và yêu cầu chi trả Payout.
+  \item \textbf{Mục tiêu kỹ thuật J2EE:} Áp dụng \textit{Clean Architecture} trên 5 dịch vụ nghiệp vụ; cô lập CSDL theo dịch vụ (\textit{Database-per-Service}) trên MySQL 8.4 và PostgreSQL 17 với 26 migration Flyway hiện có; áp dụng \textit{Transactional Outbox}, \textit{Idempotent Inbox}, \textit{DLQ}, khóa đồng thời tồn kho và \textit{Function Calling}.
 \end{itemize}
 
 Nhóm gồm 4 thành viên phân chia phụ trách rõ ràng theo ranh giới dịch vụ quy định tại \code{contracts\slsh phan-cong-4-nguoi-theo-service.md}: \textbf{Thành viên A} (\code{identity-service}, \code{store-service}, \code{api-gateway}, \code{building-blocks}, Docker Compose), \textbf{Thành viên B} (\code{catalog-inventory-service}, OSRM, khóa tồn kho), \textbf{Thành viên C} (\code{order-service}, đặt đơn idempotent, bù trừ giữ chỗ, pickup quầy) và \textbf{Thành viên D} (\code{payment-finance-service}, VNPay Pay/QueryDR, hoàn tiền, Payout và màn hình tài chính). Bảng~\ref{tab:status} tổng hợp hiện trạng hoàn thiện thực tế trong mã nguồn hiện tại.
+
+\subsection{Phạm vi và giả định}
+Đề tài tập trung vào ứng dụng web và quy trình khách tự đến cửa hàng nhận túi trong khung giờ đã chọn. Một đơn hàng chỉ thuộc một cửa hàng; hệ thống không điều phối giao hàng tận nơi, không phát triển ứng dụng di động riêng và không tự động chuyển tiền từ tài khoản ngân hàng của nền tảng. Payout trong phạm vi hiện tại là quy trình ghi nhận kỳ chi trả và xác nhận bởi Admin sau khi chuyển khoản ngoài hệ thống. VNPay, Google, SMTP, OSRM và Gemini là dịch vụ tích hợp bên ngoài; mức độ hoạt động của chúng phụ thuộc vào khóa truy cập, cấu hình và khả năng sẵn sàng của nhà cung cấp. Các giả định này giới hạn đánh giá ở tính đúng đắn của luồng và kiểm thử phần mềm, không bao hàm hiệu quả kinh doanh hoặc kiểm định production.
 
 \begin{table}[htbp]
   \centering
@@ -381,11 +386,11 @@ Nhóm gồm 4 thành viên phân chia phụ trách rõ ràng theo ranh giới d�
     \thead{Phân hệ} & \thead{Backend, Database \& Kiểm thử} & \thead{Frontend \& Ghi chú tích hợp} \\
     \midrule
     \code{api-gateway} \& \code{building-blocks} & Định tuyến WebFlux tập trung (\code{:8080}), \code{Bearer\-User\-Filter}, \code{Internal\-Key\-Verifier}, \code{GET /api\slsh health}, và AI Chatbot Gemini (\code{POST /api\slsh chat}); có \code{Bearer\-User\-Filter\-Test} (3 test). & Widget \code{Customer\-Chat\-Widget.jsx} tích hợp 7 tool công khai/cá nhân, gợi ý thẻ cửa hàng và đơn hàng. \\
-    \code{identity-service} & Auth/OTP/Google/User/Audit/Staff nội bộ, Flyway \code{V1..V8} (kể cả xóa mềm nhân viên), 3 RabbitMQ listeners (gửi email duyệt độc lập) và 13 lớp Test (52 ca). & Kết nối 100\% API thật cho đăng nhập, OTP, Google Sign-In, quên mật khẩu, hồ sơ/tọa độ, Admin Users \& Audit. \\
-    \code{store-service} & Đăng ký KYC kèm ảnh giấy phép, duyệt cửa hàng, hoa hồng 0--50\%, đánh giá, nhân viên (CRUD, khóa/xóa mềm, tìm kiếm/lọc), Flyway \code{V1..V4}, Outbox Lease và 6 lớp Test (17 ca). & Kết nối API thật: \code{Store\-Registration\-Page}, \code{Store\-Profile\-Page}, \code{Store\-Staff\-Page}, \code{Owner\-Reviews\-Page}, \code{Admin\-Stores\-Page}. \\
+    \code{identity-service} & Auth/OTP/Google/User/Audit/Staff nội bộ, Flyway \code{V1..V8}, 4 RabbitMQ listeners gồm email duyệt và email xác nhận thanh toán; 15 lớp Test (58 ca). & Các màn hình tài khoản, OTP, hồ sơ và quản trị gọi API dịch vụ; gửi email phụ thuộc cấu hình SMTP. \\
+    \code{store-service} & Đăng ký KYC kèm ảnh giấy phép, duyệt cửa hàng, hoa hồng 0--50\%, đánh giá, nhân viên, Flyway \code{V1..V5}, Outbox Lease và 6 lớp Test (18 ca). & Tích hợp API cho đăng ký, hồ sơ, nhân viên, đánh giá cửa hàng và quản trị cửa hàng. \\
     \code{catalog-inventory} & Danh mục theo quán, túi giải cứu/clone/hủy mềm, sổ kho append-only, OSRM + fallback, Flyway \code{V1..V7}, \code{pg\us advisory\us xact\us lock}, Outbox \code{SKIP LOCKED}, 2 schedulers và 16 lớp Test (76 ca). & Kết nối API thật: \code{Customer\-Landing}, \code{Batch\-Catalog\-Page}, \code{Stores\-Page}, \code{Catalog\-Categories\-Page}, \code{Store\-Catalog\-Page}, \code{Admin\-Catalog\-Page}. \\
-    \code{order-service} & Giỏ hàng, đặt đơn \code{Idempotency-Key}, \code{Reservation\-Recovery\-Worker}, Pickup 6 ký tự, Scheduler hết hạn/NO\_SHOW, Flyway \code{V1..V3}, 3 RabbitMQ consumers và 9 lớp Test (30 ca). & Kết nối API thật: \code{Customer\-Order\-Flow} (layout 2 cột, nút thao tác bên phải), \code{Store\-Orders\-Page}, \code{Store\-Pickup\-Page}, \code{Admin\-Orders\-Page}. \\
-    \code{payment-finance} & VNPay HMAC-SHA512 Pay \& QueryDR, đối soát giao dịch treo (\code{V3}), \code{Refund\-Reconciliation}, Payout + Store request UI, Dashboard và 7 lớp Test (69 ca: 44 pass, 25 skip khi thiếu Postgres DB test). & Kết nối API thật: thanh toán VNPay, \code{Store\-Revenue\-Page} (yêu cầu Payout), \code{Admin\-Dashboard\-Page}, \code{Admin\-Refunds\-Page}, \code{Admin\-Payouts\-Page}, \code{Admin\-Finance\-Page}, \code{Payment\-Reconciliation\-Page}. \\
+    \code{order-service} & Giỏ hàng, đặt đơn \code{Idempotency-Key}, \code{Reservation\-Recovery\-Worker}, Pickup 6 ký tự, Scheduler hết hạn/NO\_SHOW, Flyway \code{V1..V3}, 3 RabbitMQ consumers và 10 lớp Test (31 ca). & Luồng đặt đơn, theo dõi đơn, bàn giao tại quầy và quản trị đơn hàng tích hợp với API dịch vụ. \\
+    \code{payment-finance} & VNPay HMAC-SHA512 Pay \& QueryDR, đối soát, hoàn tiền, Payout và Dashboard; 7 lớp Test (71 ca, trong đó 25 ca DB bị skip khi thiếu CSDL kiểm thử). & Có các màn hình doanh thu, yêu cầu Payout, Dashboard, hoàn tiền và đối soát; thanh toán thật phụ thuộc cấu hình VNPay. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -397,10 +402,10 @@ Nhóm gồm 4 thành viên phân chia phụ trách rõ ràng theo ranh giới d�
 \section{Kiến trúc Microservices, Clean Architecture và Các mẫu thiết kế phân tán}
 
 \subsection{Kiến trúc Microservices và nguyên lý Database-per-Service}
-Hệ thống phân tách thành 5 bounded contexts độc lập ứng với 5 microservice nghiệp vụ (\code{identity}, \code{store}, \code{catalog-inventory}, \code{order}, \code{payment-finance}) cùng một cửa ngõ định tuyến \code{api-gateway}. Mỗi dịch vụ sở hữu độc quyền một cơ sở dữ liệu riêng biệt (\textit{Database-per-Service}); mọi tham chiếu giữa các dịch vụ sử dụng mã định danh vô hướng (\code{store\us id}, \code{order\us id}, \code{customer\us id}) mà tuyệt đối không dùng Foreign Key hay truy vấn JOIN xuyên cơ sở dữ liệu.
+Theo định hướng phân rã miền nghiệp vụ trong kiến trúc microservices~\cite{richardson}, hệ thống phân tách thành 5 bounded contexts độc lập ứng với 5 microservice nghiệp vụ (\code{identity}, \code{store}, \code{catalog-inventory}, \code{order}, \code{payment-finance}) cùng một cửa ngõ định tuyến \code{api-gateway}. Mỗi dịch vụ sở hữu độc quyền một cơ sở dữ liệu riêng biệt (\textit{Database-per-Service}); mọi tham chiếu giữa các dịch vụ sử dụng mã định danh vô hướng (\code{store\us id}, \code{order\us id}, \code{customer\us id}) mà không dùng Foreign Key hay truy vấn JOIN xuyên cơ sở dữ liệu.
 
 \subsection{Clean Architecture (Ports \& Adapters) và Shared Kernel}
-Bên trong mỗi microservice nghiệp vụ, mã nguồn được tổ chức thống nhất thành 4 tầng đồng tâm theo nguyên tắc phụ thuộc hướng tâm (\textit{Dependency Rule}):
+Bên trong mỗi microservice nghiệp vụ, mã nguồn được tổ chức thành các tầng theo nguyên tắc phụ thuộc hướng tâm (\textit{Dependency Rule}) của Clean Architecture~\cite{martin}:
 \begin{itemize}[leftmargin=1.2em]
   \item \textbf{Tầng Domain (\code{domain/}):} Chứa các thực thể miền, Java \code{record}, Rich Domain Enums và lớp ngoại lệ nghiệp vụ thuần Java 17, không phụ thuộc Spring Framework, JPA hay RabbitMQ.
   \item \textbf{Tầng Application (\code{application/}):} Chứa các Use Case (\code{Create\-Order\-UseCase}, \code{Payment\-Reconciliation\-UseCase}, \code{Finance\-UseCase}...) cùng hai nhóm cổng giao tiếp là \code{port.in} và \code{port.out}.
@@ -426,7 +431,7 @@ Thay cho giao dịch phân tán hai pha (2PC) vốn dễ gây khóa treo khi bro
 \section{Nền tảng Java 17, Spring Boot 3 và Bảo mật phân tán}
 
 \subsection{Java 17 LTS, Spring Boot 3.3.5 và Spring Cloud Gateway WebFlux}
-Dự án chuẩn hóa \textbf{Java 17 LTS} với cấu trúc \code{record} bất biến, \code{switch} expression, SQL text block và múi giờ thống nhất \code{Asia/Ho\us Chi\us Minh}. Toàn bộ 7 module chia sẻ cấu hình qua Multi-Module POM (\code{services\slsh pom.xml}) trên \textbf{Spring Boot 3.3.5}, tích hợp OpenAPI Swagger UI (\code{springdoc-openapi 2.6.0}). Tầng cửa ngõ \code{api-gateway} sử dụng \textbf{Spring Cloud Gateway 2023.0.2} chạy bất đồng bộ trên WebFlux tại cổng \code{8080}.
+Dự án chuẩn hóa \textbf{Java 17 LTS} với cấu trúc \code{record} bất biến, \code{switch} expression, SQL text block và múi giờ thống nhất \code{Asia/Ho\us Chi\us Minh}~\cite{java}. Toàn bộ 7 module chia sẻ cấu hình qua Multi-Module POM (\code{services\slsh pom.xml}) trên \textbf{Spring Boot 3.3.5}, tích hợp OpenAPI Swagger UI (\code{springdoc-openapi 2.6.0})~\cite{spring}. Tầng cửa ngõ \code{api-gateway} sử dụng \textbf{Spring Cloud Gateway 2023.0.2} chạy bất đồng bộ trên WebFlux tại cổng \code{8080}~\cite{gateway}.
 
 \subsection{Xác thực Stateless JWT với cơ chế kiểm tra Live Token Version}
 \code{identity-service} phát hành Access Token ký đối xứng HMAC qua thư viện \code{jjwt 0.12.6}. Tại từng dịch vụ tài nguyên, bộ lọc \code{Bearer\-User\-Filter} giải mã JWT thông qua \code{Access\-Token\-Verifier} và gọi \code{Identity\-Status\-Client} tới \code{GET /internal\slsh users\slsh \{id\}\slsh status} để đối chiếu trạng thái khóa tài khoản và giá trị \code{token\us version}. Khi người dùng đổi mật khẩu, bị Admin khóa hoặc được nâng quyền từ \code{CUSTOMER} lên \code{STORE\us OWNER}, \code{token\us version} tăng lập tức khiến mọi JWT cũ mất hiệu lực ngay mà không cần lưu phiên trên Redis.
@@ -440,29 +445,29 @@ Dự án chuẩn hóa \textbf{Java 17 LTS} với cấu trúc \code{record} bất
 \section{Tích hợp thanh toán, bản đồ định tuyến và Trí tuệ nhân tạo}
 
 \subsection{Cổng thanh toán VNPay 2.1.0 và cơ chế đối soát QueryDR}
-Cổng thanh toán VNPay 2.1.0 sử dụng chuẩn ký \code{HMAC-SHA512} trên chuỗi tham số sắp xếp tăng dần. Khác biệt quan trọng là \code{payment-finance-service} lưu tường minh chuỗi 14 ký tự \code{gateway\us create\us date} từ lúc sinh URL Pay để phục vụ giao thức \textbf{QueryDR} (ký chuỗi phân tách bằng dấu \code{|}) khi đối soát các giao dịch bị treo ở trạng thái \code{PENDING}, đồng thời xác thực chữ ký callback bằng phép so sánh thời gian hằng số (\textit{constant-time comparison}).
+Cổng thanh toán VNPay 2.1.0 sử dụng chuẩn ký \code{HMAC-SHA512} trên chuỗi tham số sắp xếp tăng dần theo tài liệu tích hợp của nhà cung cấp~\cite{vnpay}. \code{payment-finance-service} lưu chuỗi 14 ký tự \code{gateway\us create\us date} từ lúc sinh URL Pay để phục vụ giao thức \textbf{QueryDR} khi đối soát giao dịch \code{PENDING}, đồng thời xác thực chữ ký callback bằng phép so sánh thời gian hằng số (\textit{constant-time comparison}).
 
 \subsection{Dịch vụ định tuyến OSRM và tính khoảng cách dự phòng Haversine}
-Để hiển thị khoảng cách đường đi thực tế và thời gian di chuyển ước tính (ETA), \code{Osrm\-Route\-Distance\-Adapter} gọi tới \textbf{OSRM Table API} với cấu hình timeout nhanh (1 giây kết nối, 2 giây đọc) nhằm không làm nghẽn trải nghiệm lướt danh sách túi. Nếu OSRM không phản hồi hoặc chưa cấu hình \code{OSRM\us BASE\us URL}, hệ thống tự động chuyển sang tính khoảng cách đường chim bay (\textit{Haversine / STRAIGHT\us LINE}) kèm cờ đánh dấu nguồn đo.
+Để hiển thị khoảng cách đường đi thực tế và thời gian di chuyển ước tính (ETA), \code{Osrm\-Route\-Distance\-Adapter} gọi \textbf{OSRM Table API}~\cite{osrm}. Nếu dịch vụ không phản hồi hoặc chưa cấu hình \code{OSRM\us BASE\us URL}, hệ thống chuyển sang tính khoảng cách đường chim bay (\textit{Haversine / STRAIGHT\us LINE}) kèm cờ đánh dấu nguồn đo.
 
 \subsection{Google Gemini Function Calling và suy luận đa lượt}
-Tại \code{api-gateway}, \code{Gemini\-Chat\-Service} điều phối trợ lý ảo qua chuẩn \textbf{Gemini Tool Declarations / Function Calling}. Hệ thống truyền danh sách định nghĩa công cụ phụ thuộc theo vai trò phiên (công khai vs khách hàng đã đăng nhập) vào mô hình \code{gemini-3.5-flash-lite}, bảo toàn nguyên vẹn \code{thought\-Signature} và \code{call id} qua tối đa 4 vòng gọi hàm trước khi tổng hợp câu trả lời tiếng Việt kèm thẻ liên kết sâu.
+Tại \code{api-gateway}, \code{Gemini\-Chat\-Service} điều phối trợ lý ảo qua chuẩn \textbf{Gemini Tool Declarations / Function Calling}~\cite{gemini}. Hệ thống truyền danh sách định nghĩa công cụ phụ thuộc theo vai trò phiên (công khai vs khách hàng đã đăng nhập) vào mô hình được cấu hình, bảo toàn dữ liệu hội thoại và trạng thái gọi hàm qua tối đa 4 vòng trước khi tổng hợp câu trả lời tiếng Việt kèm thẻ liên kết sâu.
 
 \section{Hệ quản trị CSDL, Hàng đợi sự kiện, Giao diện SPA và Đóng gói triển khai}
 
 \subsection{Polyglot Persistence: MySQL 8.4, PostgreSQL 17, Flyway và MongoDB}
-Hệ thống kết hợp sức mạnh của hai RDBMS song song và quản lý phiên bản lược đồ bằng \textbf{Flyway}:
+Hệ thống kết hợp MySQL 8.4 và PostgreSQL 17~\cite{mysql,postgresql}, quản lý phiên bản lược đồ bằng \textbf{Flyway}:
 \begin{itemize}[leftmargin=1.2em]
   \item \textbf{MySQL 8.4 (3 DB: \code{identity\us db}, \code{store\us db}, \code{order\us db}):} Tối ưu cho giao dịch OLTP tài khoản, hồ sơ cửa hàng, giỏ hàng và đơn hàng; tận dụng trigger \code{BEFORE UPDATE/DELETE} bảo vệ tính bất biến của \code{audit\us logs}.
   \item \textbf{PostgreSQL 17 (2 DB: \code{catalog\us db}, \code{finance\us db}):} Tận dụng \textit{Partial Unique Index} (cho danh mục đang hoạt động, giao dịch thanh toán sống, khoản mục payout hiệu lực), kiểu \code{JSONB} cho Outbox, trigger \code{reject\us stock\us change()} trên sổ kho và \code{pg\us advisory\us xact\us lock}.
-  \item \textbf{MongoDB 8 (Tùy chọn \code{profile: search}):} Khai báo sẵn trong \code{docker-compose.yml} tại cổng \code{27018} làm nền tảng mở rộng chỉ mục tìm kiếm toàn văn.
+  \item \textbf{MongoDB 8 (Tùy chọn \code{profile: search}):} Khai báo sẵn trong \code{docker-compose.yml} tại cổng \code{27018}; đây mới là cấu hình dự phòng cho khả năng mở rộng, chưa được kết nối vào chức năng tìm kiếm đang chạy.
 \end{itemize}
 
 \subsection{Giao tiếp bất đồng bộ RabbitMQ 4}
-Sử dụng \textbf{RabbitMQ 4} với mô hình \textit{Topic Exchange} (\code{foodrescue.events}) và \textit{Dead-Letter Exchange} (\code{foodrescue.dlx}). Toàn bộ event đều bọc trong cấu trúc chuẩn \code{EventEnvelope<T>} và được kiểm chứng cấu trúc JSON Schema Draft 2020-12 qua bộ kiểm thử \code{contracts\slsh validate.py}.
+Sử dụng \textbf{RabbitMQ 4}~\cite{rabbitmq} với mô hình \textit{Topic Exchange} (\code{foodrescue.events}) và \textit{Dead-Letter Exchange} (\code{foodrescue.dlx}). Các sự kiện nghiệp vụ được bọc trong \code{EventEnvelope<T>}; tập hợp schema và ví dụ được kiểm tra bằng \code{contracts\slsh validate.py}.
 
 \subsection{Giao diện React 18, Vite 8, Ant Design 6 và Thư viện trực quan hóa}
-Frontend (\code{frontend\slsh}) phát triển bằng \textbf{React 18.3.1}, \textbf{Vite 8.3.2}, \textbf{Ant Design 6.6.5}, \textbf{React Router DOM 7.18.4} và \textbf{Axios 1.20.0}; tích hợp \textbf{Leaflet / React-Leaflet} (bản đồ vị trí cửa hàng), \textbf{qrcode.react} (mã QR nhận túi), và \textbf{Recharts 3.10.1} (biểu đồ doanh thu cho Chủ cửa hàng và Admin).
+Frontend (\code{frontend\slsh}) phát triển bằng \textbf{React 18.3.1} và Vite 8 theo các dependency khai báo trong \code{package.json}~\cite{react,vite}, cùng Ant Design, React Router DOM và Axios; tích hợp Leaflet/React-Leaflet, \code{qrcode.react} và Recharts.
 
 \subsection{Đóng gói Docker Compose và GitHub Actions CI/CD}
 Toàn bộ hạ tầng và 6 ứng dụng Java được container hóa qua \code{docker-compose.yml} chia profile (\code{gateway}, \code{services}, \code{search}) kết hợp các script khởi tạo CSDL tại \code{docker\slsh mysql\slsh init} và \code{docker\slsh postgres\slsh init}. Quy trình tích hợp liên tục định nghĩa trong \code{.github\slsh workflows\slsh ci.yml} tự động chạy kiểm thử Backend (\code{mvn -B verify}) và Frontend (\code{npm run lint}, \code{npm run build}) trên mỗi lần đẩy mã.
@@ -502,7 +507,7 @@ Các chức năng được phân nhóm mạch lạc theo 6 phân miền nghiệp
   \item \textbf{Cửa hàng, Nhân sự \& Đánh giá:} Đăng ký mở cửa hàng kèm upload ảnh giấy phép, quy trình duyệt/từ chối/khóa/thiết lập hoa hồng của Admin, cập nhật hồ sơ ngân hàng, quản lý nhân viên của quán (tạo, sửa, tìm kiếm theo tên/SĐT/email, lọc trạng thái, khóa/xóa mềm) và đánh giá sau hoàn tất đơn.
   \item \textbf{Danh mục, Lô túi giải cứu \& Sổ kho:} CRUD danh mục thuộc từng cửa hàng, upload ảnh túi, tạo/sửa/nhân bản nhanh/hủy lô túi, điều chỉnh tồn kho kèm sổ kho \code{stock\us movements}, khám phá túi công khai có lọc giá/bán kính/OSRM ETA.
   \item \textbf{Giỏ hàng, Đặt đơn \& Bàn giao quầy:} Quản lý giỏ hàng (tối đa 5 túi mỗi lô), đặt đơn giữ tồn kho nguyên tử (giữ chỗ 15 phút), hủy đơn có điều kiện, sinh mã nhận hàng 6 ký tự / QR, tra cứu và bàn giao tại quầy, scheduler xử lý quá hạn.
-  \item \textbf{Thanh toán VNPay, Đối soát, Hoàn tiền \& Chi trả:} Sinh URL VNPay, xử lý IPN/Return, đối soát giao dịch treo QueryDR tự động/thủ công, hoàn tiền khi hủy đơn trả muộn, xem báo cáo doanh thu sao kê, gửi yêu cầu chi trả phía cửa hàng và lập/xác nhận kỳ chi trả phía Admin.
+  \item \textbf{Thanh toán VNPay, Đối soát, Email, Hoàn tiền \& Chi trả:} Sinh URL VNPay, xử lý IPN/Return, đối soát giao dịch treo QueryDR, gửi email xác nhận sau khi đơn được xác nhận đã thanh toán, hoàn tiền khi thanh toán muộn trên đơn đã hủy/hết hạn, xem báo cáo doanh thu và xử lý Payout.
   \item \textbf{Trợ lý AI Chatbot \& Giám sát sức khỏe:} Tư vấn tìm cửa hàng/đánh giá công khai và phân tích đơn hàng/chi tiêu/giỏ hàng cá nhân qua Gemini Function Calling; giám sát trạng thái 5 CSDL tại \code{GET /api\slsh health}.
 \end{enumerate}
 
@@ -519,9 +524,33 @@ Các chức năng được phân nhóm mạch lạc theo 6 phân miền nghiệp
   \item \textbf{BR-01 (Quy tắc giá túi giải cứu):} \code{rescue\us price > 0} và \code{rescue\us price <= 0.6 * original\us price}; \code{pickup\us end > pickup\us start}.
   \item \textbf{BR-02 (Ràng buộc đơn hàng 1 cửa hàng):} Mỗi đơn chỉ chứa sản phẩm của một cửa hàng ở trạng thái \code{APPROVED}; giỏ hàng giới hạn 1--5 sản phẩm trên mỗi lô túi.
   \item \textbf{BR-03 (Chính sách hoa hồng \& doanh thu):} Tỷ lệ hoa hồng cửa hàng nằm trong khoảng \code{0--50\%}; \code{commission\us amount = ROUND(total\us amount * rate / 100)} và \code{store\us earning = total\us amount - commission\us amount}.
-  \item \textbf{BR-04 (Hoàn tiền \& Đánh giá):} Khách hàng chỉ được viết 1 đánh giá cho mỗi đơn đã \code{COMPLETED}. Giao dịch \code{SUCCESS} trên đơn đã \code{CANCELLED} hoặc \code{EXPIRED} kích hoạt hoàn tiền tự động; mỗi đơn chỉ có một bản ghi \code{refunds}.
-  \item \textbf{BR-05 (Xóa mềm \& Bất biến lịch sử):} Xóa mềm nhân viên (\code{deleted\us at}), ẩn danh mục (\code{archived\us at}) và hủy lô túi (\code{deleted\us at}) không làm đứt gãy tham chiếu đơn hàng hoặc lịch sử sổ kho \code{stock\us movements}.
+  \item \textbf{BR-04 (Hoàn tiền \& Đánh giá):} Khách hàng chỉ được đánh giá đơn hàng của chính mình tại đúng cửa hàng sau khi hoàn tất; ràng buộc duy nhất trên \code{order\us id} ngăn đánh giá lặp. Giao dịch \code{SUCCESS} trên đơn đã \code{CANCELLED} hoặc \code{EXPIRED} kích hoạt luồng yêu cầu hoàn tiền; mỗi đơn chỉ có một bản ghi hoàn tiền hiệu lực.
+  \item \textbf{BR-05 (Email xác nhận thanh toán):} Chỉ chuyển trạng thái đơn từ \code{PENDING\us PAYMENT} sang \code{CONFIRMED/PAID} mới phát sự kiện xác nhận thanh toán để gửi email. Email chứa mã đơn, mã nhận hàng, mặt hàng, tổng tiền và khung giờ nhận; giao dịch thanh toán muộn trên đơn đã hủy/hết hạn đi theo luồng hoàn tiền, không gửi email xác nhận nhận hàng.
+  \item \textbf{BR-06 (Xóa mềm \& Bất biến lịch sử):} Xóa mềm nhân viên (\code{deleted\us at}), ẩn danh mục (\code{archived\us at}) và hủy lô túi (\code{deleted\us at}) không làm đứt gãy tham chiếu đơn hàng hoặc lịch sử sổ kho \code{stock\us movements}.
 \end{itemize}
+
+\subsection{Truy vết yêu cầu phi chức năng và bằng chứng kiểm chứng}
+Bảng~\ref{tab:nfr-evidence} liên kết các yêu cầu chất lượng trọng yếu với cơ chế triển khai và bằng chứng có thể kiểm tra. Cột giới hạn phân biệt rõ kiểm thử logic với kiểm thử tích hợp hoặc vận hành thực tế.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Truy vết yêu cầu phi chức năng, cơ chế triển khai và giới hạn kiểm chứng}
+  \label{tab:nfr-evidence}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{L{2.6cm} L{4.4cm} L{5.0cm} Y}
+    \toprule
+    \rowcolor{frTableHead}
+    \thead{Yêu cầu} & \thead{Cơ chế trong hệ thống} & \thead{Bằng chứng trong mã nguồn / test} & \thead{Giới hạn hiện tại} \\
+    \midrule
+    Nhất quán tồn kho & Reservation có idempotency key, khóa advisory và khóa dòng lô túi; thao tác giữa Order và Catalog có bù trừ khi lưu đơn lỗi. & \code{JpaReservationAdapterTest}, \code{CreateOrderUseCaseTest}, \code{ReservationRecoveryWorkerTest}. & Chưa có kiểm thử tải hoặc kiểm thử tranh chấp nhiều tiến trình; Order chưa gọi \code{commit} sau khi thanh toán. \\
+    Thanh toán & Xác thực callback, idempotency giao dịch, QueryDR cho giao dịch treo và luồng hoàn tiền thanh toán muộn. & \code{VnPayGatewayTest}, \code{VnPayInquiryGatewayTest}, \code{PaymentReconciliationUseCaseTest}. & Chưa có bằng chứng giao dịch đầu-cuối với tài khoản VNPay Sandbox/Production. \\
+    Gửi email & Sự kiện xác nhận được ghi Outbox khi Order chuyển sang \code{CONFIRMED/PAID}; Identity xử lý bất đồng bộ và lưu Inbox. & \code{OrderRefundEventTest}, \code{OrderPaymentEmailTemplateTest}, \code{OrderPaymentEmailListenerTest}. & Chưa gửi thử qua SMTP thật; cấu hình SMTP sau khi sự kiện bị bỏ qua không phát lại email cũ. \\
+    Đánh giá & Kiểm tra đơn thuộc khách và cửa hàng, trạng thái hoàn tất; tên khách được lưu cùng review; \code{order\us id} là duy nhất. & \code{StoreReviewUseCaseTest} và migration \code{V5\us review\us customer\us name}. & Chưa có kiểm thử trình duyệt đầu-cuối sau khi khách đăng nhập. \\
+    Giao diện & Lint và build kiểm tra lỗi phân tích tĩnh cùng khả năng đóng gói SPA. & \code{npm run lint}, \code{npm run build}. & Chưa có bộ test trình duyệt tự động; build có cảnh báo bundle JavaScript lớn. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
 
 \section{Mô hình hóa Use Case}
 
@@ -564,7 +593,7 @@ Bảng~\ref{tab:usecases} trình bày đặc tả chuẩn gồm tác nhân, ti�
   \midrule
   \textbf{UC-05:} Đặt đơn giữ tồn kho nguyên tử & Khách hàng & Giỏ hàng khác rỗng (1--5 sản phẩm/lô); cùng thuộc 1 cửa hàng; gửi header \code{Idempotency-Key}. & \textbf{Chính:} Kiểm tra replay \code{idempotency\us keys}; gọi HTTP kiểm tra 1 cửa hàng và \code{checkout-policy}; gọi Catalog giữ tồn kho bằng \code{pg\us advisory\us xact\us lock} (15 phút) ngoài DB tx; lưu \code{orders}, \code{order\us items}, xóa giỏ và ghi Outbox \code{order\dotb state-changed\dotb v1}. \textbf{Bù trừ:} Nếu lưu MySQL thất bại sau giữ kho, ghi \code{reservation\us recovery} để \code{Reservation\-Recovery\-Worker} giải phóng bù. \\
   \midrule
-  \textbf{UC-06:} Thanh toán VNPay, Đối soát QueryDR \& Hoàn tiền & Khách hàng, Hệ thống, Admin & Đơn ở trạng thái \code{PENDING\us PAYMENT}; còn hạn giữ chỗ \code{payment\us expires\us at}. & \textbf{Chính:} Gọi \code{POST /api\slsh payments\slsh vnpay-url} sinh URL ký HMAC-SHA512; khách thanh toán; IPN xác thực chữ ký phát \code{payment\dotb succeeded\dotb v1} chuyển đơn sang \code{CONFIRMED} và mở mã QR pickup. \textbf{Bù trừ:} \code{Pending\-Payment\-Reconciliation} chạy mỗi 30 giây gọi VNPay QueryDR cho giao dịch treo; \code{Refund\-Reconciliation} tự tạo hoàn tiền nếu thanh toán muộn trên đơn đã hủy/hết hạn. \\
+  \textbf{UC-06:} Thanh toán VNPay, Email xác nhận, QueryDR \& Hoàn tiền & Khách hàng, Hệ thống, Admin & Đơn ở trạng thái \code{PENDING\us PAYMENT}; còn hạn giữ chỗ \code{payment\us expires\us at}. & \textbf{Chính:} Dịch vụ Finance sinh URL VNPay ký HMAC-SHA512; sau khi nhận kết quả thành công hợp lệ, Finance phát \code{payment\dotb succeeded\dotb v1}. Consumer phía Order khóa đơn, chỉ chuyển đơn đang \code{PENDING\us PAYMENT} sang \code{CONFIRMED/PAID}, ghi sự kiện trạng thái, sự kiện email và audit vào Outbox trong cùng giao dịch. Identity lấy địa chỉ khách từ tài khoản và gửi mã đơn, mã nhận hàng, mặt hàng, tổng tiền, khung giờ cùng hướng dẫn nhận túi. \textbf{Bù trừ:} QueryDR kiểm tra giao dịch treo; thanh toán muộn trên đơn đã hủy/hết hạn đi vào quy trình hoàn tiền thay vì gửi email nhận hàng. \\
   \midrule
   \textbf{UC-07:} Bàn giao tại quầy \& Đánh giá đơn hàng & Nhân viên, Chủ quán, Khách & Đơn ở trạng thái \code{CONFIRMED} và đã thanh toán (\code{PAID}); đúng khung giờ nhận. & \textbf{Chính:} Khách đưa mã QR / mã 6 ký tự; nhân viên tra cứu qua \code{GET /api\slsh store\slsh pickup\slsh lookup} và xác nhận bàn giao sang \code{COMPLETED}. Khách đánh giá cửa hàng (1--5 sao) qua kiểm tra \code{review-eligibility}. \textbf{Ngoại lệ:} Quá grace period 30 phút chưa nhận, Scheduler chuyển đơn sang \code{NO\us SHOW}. \\
   \midrule
@@ -600,7 +629,7 @@ Hình~\ref{fig:class-domain} thể hiện tập hợp các thực thể gốc (\
 \subsection{Sơ đồ thực thể -- liên kết (ERD MySQL 8.4 \& PostgreSQL 17)}
 Mô hình dữ liệu được thiết kế phân tách tuyệt đối theo 5 cơ sở dữ liệu độc lập (Hình~\ref{fig:erd-mysql} và Hình~\ref{fig:erd-postgres}), quản lý di trú tuần tự qua 25 file Flyway SQL và củng cố toàn vẹn bằng các ràng buộc ở mức cơ sở dữ liệu (Bảng~\ref{tab:db-details}).
 
-\sodoanh{fig-06-erd-mysql.png}{0.98\textwidth}{Sơ đồ ERD cơ sở dữ liệu MySQL 8.4: \code{identity\us db} (V1--V8), \code{store\us db} (V1--V4) và \code{order\us db} (V1--V3)}{fig:erd-mysql}
+\sodoanh{fig-06-erd-mysql.png}{0.98\textwidth}{Sơ đồ ERD cơ sở dữ liệu MySQL 8.4: \code{identity\us db} (V1--V8), \code{store\us db} (V1--V5) và \code{order\us db} (V1--V3)}{fig:erd-mysql}
 
 \sodoanh{fig-07-erd-postgres.png}{0.98\textwidth}{Sơ đồ ERD cơ sở dữ liệu PostgreSQL 17: \code{catalog\us db} (V1--V7) và \code{finance\us db} (V1--V3)}{fig:erd-postgres}
 
@@ -616,7 +645,7 @@ Mô hình dữ liệu được thiết kế phân tách tuyệt đối theo 5 c�
     \thead{CSDL \& Flyway} & \thead{Bảng chính \& Projection} & \thead{Trigger, Index \& Ràng buộc toàn vẹn} \\
     \midrule
     \code{identity\us db} (MySQL, \code{V1..V8}) & \code{users}, \code{audit\us logs}, \code{email\us otps}, \code{store\us status\us projection}, \code{outbox\us events}, \code{inbox\us events} & Trigger \code{trg\us audit\us no\us update/delete} cấm sửa/xóa kiểm toán; \code{token\us version}; \code{google\us sub UNIQUE}; \code{deleted\us at} (V8). \\
-    \code{store\us db} (MySQL, \code{V1..V4}) & \code{stores}, \code{reviews}, \code{outbox\us events}, \code{inbox\us events} & \code{stores.owner\us id UNIQUE}; \code{reviews.order\us id UNIQUE}; \code{commission\us rate} 0--50\%; \code{idx\us outbox\us claim} (\code{claim\us token}, \code{claim\us until}). \\
+    \code{store\us db} (MySQL, \code{V1..V5}) & \code{stores}, \code{reviews}, \code{outbox\us events}, \code{inbox\us events} & \code{stores.owner\us id UNIQUE}; \code{reviews.order\us id UNIQUE}; \code{customer\us name} snapshot; \code{commission\us rate} 0--50\%; \code{idx\us outbox\us claim}. \\
     \code{order\us db} (MySQL, \code{V1..V3}) & \code{cart\us items}, \code{orders}, \code{order\us items}, \code{idempotency\us keys}, \code{reservation\us recovery}, \code{outbox}, \code{inbox} & \code{order\us code}, \code{pickup\us code}, \code{reservation\us id UNIQUE}; CHECK công thức hoa hồng \& \code{store\us earning}; \code{idx\us recovery\us due}. \\
     \code{catalog\us db} (PostgreSQL, \code{V1..V7}) & \code{categories}, \code{rescue\us batches}, \code{stock\us movements}, \code{stock\us reservations}, \code{stock\us reservation\us items}, \code{store\us status\us projection} & Trigger \code{reject\us stock\us change()}; CHECK giá $\le 0.6 \times$ \code{original\us price}; Partial Unique Index \code{uq\us category\us store\us active\us name}; FK kép \code{(category\us id, store\us id)}. \\
     \code{finance\us db} (PostgreSQL, \code{V1..V3}) & \code{payments}, \code{payment\us reconciliations}, \code{payment\us inquiry\us attempts}, \code{refunds}, \code{payouts}, \code{payout\us items}, \code{order\us snapshots}, \code{finance\us refund\us requests} & Partial Unique \code{uq\us payment\us live\us order}, \code{uq\us payout\us order\us active}; \code{uq\us payment\us request}, \code{uq\us payout\us request}; CHECK trạng thái \code{COMPLETED/PAID} bắt buộc mã giao dịch. \\
@@ -627,7 +656,7 @@ Mô hình dữ liệu được thiết kế phân tách tuyệt đối theo 5 c�
 \section{Thiết kế kiến trúc hệ thống}
 
 \subsection{Kiến trúc tổng thể và luồng dữ liệu phân tán}
-Hình~\ref{fig:arch-overall} minh họa toàn cảnh kết nối giữa React SPA, \code{api-gateway}, 5 microservice Spring Boot cùng cụm CSDL đa mô hình (MySQL 8.4 + PostgreSQL 17 + MongoDB 8 tùy chọn), RabbitMQ và 4 hệ thống bên ngoài.
+Hình~\ref{fig:arch-overall} minh họa toàn cảnh kết nối giữa React SPA, \code{api-gateway}, 5 microservice Spring Boot, 5 cơ sở dữ liệu MySQL/PostgreSQL và RabbitMQ. MongoDB 8 chỉ được khai báo dưới profile tùy chọn \code{search}, chưa tham gia các luồng nghiệp vụ được mô tả trong báo cáo.
 
 \sodoanh{fig-08-kien-truc-tong-the.png}{0.98\textwidth}{Kiến trúc tổng thể Microservices và Hạ tầng phân tán FoodRescue}{fig:arch-overall}
 
@@ -654,6 +683,7 @@ Cơ chế phân tầng nội bộ Clean Architecture và luồng đảm bảo ti
     \code{audit\dotb action\dotb v1} & Store, Catalog, Order, Finance & \code{identity\dotb audit-events} (DLQ: \code{identity\dotb audit-dead}): ghi nhận bất biến vào bảng \code{audit\us logs}. \\
     \code{order\dotb state-changed\dotb v1} & \code{order-service} & \code{finance\dotb order-snapshots} (DLQ: \code{*.dead}): UPSERT bảng \code{order\us snapshots} có kiểm tra \code{aggregate\us version}. \\
     \code{order\dotb refund-required\dotb v1} & \code{order-service} & \code{finance\dotb refund-required} (DLQ: \code{*.dead}): ghi \code{finance\us refund\us requests} và tạo bản ghi \code{refunds.PENDING}. \\
+    \code{order\dotb payment-confirmed\dotb v1} & \code{order-service} & \code{identity\dotb order-payment-email-notifications} (DLQ riêng): gửi email cho khách gồm mã đơn, mã nhận hàng, chi tiết túi, tổng tiền, khung giờ và hướng dẫn bàn giao; consumer xác thực payload và chống xử lý lặp qua Inbox. \\
     \code{payment\dotb succeeded\dotb v1} / \code{payment\dotb failed\dotb v1} & \code{payment-finance} & \code{order\dotb payment-results} (DLQ: \code{*.dead}): chuyển đơn sang \code{CONFIRMED} hoặc hết hạn / yêu cầu hoàn tiền nếu trả muộn. \\
     \code{refund\dotb requested\dotb v1} / \code{refund\dotb completed\dotb v1} & \code{payment-finance} & \code{order\dotb refund-status} (DLQ: \code{*.dead}): đồng bộ \code{REFUND\us PENDING} / \code{REFUNDED} về đơn hàng. \\
     \code{catalog\dotb batch-cancelled\dotb v1} & \code{catalog-inventory} & \code{order\dotb batch-cancelled} (DLQ: \code{*.dead}): hủy các đơn còn hiệu lực chứa lô túi bị hủy, giải phóng giữ chỗ \& phát hoàn tiền nếu đã thu tiền. \\
@@ -829,11 +859,12 @@ Luồng đăng ký và khôi phục mật khẩu sử dụng bảng hợp nhất
 Để phục vụ quản lý nhân sự an toàn không làm mất dấu vết lịch sử đơn hàng, \code{V8} bổ sung cột \code{deleted\us at} cùng chỉ mục \code{idx\us users\us store\us staff\us active}. \code{Internal\-User\-Controller} cung cấp đầy đủ tìm kiếm theo từ khóa tên/SĐT/email, lọc trạng thái, chỉnh sửa (\code{PUT /internal\slsh staff\slsh \{id\}}), khóa/mở khóa và xóa mềm (\code{POST .../delete}). Mỗi lần khóa, xóa mềm, reset mật khẩu hoặc nâng vai trò chủ quán, hệ thống tăng \code{token\us version} để vô hiệu hóa JWT đang lưu hành.
 
 \subsection{Tiêu thụ sự kiện cấp quyền, gửi email SMTP và Audit Logs bất biến}
-Ba RabbitMQ listeners vận hành độc lập trên các hàng đợi riêng:
+Bốn RabbitMQ listeners vận hành độc lập trên các hàng đợi riêng:
 \begin{itemize}[leftmargin=1.2em]
   \item \code{Store\-Status\-Listener} (\code{identity\dotb store-status}): Chuyển tài khoản \code{CUSTOMER} thành \code{STORE\us OWNER} theo cơ chế idempotent khi cửa hàng được duyệt và tăng \code{token\us version}.
   \item \code{Store\-Approval\-Email\-Listener} (\code{identity\dotb store-email-notifications}): Tách riêng việc gửi email HTML thông báo duyệt qua SMTP để sự cố máy chủ thư không ảnh hưởng giao dịch cấp quyền.
   \item \code{Audit\-Event\-Listener} (\code{identity\dotb audit-events}): Tập trung nhật ký thao tác từ 4 service khác vào bảng \code{audit\us logs} (được bảo vệ bởi trigger chống \code{UPDATE}/\code{DELETE}).
+  \item \code{OrderPaymentEmailListener} (\code{identity\dotb order-payment-email-notifications}): Nhận sự kiện đơn đã thanh toán, kiểm tra cấu trúc dữ liệu, truy vấn tài khoản khách và gửi email xác nhận bằng SMTP. Inbox chống gửi lặp; lỗi gửi có thể được RabbitMQ retry rồi chuyển DLQ. Nếu SMTP chưa cấu hình, listener ghi nhận bỏ qua sự kiện, vì vậy cần cấu hình SMTP trước khi tạo giao dịch thử.
 \end{itemize}
 
 \section{Phân hệ Cửa hàng, Nhân sự và Đánh giá (store-service)}
@@ -841,8 +872,10 @@ Ba RabbitMQ listeners vận hành độc lập trên các hàng đợi riêng:
 \subsection{Quy trình đăng ký KYC, duyệt hồ sơ và thiết lập hoa hồng}
 Người dùng gửi hồ sơ mở quán (\code{POST /api\slsh store\slsh registration}) bằng form \code{multipart} đính kèm ảnh giấy phép lưu tại \code{store\us uploads} cùng tọa độ GPS và tài khoản ngân hàng. \code{Admin\-Store\-Controller} cho phép duyệt (\code{APPROVED}), từ chối có lý do, khóa/mở khóa, xem ảnh giấy phép nội bộ và điều chỉnh hoa hồng \code{commission\us rate} trong biên \code{0--50\%}. \code{Store\-Staff\-Controller} đứng tại biên công khai xác thực quyền sở hữu cửa hàng trước khi ủy quyền sang \code{identity-service}.
 
-\subsection{Outbox Claim Lease đồng bộ Projection và kiểm tra quyền đánh giá}
+\subsection{Outbox Claim Lease đồng bộ Projection, đánh giá và ghi nhận người đánh giá}
 \code{store-service} triển khai cơ chế \textit{Claim Lease} (\code{V2}): Outbox publisher đánh dấu \code{claim\us token} và \code{claim\us until} trong giao dịch cực ngắn, nhả khóa hàng trước khi gửi tới RabbitMQ và xác nhận hoàn tất (\code{published\us at}) sau Broker Confirm. Hai sự kiện \code{store\dotb status-changed\dotb v1} và \code{store\dotb profile-changed\dotb v1} giúp Catalog luôn giữ projection mới nhất về tọa độ, giờ mở cửa, điểm rating và số lượt đánh giá. Khi khách gửi đánh giá (\code{POST /api\slsh stores\slsh \{id\}\slsh reviews}), \code{Order\-Eligibility\-Client} gọi sang \code{order-service} kiểm chứng đơn thuộc chủ nhân và đã ở trạng thái \code{COMPLETED}.
+
+Tên người đánh giá được lấy từ hồ sơ người dùng đã xác thực và lưu cùng đánh giá như một bản chụp lịch sử; giao diện hiển thị tên này thay vì chỉ hiện mã người dùng. Điều kiện tạo đánh giá kiểm tra đồng thời mã đơn, khách hàng, cửa hàng và trạng thái hoàn tất; ràng buộc duy nhất trên \code{reviews.order\us id} bảo đảm một đơn không được đánh giá nhiều lần. Màn hình cửa hàng chỉ đưa ra thao tác đánh giá cho đơn đủ điều kiện và điền sẵn mã đơn, nhưng API vẫn tự kiểm tra điều kiện để không phụ thuộc vào giao diện.
 
 \section{Phân hệ Danh mục, Kho túi giải cứu và Tích hợp OSRM (catalog-inventory-service)}
 
@@ -868,6 +901,24 @@ Tại \code{Jpa\-Reservation\-Adapter.reserve()}, giao dịch tạo khóa tư v�
 
 \subsection{Sinh mã nhận hàng 6 ký tự, bàn giao tại quầy và Scheduler tự động}
 Hệ thống sinh mã nhận hàng gồm 6 ký tự từ bộ chữ cái dễ đọc \code{23456789ABCDEFGH\-JKLMNPQRSTUVWXYZ} (loại bỏ \code{0, 1, I, O} tránh nhầm lẫn) kết hợp thư viện \code{qrcode.react} ở Frontend. Khi khách đến quầy, \code{Store\-Pickup\-Controller} hỗ trợ tra cứu và hoàn tất đơn sang \code{COMPLETED}. Hai tác vụ lập lịch trong \code{Order\-Scheduler\-UseCase} chạy định kỳ mỗi 60 giây hủy đơn chưa thanh toán quá 15 phút (\code{EXPIRED} + nhả tồn kho) và mỗi 5 phút đánh dấu \code{NO\us SHOW} sau grace period 30 phút. Ba consumer RabbitMQ (\code{Payment\-Results\-Consumer}, \code{Refund\-Status\-Consumer}, \code{Batch\-Cancelled\-Consumer}) xử lý đồng bộ thanh toán, hoàn tiền và tự hủy đơn khi lô túi bị hủy.
+
+\subsection{Xác nhận thanh toán và email hướng dẫn nhận túi}
+\code{PaymentResultsConsumer} chỉ thực hiện nhánh xác nhận khi nhận \code{payment\dotb succeeded\dotb v1} cho đơn đang \code{PENDING\us PAYMENT}. Trong giao dịch khóa đơn, consumer cập nhật \code{CONFIRMED/PAID}, tăng phiên bản aggregate, lưu đơn và ghi sự kiện thay đổi trạng thái, sự kiện audit cùng sự kiện \code{order\dotb payment-confirmed\dotb v1} vào Outbox. Các hiệu ứng phụ vì vậy chỉ được tạo sau khi thanh toán được xác nhận; nếu tiền về muộn trên đơn đã hủy/hết hạn, nhánh xử lý phát yêu cầu hoàn tiền và không phát email xác nhận nhận hàng.
+
+Payload email gồm \code{orderId}, \code{orderCode}, \code{pickupCode}, \code{customerId}, \code{storeId}, tổng thanh toán, khung giờ nhận và danh sách túi. Identity Service kiểm tra payload, tìm email khách từ tài khoản, dựng nội dung HTML/văn bản thuần và gửi qua SMTP. Nội dung nhấn mạnh riêng mã đơn và mã nhận hàng, đồng thời hướng dẫn khách đến đúng cửa hàng trong khung giờ và đưa mã nhận hàng cho nhân viên để xác nhận bàn giao. Đường dẫn trong email mở trang chi tiết đơn hàng.
+
+Việc gửi mail là bất đồng bộ và không nằm trong giao dịch cập nhật đơn. Inbox giúp bỏ qua sự kiện đã xử lý; lỗi SMTP thông thường được ném lại để cơ chế RabbitMQ retry/DLQ tiếp nhận. Trường hợp SMTP chưa được cấu hình được ghi log và đánh dấu sự kiện đã xử lý, do đó cấu hình SMTP sau đó không tự gửi lại email của giao dịch cũ.
+
+\noindent\textbf{Cấu trúc nội dung email:}
+\begin{quote}
+\small
+\textbf{Tiêu đề:} FoodRescue -- Thanh toán đơn \code{FR-YYMMDD-NNNN} thành công\\
+\textbf{Mã đơn hàng:} \code{FR-YYMMDD-NNNN}\\
+\textbf{Mã nhận hàng:} \code{ABC234}\\
+\textbf{Thông tin kèm theo:} Cửa hàng, các túi đã đặt, số lượng, tổng thanh toán và khung giờ nhận.\\
+\textbf{Hướng dẫn:} Đến cửa hàng trong khung giờ đã chọn, đưa mã nhận hàng cho nhân viên để đối chiếu và xác nhận bàn giao. Nút trong email mở trang chi tiết đơn hàng.
+\end{quote}
+Mã trong khung trên chỉ minh họa định dạng; mỗi đơn thực tế nhận mã riêng được tạo khi khởi tạo đơn hàng.
 
 \section{Phân hệ Thanh toán VNPay, Đối soát QueryDR, Hoàn tiền và Payout}
 
@@ -979,16 +1030,15 @@ Tính nhất quán của tầng backend và hạ tầng phân tán được đ�
 \section{Kiểm thử hệ thống}
 
 \subsection{Kiểm thử đơn vị và tích hợp Backend}
-Nhóm thực thi bộ kiểm thử JUnit 5 trên toàn bộ Reactor Maven (\code{mvn -B test}) ghi nhận \textbf{52 tệp kiểm thử} (cùng lớp hỗ trợ \code{Jpa\-Test\-Database}) với tổng số \textbf{247 ca kiểm thử} phân bổ trên 6 module (Bảng~\ref{tab:tests}):
+Nhóm chạy bộ kiểm thử JUnit 5 trên toàn bộ Reactor Maven bằng lệnh \code{mvn -B -f services\slsh pom.xml test} ngày 06/12/2026. Kết quả ghi nhận \textbf{55 tệp kiểm thử Java} và \textbf{257 lượt kiểm thử} trên 6 module: \textbf{232 đạt}, \textbf{0 lỗi/thất bại} và \textbf{25 bị bỏ qua có điều kiện} (Bảng~\ref{tab:tests}).
 \begin{itemize}[leftmargin=1.2em]
-  \item \textbf{222 ca kiểm thử thực thi và đạt 100\%} (0 lỗi, 0 thất bại) bao phủ xác thực JWT/OTP/Google, nhân sự, Outbox/Inbox, khóa giữ tồn kho nguyên tử, OSRM fallback, giỏ hàng/đặt đơn, bù trừ phục hồi, VNPay Pay/QueryDR và tài chính.
-  \item \textbf{25 ca kiểm thử tích hợp PostgreSQL thật} tại \code{Finance\-Database\-Test} (23 ca) và \code{Finance\-Outbox\-Test} (2 ca) được đánh dấu bỏ qua có điều kiện khi biến môi trường \code{FINANCE\us\allowbreak TEST\us\allowbreak DB\us\allowbreak URL} chưa được kích hoạt trong môi trường chạy đơn lẻ.
-  \item Riêng module \code{api-gateway} hiện chưa có lớp test tự động trong \code{src\slsh test} (được ghi nhận trung thực trong phần Hạn chế).
+  \item Các bài kiểm thử chạy được đều đạt; 25 lượt ở \code{Finance\-Database\-Test} (23) và \code{Finance\-Outbox\-Test} (2) bị bỏ qua vì môi trường hiện tại chưa cấu hình CSDL kiểm thử qua \code{FINANCE\us\allowbreak TEST\us\allowbreak DB\us\allowbreak URL}. Vì vậy kết quả này chưa chứng minh các truy vấn PostgreSQL tích hợp.
+  \item Kiểm thử tập trung vào unit test và một số adapter; đây không phải kiểm thử tải hay xác nhận toàn bộ dịch vụ chạy cùng Docker. Module \code{api-gateway} hiện chưa có lớp test tự động.
 \end{itemize}
 
 \begin{table}[htbp]
   \centering
-  \caption{Kết quả thực thi kiểm thử đơn vị và tích hợp Backend (\code{mvn -B test})}
+  \caption{Kết quả thực thi kiểm thử Backend (\code{mvn -B -f services/pom.xml test}) ngày 06/12/2026}
   \label{tab:tests}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -998,11 +1048,11 @@ Nhóm thực thi bộ kiểm thử JUnit 5 trên toàn bộ Reactor Maven (\code
     \thead{Module (Lớp / Ca)} & \thead{Kết quả chạy} & \thead{Danh sách lớp Test và Phạm vi kiểm tra} \\
     \midrule
     \code{building-blocks} (1 lớp / 3 ca) & 3 pass, 0 fail & \code{Bearer\-User\-Filter\-Test} (xác thực JWT, kiểm tra trạng thái \& \code{token\us version} user với Identity). \\
-    \code{identity-service} (13 lớp / 52 ca) & 52 pass, 0 fail & \code{Identity\-Registration\-Otp\-Test}, \code{Identity\-Password\-Reset\-Otp\-Test}, \code{Identity\-Google\-Login\-Test}, \code{Identity\-Service\-Staff\-Test}, \code{Otp\-Email\-Template\-Test}, \code{Store\-Approval\-Email\-Template\-Test}, \code{Smtp\-Mail\-Service\-Test}, \code{Jpa\-Email\-Otp\-Adapter\-Test}, \code{Audit\-Event\-Listener\-Test}, \code{Store\-Status\-Listener\-Test}, \code{Store\-Approval\-Email\-Listener\-Test}, \code{Rabbit\-Configuration\-Test}, \code{Outbox\-Publisher\-Test}. \\
-    \code{store-service} (6 lớp / 17 ca) & 17 pass, 0 fail & \code{Internal\-Store\-Controller\-Test}, \code{Read\-Admin\-Store\-UseCase\-Test}, \code{Read\-Internal\-Store\-UseCase\-Test}, \code{Store\-Staff\-UseCase\-Test}, \code{Jpa\-Admin\-Store\-Repository\-Test}, \code{Outbox\-Publisher\-Test}. \\
+    \code{identity-service} (15 lớp / 58 ca) & 58 pass, 0 fail & Bao phủ đăng ký/OTP/Google, quản lý nhân viên, SMTP template/service, audit, cấp quyền, email duyệt và email xác nhận thanh toán (\code{OrderPaymentEmailTemplateTest}, \code{OrderPaymentEmailListenerTest}). \\
+    \code{store-service} (6 lớp / 18 ca) & 18 pass, 0 fail & Kiểm thử API nội bộ, cửa hàng, nhân viên, đánh giá và Outbox. \\
     \code{catalog-inventory} (16 lớp / 76 ca) & 76 pass, 0 fail & \code{Public\-Batch\-Controller\-Test}, \code{Batch\-Management\-UseCase\-Test}, \code{Batch\-Store\-UseCase\-Test}, \code{Catalog\-Store\-Access\-Test}, \code{Category\-UseCase\-Test}, \code{Public\-Batch\-UseCase\-Test}, \code{Reservation\-Service\-Test}, \code{Store\-Status\-Projection\-UseCase\-Test}, \code{Upload\-Catalog\-Image\-UseCase\-Test}, \code{Osrm\-Route\-Distance\-Adapter\-Test}, \code{Jpa\-Batch\-Management\-Adapter\-Test}, \code{Jpa\-Public\-Batch\-Adapter\-Test}, \code{Jpa\-Reservation\-Adapter\-Test}, \code{Store\-Status\-Consumer\-Test}, \code{Outbox\-Publisher\-Test}, \code{Store\-Projection\-Backfill\-Scheduler\-Test}. \\
-    \code{order-service} (9 lớp / 30 ca) & 30 pass, 0 fail & \code{Store\-Order\-Access\-Test}, \code{Cart\-UseCase\-Test}, \code{Create\-Order\-UseCase\-Test}, \code{Customer\-Order\-UseCase\-Test}, \code{Order\-Completion\-Event\-Test}, \code{Order\-List\-Paging\-Test}, \code{Order\-Refund\-Event\-Test}, \code{Order\-Scheduler\-UseCase\-Test}, \code{Reservation\-Recovery\-Worker\-Test}. \\
-    \code{payment-finance} (7 lớp / 69 ca) & 44 pass, 25 skip (thiếu Postgres DB test) & \code{Finance\-Controller\-Test}, \code{Finance\-UseCase\-Test}, \code{Payment\-Reconciliation\-UseCase\-Test}, \code{VnPay\-Gateway\-Test}, \code{VnPay\-Inquiry\-Gateway\-Test}; \code{Finance\-Database\-Test} (23 ca), \code{Finance\-Outbox\-Test} (2 ca) cùng \code{Jpa\-Test\-Database}. \\
+    \code{order-service} (10 lớp / 31 ca) & 31 pass, 0 fail & Kiểm thử truy cập đơn, giỏ hàng/đặt đơn, trạng thái hoàn tất/thanh toán, sự kiện email, scheduler và phục hồi reservation. \\
+    \code{payment-finance} (7 lớp / 71 ca) & 46 pass, 25 skip & 5 lớp chạy không cần CSDL ngoài; \code{Finance\-Database\-Test} (23) và \code{Finance\-Outbox\-Test} (2) cần cấu hình PostgreSQL kiểm thử. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -1011,7 +1061,7 @@ Nhóm thực thi bộ kiểm thử JUnit 5 trên toàn bộ Reactor Maven (\code
 Bên cạnh bộ test Java, hệ thống vượt qua đầy đủ các lớp kiểm chứng độc lập sau:
 \begin{itemize}[leftmargin=1.2em]
   \item \textbf{Kiểm thử hợp đồng JSON Schema (\code{python contracts\slsh validate.py}):} Xác thực thành công toàn bộ \textbf{13 schema} Draft 2020-12 và \textbf{12 ví dụ sự kiện}, đồng thời kiểm chứng khả năng bắt lỗi khi thông điệp truyền sai \code{eventType}.
-  \item \textbf{Phân tích tĩnh \& Build Frontend:} Chạy trình kiểm tra \code{oxlint} trên \textbf{62 tệp mã nguồn React} ghi nhận \textbf{0 lỗi} (15 cảnh báo gợi ý tối ưu hook/effect) trong \code{260ms}; đóng gói sản phẩm bằng \code{vite build} (\textbf{3.212 modules}) thành công trong \textbf{17,68 giây}.
+  \item \textbf{Phân tích tĩnh \& Build Frontend:} Từ thư mục \code{frontend}, \code{npm run lint} hoàn tất với \textbf{0 lỗi và 15 cảnh báo}; \code{npm run build} thành công, chuyển đổi \textbf{3.212 modules}. Build có cảnh báo bundle JavaScript chính khoảng \textbf{1,59 MB} vượt ngưỡng 500 kB; nên cân nhắc tách mã theo route khi tối ưu hiệu năng.
   \item \textbf{Đánh giá an toàn kiến trúc:} Tách biệt khóa nội bộ \code{X-Internal-Key} và \code{FINANCE\us\allowbreak STORE\us\allowbreak API\us\allowbreak KEY}, cách ly Chatbot khỏi khóa nội bộ, kiểm tra \code{token\us version} theo thời gian thực và đảm bảo tính idempotent trên toàn bộ các điểm giao dịch tài chính -- tồn kho trọng yếu.
 \end{itemize}
 
@@ -1029,14 +1079,24 @@ Bên cạnh bộ test Java, hệ thống vượt qua đầy đủ các lớp ki�
 Đề tài xây dựng hệ thống thương mại điện tử giải cứu thực phẩm dư thừa \textbf{FoodRescue} đã hoàn thành toàn diện từ khâu thiết kế kiến trúc phân tán đến hiện thực mã nguồn Frontend và Backend:
 \begin{itemize}[leftmargin=1.2em]
   \item Vận hành hiệu quả kiến trúc Microservices gồm \code{api-gateway}, thư viện dùng chung \code{building-blocks} và 5 dịch vụ nghiệp vụ tuân thủ \textit{Clean Architecture / Ports \& Adapters}.
-  \item Triển khai triệt để \textit{Database-per-Service} trên MySQL 8.4 và PostgreSQL 17 qua 25 Flyway migration; bảo đảm giao tiếp sự kiện tin cậy thông qua \textit{Transactional Outbox (Claim Lease / SKIP LOCKED + Backoff)}, \textit{Idempotent Inbox} và \textit{Dead-Letter Queue}.
+  \item Triển khai \textit{Database-per-Service} trên MySQL 8.4 và PostgreSQL 17 với 26 migration Flyway hiện có; sử dụng \textit{Transactional Outbox}, \textit{Idempotent Inbox} và \textit{Dead-Letter Queue} cho các luồng sự kiện đã tích hợp.
   \item Giải quyết thành công các bài toán khó của hệ thống thương mại điện tử thời gian thực: chống overselling với \code{pg\us advisory\us xact\us lock}, chống lặp giao dịch qua \code{Idempotency-Key}, bù trừ giữ chỗ qua \code{Reservation\-Recovery\-Worker}, thanh toán VNPay HMAC-SHA512 kết hợp đối soát QueryDR, hoàn tiền tự động và chi trả theo yêu cầu cửa hàng.
-  \item Hoàn thiện giao diện React 18 SPA kết nối 100\% API Backend thật trên tất cả các màn hình Khách hàng, Chủ cửa hàng, Nhân viên và Quản trị viên, kèm bản đồ Leaflet, OSRM ETA, mã QR và Chatbot AI Gemini đa lượt.
+  \item Hoàn thiện các luồng giao diện chính cho khách hàng, cửa hàng và quản trị; tích hợp bản đồ/ETA, mã QR nhận hàng, đánh giá có xác thực đơn, email xác nhận thanh toán và Chatbot Gemini. Mức độ hoàn tất từng tích hợp cần được đánh giá theo kết quả chạy thực tế, không suy ra chỉ từ sự hiện diện của màn hình.
+\end{itemize}
+
+\section*{Hạn chế}
+\addcontentsline{toc}{section}{Hạn chế}
+\begin{itemize}[leftmargin=1.2em]
+  \item \code{order-service} chưa gọi endpoint \code{commit} của Catalog sau khi thanh toán thành công; do đó vòng đời reservation ở Catalog chưa được khép kín hoàn toàn dù endpoint và kiểm thử adapter đã tồn tại.
+  \item Trong lần chạy kiểm thử ngày 06/12/2026, 25 bài kiểm thử cần PostgreSQL riêng bị skip; chưa có kiểm thử tự động cho \code{api-gateway}, kiểm thử tải hoặc bằng chứng kiểm thử đầu-cuối toàn bộ Docker stack.
+  \item Email thanh toán đã được kiểm thử bằng unit test về tạo nội dung, phân tích sự kiện và listener; chưa xác nhận gửi thư thực tế với máy chủ SMTP. Nếu SMTP chưa cấu hình, listener bỏ qua và đánh dấu sự kiện đã xử lý; do đó cấu hình SMTP sau đó không tự gửi lại email cho giao dịch cũ.
+  \item Hệ thống phụ thuộc các dịch vụ ngoài (VNPay, SMTP, Google, Gemini và OSRM); kết quả vận hành thực tế cần được kiểm tra riêng với thông tin cấu hình hợp lệ. MongoDB chỉ là profile tùy chọn, chưa được sử dụng trong chức năng hiện tại.
+  \item Ảnh chụp giao diện trong thư mục \code{docs\slsh images} chưa có trong repository. Các khung ảnh trong báo cáo là vị trí chờ nhóm bổ sung ảnh chụp thật; thông tin trường, giảng viên, lớp và thành viên trên trang bìa cũng cần điền theo dữ liệu nhóm.
 \end{itemize}
 
 \section*{Khuyến nghị}
 \addcontentsline{toc}{section}{Khuyến nghị}
-Qua rà soát kỹ lưỡng mã nguồn thực tế, nhóm ghi nhận thẳng thắn các điểm cần tiếp tục hoàn thiện và đề xuất hướng mở rộng cho các giai đoạn sau:
+Từ các giới hạn nêu trên, nhóm đề xuất thứ tự hoàn thiện ưu tiên như sau:
 \begin{enumerate}[leftmargin=1.4em]
   \item \textbf{Hoàn thiện gọi \code{commit} giữ tồn kho từ \code{order-service}:} Dịch vụ \code{catalog-inventory-service} đã cài đặt sẵn endpoint \code{POST /internal\slsh reservations\slsh \{id\}\slsh commit} (\code{HELD} $\rightarrow$ \code{COMMITTED}), tuy nhiên \code{Catalog\-Inventory\-Adapter} và \code{Payment\-Results\-Consumer} phía \code{order-service} hiện mới gọi \code{reserve}, \code{find} và \code{release}, cần nối thêm lời gọi \code{commit} khi thanh toán thành công và bổ sung job đánh dấu \code{EXPIRED} trực tiếp cho bảng \code{stock\us reservations}.
   \item \textbf{Bổ sung bộ Unit Test cho \code{api-gateway} \& Chạy Integration Test trên CI:} Xây dựng bộ kiểm thử WebFlux/Mockito cho \code{Gemini\-Chat\-Service}, \code{Gemini\-Client} và \code{Chat\-Tool\-Executor} trong \code{api-gateway}; đồng thời khai báo service container PostgreSQL trong \code{.github\slsh workflows\slsh ci.yml} để 25 ca kiểm thử \code{Finance\-Database\-Test} và \code{Finance\-Outbox\-Test} chạy thường xuyên thay vì bỏ qua khi thiếu biến môi trường.
@@ -1046,14 +1106,23 @@ Qua rà soát kỹ lưỡng mã nguồn thực tế, nhóm ghi nhận thẳng th
 % ==============================================================================
 % TAI LIEU THAM KHAO
 % ==============================================================================
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
   \addcontentsline{toc}{chapter}{Tài liệu tham khảo}
   \markboth{Tài liệu tham khảo}{}
-  \bibitem{spring} Broadcom / VMware, \textit{Spring Boot 3.3, Spring Cloud Gateway, Spring Data JPA \& Spring AMQP Reference Documentation}, 2024.
+  \bibitem{java} Oracle, \textit{Java SE 17 Documentation}, \url{https://docs.oracle.com/en/java/javase/17/}, truy cập ngày 06/12/2026.
+  \bibitem{spring} VMware, \textit{Spring Boot 3.3 Reference Documentation}, \url{https://docs.spring.io/spring-boot/3.3/reference/}, truy cập ngày 06/12/2026.
+  \bibitem{gateway} VMware, \textit{Spring Cloud Gateway Reference Documentation}, \url{https://docs.spring.io/spring-cloud-gateway/reference/}, truy cập ngày 06/12/2026.
   \bibitem{richardson} Chris Richardson, \textit{Microservices Patterns: With examples in Java}, Manning Publications, 2018.
   \bibitem{martin} Robert C. Martin, \textit{Clean Architecture: A Craftsman's Guide to Software Structure and Design}, Prentice Hall, 2017.
-  \bibitem{vnpay} Tài liệu kỹ thuật Tích hợp Cổng thanh toán VNPay (Pay \& QueryDR API 2.1.0), OSRM HTTP Table API Documentation và Google Gemini Function Calling Guide.
-  \bibitem{contracts} Tài liệu thiết kế và hợp đồng tích hợp nội bộ dự án FoodRescue: \code{contracts\slsh quyet-dinh-tich-hop-v1.md}, \code{contracts\slsh phan-cong-4-nguoi-theo-service.md}, \code{docs\slsh KienTruc\us\allowbreak Microservices\us\allowbreak Outbox\us RabbitMQ.md} và \code{services\slsh payment-finance-service\slsh README.md}.
+  \bibitem{mysql} Oracle, \textit{MySQL 8.4 Reference Manual}, \url{https://dev.mysql.com/doc/refman/8.4/en/}, truy cập ngày 06/12/2026.
+  \bibitem{postgresql} PostgreSQL Global Development Group, \textit{PostgreSQL 17 Documentation}, \url{https://www.postgresql.org/docs/17/}, truy cập ngày 06/12/2026.
+  \bibitem{rabbitmq} Broadcom, \textit{RabbitMQ Documentation}, \url{https://www.rabbitmq.com/docs}, truy cập ngày 06/12/2026.
+  \bibitem{react} Meta Open Source, \textit{React Documentation}, \url{https://react.dev/}, truy cập ngày 06/12/2026.
+  \bibitem{vite} Vite Contributors, \textit{Vite Guide}, \url{https://vite.dev/guide/}, truy cập ngày 06/12/2026.
+  \bibitem{osrm} Project OSRM, \textit{OSRM HTTP API Documentation}, \url{https://project-osrm.org/docs/v5.24.0/api/}, truy cập ngày 06/12/2026.
+  \bibitem{gemini} Google, \textit{Gemini API: Function Calling}, \url{https://ai.google.dev/gemini-api/docs/function-calling}, truy cập ngày 06/12/2026.
+  \bibitem{vnpay} VNPay, \textit{Tài liệu tích hợp Cổng thanh toán VNPay Pay và QueryDR API 2.1.0}, tài liệu kỹ thuật dành cho đơn vị tích hợp.
+  \bibitem{contracts} Nhóm FoodRescue, \textit{Hợp đồng tích hợp và tài liệu thiết kế nội bộ}: \code{contracts\slsh quyet-dinh-tich-hop-v1.md}, \code{contracts\slsh phan-cong-4-nguoi-theo-service.md}, \code{docs\slsh KienTruc\us\allowbreak Microservices\us\allowbreak Outbox\us RabbitMQ.md} và README của các dịch vụ.
 \end{thebibliography}
 
 \end{document}

@@ -24,7 +24,7 @@ public class ReadStoreUseCase {
                 .orElseThrow(() -> new StoreException(404, "STORE_NOT_FOUND", "Không tìm thấy cửa hàng"));
     }
 
-    public StoreView.Page list(BigDecimal latitude, BigDecimal longitude, BigDecimal radiusKm,
+    public StoreView.Page list(BigDecimal latitude, BigDecimal longitude, BigDecimal radiusKm, String keyword,
                                int page, int size) {
         if (page < 0 || size < 1 || size > 100)
             throw new StoreException(400, "INVALID_PAGINATION", "Trang hoặc kích thước trang không hợp lệ");
@@ -39,7 +39,8 @@ public class ReadStoreUseCase {
             throw new StoreException(400, "INVALID_LOCATION", "Tọa độ không hợp lệ");
         if (radiusKm != null && (radiusKm.signum() <= 0 || radiusKm.compareTo(BigDecimal.valueOf(100)) > 0))
             throw new StoreException(400, "INVALID_RADIUS", "Bán kính phải lớn hơn 0 và không quá 100 km");
-        return stores.findApproved(latitude, longitude, radiusKm, page, size);
+        return stores.findApproved(latitude, longitude, radiusKm,
+                keyword == null || keyword.isBlank() ? null : keyword.trim(), page, size);
     }
 
 }

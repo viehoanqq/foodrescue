@@ -76,12 +76,14 @@ public class JpaStoreRepository implements IStoreRepository {
     }
 
     @Override public StoreView.Page findApproved(BigDecimal latitude, BigDecimal longitude,
-            BigDecimal radiusKm, int page, int size) {
+            BigDecimal radiusKm, String keyword, int page, int size) {
         String distance = "ST_Distance_Sphere(POINT(s.longitude,s.latitude),POINT(:lon,:lat))/1000";
-        String filter = "s.status='APPROVED'" + (radiusKm == null ? "" : " AND " + distance + " <= :radius");
+        String filter = "s.status='APPROVED'" + (radiusKm == null ? "" : " AND " + distance + " <= :radius")
+                + (keyword == null ? "" : " AND LOWER(s.name) LIKE :keyword");
         var countQuery = em.createNativeQuery("SELECT COUNT(*) FROM stores s WHERE " + filter);
         if (radiusKm != null) { countQuery.setParameter("lon", longitude); countQuery.setParameter("lat", latitude);
             countQuery.setParameter("radius", radiusKm); }
+        if (keyword != null) countQuery.setParameter("keyword", "%" + keyword.toLowerCase() + "%");
         long total = ((Number) countQuery.getSingleResult()).longValue();
         String sql = "SELECT s.id,s.name,s.address,s.image_url,s.latitude,s.longitude," +
                 "COALESCE(r.rating,0),COALESCE(r.review_count,0)," +
@@ -92,6 +94,7 @@ public class JpaStoreRepository implements IStoreRepository {
         var query = em.createNativeQuery(sql).setFirstResult(page * size).setMaxResults(size);
         if (latitude != null) { query.setParameter("lon", longitude); query.setParameter("lat", latitude); }
         if (radiusKm != null) query.setParameter("radius", radiusKm);
+        if (keyword != null) query.setParameter("keyword", "%" + keyword.toLowerCase() + "%");
         @SuppressWarnings("unchecked") List<Object[]> rows = query.getResultList();
         List<StoreView.Summary> content = rows.stream().map(r -> new StoreView.Summary(
                 ((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3],

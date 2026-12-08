@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Col, Empty, InputNumber, Pagination, Row, Spin, Tag } from 'antd';
+import { Alert, Button, Card, Col, Empty, Input, Pagination, Row, Select, Spin, Tag } from 'antd';
 import { ArrowLeftOutlined, ClockCircleOutlined, EnvironmentOutlined, PhoneOutlined, ShopOutlined, StarFilled } from '@ant-design/icons';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthProvider';
 import { storeApi } from '../../services/storeApi';
 import { catalogApi } from '../../services/catalogApi';
 import StoreReviews from '../store/StoreReviews';
+import { confirmDialog } from '../../components/feedback';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import '../store/storePages.css';
@@ -25,15 +27,27 @@ function pickupLabel(batch, store) {
 }
 
 export default function StoresPage() {
+  const { user, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
   const [page, setPage] = useState(0);
-  const [lat, setLat] = useState(null);
-  const [lon, setLon] = useState(null);
+  const [keywordInput, setKeywordInput] = useState('');
+  const [filters, setFilters] = useState(null);
   const [radiusKm, setRadiusKm] = useState(null);
-  const [filters, setFilters] = useState({});
   const [data, setData] = useState({ content: [], totalElements: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   useEffect(() => {
+    if (authLoading) return;
+    const latitude = Number(user?.latitude);
+    const longitude = Number(user?.longitude);
+    const hasLocation = user?.latitude != null && user?.longitude != null
+      && Number.isFinite(latitude) && Number.isFinite(longitude);
+    setFilters((current) => current || (hasLocation
+      ? { lat: latitude, lon: longitude }
+      : {}));
+  }, [authLoading, user]);
+  useEffect(() => {
+    if (!filters) return undefined;
     let active = true;
     setLoading(true); setError('');
     storeApi.stores({ ...filters, page, size: 12 })
@@ -43,16 +57,50 @@ export default function StoresPage() {
     return () => { active = false; };
   }, [filters, page]);
 
-  function search() {
-    if (lat == null && lon == null && radiusKm == null) { setFilters({}); setPage(0); return; }
-    if (lat == null || lon == null) { setError('Cần nhập cả vĩ độ và kinh độ'); return; }
-    setFilters({ lat, lon, ...(radiusKm != null ? { radiusKm } : {}) }); setPage(0);
+  useEffect(() => {
+    if (!filters) return undefined;
+    const timer = window.setTimeout(() => {
+      const nextKeyword = keywordInput.trim();
+      if (nextKeyword === (filters.keyword || '')) return;
+      setFilters(current => ({ ...current, keyword: nextKeyword || undefined }));
+      setPage(0);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [filters, keywordInput]);
+
+  function search(name = keywordInput) {
+    if (!filters) return;
+    setFilters((current) => ({ ...current, keyword: name.trim() || undefined,
+      ...(current?.lat != null && radiusKm != null ? { radiusKm } : {}) }));
+    setPage(0);
+  }
+
+  function selectStoreRadius(value) {
+    if (value !== 'ALL' && (!user?.address?.trim() || user.latitude == null || user.longitude == null)) {
+      confirmDialog({
+        title: 'Cần địa chỉ để lọc theo khoảng cách',
+        content: 'Hãy nhập địa chỉ và vị trí trong hồ sơ để tìm các cửa hàng gần bạn.',
+        okText: 'Nhập địa chỉ', cancelText: 'Để sau', tone: 'info',
+        onOk: () => navigate('/me/address'),
+      });
+      return;
+    }
+    const allStores = value === 'ALL';
+    setRadiusKm(allStores ? null : value);
+    setFilters(current => {
+      if (!current) return current;
+      const next = { ...current };
+      if (allStores) delete next.radiusKm;
+      else { next.lat = Number(user.latitude); next.lon = Number(user.longitude); next.radiusKm = value; }
+      return next;
+    });
+    setPage(0);
   }
 
   return <main className="store-page"><div className="store-page-heading"><span>ĐỐI TÁC FOODRESCUE</span><h1>Cửa hàng quanh bạn</h1><p>Khám phá các cửa hàng đã được duyệt và đang tham gia giải cứu thực phẩm.</p></div>
-    <div className="store-filters"><InputNumber min={-90} max={90} placeholder="Vĩ độ" value={lat} onChange={setLat} /><InputNumber min={-180} max={180} placeholder="Kinh độ" value={lon} onChange={setLon} /><InputNumber min={0.1} max={100} placeholder="Bán kính (km)" value={radiusKm} onChange={setRadiusKm} /><Button type="primary" onClick={search}>Tìm gần tôi</Button><Button onClick={() => { setLat(null); setLon(null); setRadiusKm(null); setFilters({}); setPage(0); }}>Xóa lọc</Button></div>
+    <div className="store-filters"><Input.Search className="store-name-search" placeholder="Tìm theo tên cửa hàng" value={keywordInput} onChange={(event) => setKeywordInput(event.target.value)} onSearch={search} enterButton="Tìm kiếm" /><label className="store-radius-filter"><span>Phạm vi tìm kiếm</span><Select aria-label="Phạm vi tìm kiếm" value={radiusKm ?? 'ALL'} onChange={selectStoreRadius} options={[{ value: 'ALL', label: 'Tất cả cửa hàng' }, ...[1, 3, 5, 10].map(value => ({ value, label: `Trong ${value} km` }))]} /></label><Button onClick={() => { setKeywordInput(''); setRadiusKm(null); if (filters) setFilters({ ...(user?.latitude != null && user?.longitude != null ? { lat: Number(user.latitude), lon: Number(user.longitude) } : {}) }); setPage(0); }}>Xóa lọc</Button></div>
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
-    {loading ? <div className="store-center"><Spin size="large" /></div> : !data.content.length ? <Empty description="Chưa có cửa hàng phù hợp" /> : <><Row gutter={[20, 20]}>{data.content.map((store) => <Col xs={24} sm={12} lg={8} key={store.id}><Link to={`/stores/${store.id}`} className="store-list-link"><Card hoverable className="store-list-card" cover={store.imageUrl ? <img src={resolveImageUrl(store.imageUrl)} alt={store.name} /> : <div className="store-list-placeholder"><ShopOutlined /></div>}><h2>{store.name}</h2><p><EnvironmentOutlined /> {store.address}</p><div><Tag color="gold"><StarFilled /> {store.rating ?? 0}</Tag><span>{store.reviewCount} đánh giá</span>{store.distanceKm != null && <span> · {store.distanceKm.toFixed(1)} km</span>}</div></Card></Link></Col>)}</Row><Pagination style={{ marginTop: 24, textAlign: 'center' }} current={page + 1} pageSize={12} total={data.totalElements} showSizeChanger={false} onChange={(current) => setPage(current - 1)} /></>}
+    {authLoading || !filters ? <div className="store-center"><Spin size="large" /></div> : loading ? <div className="store-center"><Spin size="large" /></div> : !data.content.length ? <Empty description="Chưa có cửa hàng phù hợp" /> : <><Row gutter={[20, 20]}>{data.content.map((store) => <Col xs={24} sm={12} lg={8} key={store.id}><Link to={`/stores/${store.id}`} className="store-list-link"><Card hoverable className="store-list-card" cover={store.imageUrl ? <img src={resolveImageUrl(store.imageUrl)} alt={store.name} /> : <div className="store-list-placeholder"><ShopOutlined /></div>}><h2>{store.name}</h2><p><EnvironmentOutlined /> {store.address}</p><div><Tag color="gold"><StarFilled /> {store.rating ?? 0}</Tag><span>{store.reviewCount} đánh giá</span>{store.distanceKm != null && <span> · {store.distanceKm.toFixed(1)} km</span>}</div></Card></Link></Col>)}</Row><Pagination style={{ marginTop: 24, textAlign: 'center' }} current={page + 1} pageSize={12} total={data.totalElements} showSizeChanger={false} onChange={(current) => setPage(current - 1)} /></>}
   </main>;
 }
 
