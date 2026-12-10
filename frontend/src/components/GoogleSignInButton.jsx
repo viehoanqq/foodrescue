@@ -12,7 +12,7 @@ function loadGoogleScript() {
       script.async = true;
       script.defer = true;
       script.onload = resolve;
-      script.onerror = () => reject(new Error('Không tải được nút đăng nhập Google.'));
+      script.onerror = () => reject(new Error('Không tải được dịch vụ đăng nhập Google.'));
       document.head.appendChild(script);
     }).catch((error) => {
       googleScriptPromise = null;
@@ -30,7 +30,7 @@ export default function GoogleSignInButton({ onCredential, text = 'continue_with
 
   useEffect(() => {
     if (!clientId) {
-      setError('Chưa cấu hình GOOGLE_CLIENT_ID.');
+      setError('Đăng nhập Google hiện chưa khả dụng. Vui lòng thử lại sau hoặc chọn cách đăng nhập khác.');
       return;
     }
     let active = true;
@@ -47,7 +47,9 @@ export default function GoogleSignInButton({ onCredential, text = 'continue_with
         type: 'standard', theme: 'outline', size: 'large',
         shape: 'pill', text, width: Math.min(containerRef.current.clientWidth || 400, 400),
       });
-    }).catch((failure) => { if (active) setError(failure.message); });
+    }).catch(() => {
+      if (active) setError('Không thể kết nối với dịch vụ đăng nhập Google. Vui lòng thử lại sau.');
+    });
     return () => { active = false; };
   }, [text]);
 

@@ -9,21 +9,15 @@ import StoreReviews from '../store/StoreReviews';
 import { confirmDialog, toast } from '../../components/feedback';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import { getPickupWindow } from '../../utils/pickupWindow';
 import '../store/storePages.css';
 
-function pickupLabel(batch, store) {
-  const start = batch.pickupStart;
-  const end = batch.pickupEnd;
-  if (!start || !end) return 'Xem chi tiết giờ nhận';
-  const startDate = start.slice(0, 10);
-  const endDate = end.slice(0, 10);
-  if (startDate === endDate) {
-    return `${startDate} ${start.slice(11, 16)}–${end.slice(11, 16)}`;
-  }
-  const hours = store?.openTime && store?.closeTime
-    ? ` (${store.openTime.slice(0, 5)}–${store.closeTime.slice(0, 5)})`
-    : '';
-  return `${startDate} → ${endDate}${hours}`;
+function pickupLabel(batch) {
+  const window = getPickupWindow(batch.pickupStart, batch.pickupEnd);
+  if (!window) return 'Xem chi tiết giờ nhận';
+  return window.sameDay
+    ? `${window.startDate} ${window.startTime}–${window.endTime}`
+    : `${window.start} → ${window.end}`;
 }
 
 export default function StoresPage() {
@@ -190,7 +184,7 @@ export function StoreDetailPage() {
           const category = batch.category || categories.find(item => item.id === batch.categoryId);
           return <Link className="store-product-card" to={`/batches/${batch.id}`} key={batch.id}>
             <div className="store-product-image"><img src={resolveImageUrl(batch.imageUrl || category?.imageUrl || '/category-meal.svg')} alt={batch.title} /><span>{Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100)}% giảm</span></div>
-            <div className="store-product-info"><small>{category?.name || 'Túi giải cứu'}</small><h3>{batch.title}</h3><p><ClockCircleOutlined /> Nhận {pickupLabel(batch, store)} · Còn {batch.remainingQuantity} túi</p>
+            <div className="store-product-info"><small>{category?.name || 'Túi giải cứu'}</small><h3>{batch.title}</h3><p><ClockCircleOutlined /> Nhận {pickupLabel(batch)} · Còn {batch.remainingQuantity} túi</p>
               <strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
           </Link>;
         }) : <Empty description="Chưa có túi trong danh mục này" />}</div></div>}

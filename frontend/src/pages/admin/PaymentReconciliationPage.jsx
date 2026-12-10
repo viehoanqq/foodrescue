@@ -4,6 +4,7 @@ import { financeApi } from '../../services/financeApi';
 import { useApiResource } from '../../hooks/useApiResource';
 import { toast } from '../../components/feedback';
 import { money } from '../../demo/data';
+import { paymentTxStatusMeta } from '../../utils/financeMeta';
 
 const formatTime = value => value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : 'Chưa có';
 
@@ -13,15 +14,16 @@ const labels = {
 };
 
 export default function PaymentReconciliationPage() {
-  const [mode, setMode] = useState('REVIEW');
+  const [mode, setMode] = useState('ALL');
   const [page, setPage] = useState(0);
   const [paymentId, setPaymentId] = useState(null);
   const [detail, setDetail] = useState(null);
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  const load = useCallback(() => mode === 'REVIEW'
-    ? financeApi.paymentReviews({ page, size: 20 })
-    : financeApi.payments({ page, size: 20, status: 'PENDING' }), [mode, page]);
+  const load = useCallback(() => {
+    if (mode === 'REVIEW') return financeApi.paymentReviews({ page, size: 20 });
+    return financeApi.payments({ page, size: 20, ...(mode === 'ALL' ? {} : { status: mode }) });
+  }, [mode, page]);
   const list = useApiResource(load);
 
   async function inspect(id, query = false) {
@@ -46,7 +48,13 @@ export default function PaymentReconciliationPage() {
       description="Giao dịch chưa rõ kết quả tiếp tục được giữ chờ. Truy vấn lại không thực hiện thu tiền hay hoàn tiền. Nếu đã trừ tiền nhưng chưa rõ kết quả, cần kiểm tra với VNPay trước khi cho khách thanh toán lại." />
     <Space wrap style={{ margin: '20px 0' }}>
       <Select aria-label="Nhóm giao dịch" value={mode} style={{ minWidth: 230 }} onChange={value => { setMode(value); setPage(0); }}
-        options={[{ value: 'REVIEW', label: 'Cần kiểm tra thủ công' }, { value: 'PENDING', label: 'Tất cả giao dịch PENDING' }]} />
+        options={[
+          { value: 'ALL', label: 'Tất cả giao dịch' },
+          { value: 'PENDING', label: 'Đang chờ thanh toán (PENDING)' },
+          { value: 'SUCCESS', label: 'Thanh toán thành công' },
+          { value: 'FAILED', label: 'Thanh toán thất bại' },
+          { value: 'REVIEW', label: 'Cần kiểm tra thủ công' },
+        ]} />
       <Button onClick={list.reload}>Tải lại danh sách</Button>
       <InputNumber aria-label="Mã giao dịch Finance" min={1} precision={0} value={paymentId}
         onChange={setPaymentId} placeholder="Payment ID" />
@@ -59,7 +67,10 @@ export default function PaymentReconciliationPage() {
         { title: 'Payment', render: (_, row) => row.paymentId || row.id },
         { title: 'Đơn hàng', dataIndex: 'orderId' },
         { title: 'Số tiền', dataIndex: 'amount', render: money },
-        { title: 'Trạng thái tiền', dataIndex: 'status', render: value => <Tag>{value}</Tag> },
+        { title: 'Trạng thái tiền', dataIndex: 'status', render: value => {
+          const meta = paymentTxStatusMeta[value];
+          return <Tag color={meta?.color}>{meta?.label || value || '—'}</Tag>;
+        } },
         { title: 'Số lần truy vấn', dataIndex: 'attempts' },
         { title: 'Kết quả gần nhất', dataIndex: 'lastCode' },
         { title: 'Chi tiết', render: (_, row) => <Button disabled={busy} onClick={() => inspect(row.paymentId || row.id)}>Xem</Button> },

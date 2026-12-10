@@ -252,12 +252,12 @@ public class ChatToolExecutor {
                 .flatMap(orders -> resolveStoreNames(orders).map(storeNames -> {
                     ObjectNode summary = CustomerOrderAnalyzer.analyze(
                             orders, month, year, status, storeId, storeNames, mapper);
-                    for (JsonNode order : summary.path("orders")) {
-                        if (suggestions.size() >= 6) break;
-                        long oid = order.path("id").asLong();
-                        String code = order.path("orderCode").asText("#" + oid);
-                        String storeName = order.path("storeName").asText("Cửa hàng");
-                        long amount = order.path("totalAmount").asLong(0);
+                    JsonNode latestOrder = summary.path("orders").path(0);
+                    if (latestOrder.isObject()) {
+                        long oid = latestOrder.path("id").asLong();
+                        String code = latestOrder.path("orderCode").asText("#" + oid);
+                        String storeName = latestOrder.path("storeName").asText("Cửa hàng");
+                        long amount = latestOrder.path("totalAmount").asLong(0);
                         addSuggestion(suggestions, new Suggestion(
                                 "ORDER", oid, "Đơn " + code, storeName + " · " + formatVnd(amount), "/me/orders/" + oid));
                     }
