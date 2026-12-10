@@ -9,6 +9,12 @@ import { resolveImageUrl } from '../../utils/imageUrl';
 const states = { AVAILABLE: 'Đang bán', SOLD_OUT: 'Hết hàng', CANCELLED: 'Đã hủy', EXPIRED: 'Hết hạn' };
 const localInput = (value) => value ? value.slice(0, 16) : '';
 const localDateTime = (value) => value && value.length === 16 ? `${value}:00` : value;
+const formatPickupDateTime = (value) => {
+  if (!value) return 'Chưa có';
+  const [date, time = ''] = value.replace('T', ' ').split(' ');
+  const [year, month, day] = date.split('-');
+  return year && month && day ? `${day}/${month}/${year} ${time.slice(0, 5)}` : value;
+};
 const vietnamDateTime = (date, withSeconds = false) => {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -40,6 +46,7 @@ export default function StoreCatalogPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editing, setEditing] = useState(null);
+  const [pickupWindowBatch, setPickupWindowBatch] = useState(null);
   const [cloneSource, setCloneSource] = useState(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [stockBatch, setStockBatch] = useState(null);
@@ -190,7 +197,11 @@ export default function StoreCatalogPage() {
     { title: 'Danh mục', render: (_, row) => categories.find((category) => category.id === row.categoryId)?.name || 'Đã ẩn' },
     { title: 'Giá gốc / giá cứu', render: (_, row) => `${Number(row.originalPrice).toLocaleString('vi-VN')} / ${Number(row.rescuePrice).toLocaleString('vi-VN')} đ` },
     { title: 'Tồn', render: (_, row) => `${row.remainingQuantity} / ${row.quantity}` },
-    { title: 'Giờ nhận', render: (_, row) => `${row.pickupStart?.replace('T', ' ').slice(0, 16)} – ${row.pickupEnd?.replace('T', ' ').slice(11, 16)}` },
+    { title: 'Giờ nhận', render: (_, row) => <Space size={4}>
+      <span>{row.pickupStart?.replace('T', ' ').slice(0, 16)} – {row.pickupEnd?.replace('T', ' ').slice(11, 16)}</span>
+      <Button type="link" style={{ padding: 0, color: '#d66d2c', fontWeight: 600 }}
+        onClick={() => setPickupWindowBatch(row)}>Xem</Button>
+    </Space> },
     { title: 'Trạng thái', dataIndex: 'status', render: (value, row) => row.deleted
       ? <Tag>Đã xóa mềm</Tag>
       : <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{states[value] || value}</Tag> },
@@ -229,6 +240,13 @@ export default function StoreCatalogPage() {
     <Table rowKey="id" loading={loading} dataSource={rows} columns={columns} pagination={false} scroll={{ x: 1000 }} />
     <Pagination current={batchPage + 1} pageSize={20} total={batchTotal} showSizeChanger={false}
       onChange={(current) => setBatchPage(current - 1)} style={{ marginTop: 16, textAlign: 'right' }} />
+
+    <Modal title={`Khung giờ nhận · ${pickupWindowBatch?.title || ''}`}
+      open={Boolean(pickupWindowBatch)} onCancel={() => setPickupWindowBatch(null)}
+      footer={<Button onClick={() => setPickupWindowBatch(null)}>Đóng</Button>}>
+      <p><strong>Thời gian nhận:</strong></p>
+      <p>{formatPickupDateTime(pickupWindowBatch?.pickupStart)} – {formatPickupDateTime(pickupWindowBatch?.pickupEnd)}</p>
+    </Modal>
 
     <Modal title={editing ? 'Sửa túi' : cloneSource ? 'Mở đợt mới' : 'Tạo túi'}
       open={editorOpen} onCancel={() => { setEditorOpen(false); setCloneSource(null); }}
