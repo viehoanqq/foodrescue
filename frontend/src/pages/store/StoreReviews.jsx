@@ -57,12 +57,13 @@ export default function StoreReviews({ storeId, allowCreate = false, compact = f
         : 'Nhập mã đơn đã hoàn thành tại cửa hàng này. Mỗi đơn chỉ được đánh giá một lần.'}</p>
       <Form form={form} layout="vertical" initialValues={{ orderId: initialOrderId }}
         onFinish={(values) => confirmDialog({ title: 'Gửi đánh giá cửa hàng?',
-        content: `Đánh giá ${values.rating} sao cho đơn #${values.orderId}. Mỗi đơn chỉ được đánh giá một lần.`,
+        content: `Đánh giá ${values.rating} sao cho đơn ${values.orderCode || `#${values.orderId}`}. Mỗi đơn chỉ được đánh giá một lần.`,
         okText: 'Gửi đánh giá', cancelText: 'Kiểm tra lại', tone: 'eco', onOk: () => submit(values) })}>
-        <Form.Item name="orderId" label="Mã đơn hàng" hidden={Boolean(initialOrderId)}
-          rules={[{ required: true, message: 'Nhập mã đơn hàng' }]}>
-          <InputNumber min={1} precision={0} style={{ width: '100%' }} />
-        </Form.Item>
+        {initialOrderId
+          ? <Form.Item name="orderId" hidden><InputNumber /></Form.Item>
+          : <Form.Item name="orderCode" label="Mã đơn hàng" rules={[{ required: true, whitespace: true, message: 'Nhập mã đơn hàng' }, { max: 30, message: 'Mã đơn không hợp lệ' }]}>
+            <Input maxLength={30} placeholder="Ví dụ: FR-261210-6673" />
+          </Form.Item>}
         <Form.Item name="rating" label="Số sao" rules={[{ required: true, message: 'Chọn số sao' }]}><Rate /></Form.Item>
         <Form.Item name="comment" label="Nhận xét" rules={[{ max: 1000, message: 'Tối đa 1000 ký tự' }]}><Input.TextArea rows={3} maxLength={1000} showCount /></Form.Item>
         <Button type="primary" htmlType="submit" loading={saving}>Gửi đánh giá</Button>

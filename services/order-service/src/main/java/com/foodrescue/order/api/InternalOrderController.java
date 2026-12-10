@@ -36,4 +36,13 @@ public class InternalOrderController {
         verifier.verify(key);
         return internalOrderUseCase.getReviewEligibility(id, customerId);
     }
+
+    @GetMapping("/review-eligibility")
+    public ReviewEligibilityResponse getReviewEligibilityByCode(
+            @RequestHeader("X-Internal-Key") String key,
+            @RequestParam String orderCode,
+            @RequestParam(required = false) Long customerId) {
+        verifier.verify(key);
+        return internalOrderUseCase.getReviewEligibilityByCode(orderCode, customerId);
+    }
 }
