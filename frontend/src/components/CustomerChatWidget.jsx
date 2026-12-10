@@ -140,13 +140,13 @@ export default function CustomerChatWidget() {
           suggestions: response.suggestions || [],
         },
       ]);
-    } catch (error) {
+    } catch {
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           role: 'model',
-          text: error.message || 'Không kết nối được trợ lý AI. Hãy kiểm tra api-gateway đã chạy chưa.',
+          text: 'Trợ lý đang gặp một chút trục trặc. Bạn vui lòng thử lại sau nhé.',
           error: true,
         },
       ]);

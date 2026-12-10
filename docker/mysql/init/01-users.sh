@@ -1,5 +1,5 @@
 #!/bin/sh
-set -eu
+set -e
 mysql --protocol=socket -uroot -p"$MYSQL_ROOT_PASSWORD" <<SQL
 CREATE USER IF NOT EXISTS 'identity_app'@'%' IDENTIFIED BY '$IDENTITY_DB_PASSWORD';
 CREATE USER IF NOT EXISTS 'store_app'@'%' IDENTIFIED BY '$STORE_DB_PASSWORD';

@@ -10,6 +10,23 @@ spring:
     name: api-gateway
   cloud:
     gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - https://sgu-foodrescue.vercel.app
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders:
+              - "*"
+            allowCredentials: false
+            maxAge: 3600
       routes:
         - id: identity-api
           uri: ${IDENTITY_SERVICE_URL:http://localhost:8082}
@@ -18,7 +35,7 @@ spring:
         - id: store-api
           uri: ${STORE_SERVICE_URL:http://localhost:8083}
           predicates:
-            - Path=/api/store/registration,/api/store/profile,/api/store/staff,/api/store/staff/**,/api/stores,/api/stores/**,/api/admin/stores,/api/admin/stores/**,/uploads/images/**
+            - Path=/api/store/registration,/api/store/profile,/api/store/profile/image,/api/store/staff,/api/store/staff/**,/api/stores,/api/stores/**,/api/admin/stores,/api/admin/stores/**,/uploads/images/**
         - id: catalog-api
           uri: ${CATALOG_SERVICE_URL:http://localhost:8084}
           predicates:

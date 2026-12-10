@@ -112,7 +112,7 @@ public final class OrderPaymentEmailTemplate {
     }
 
     private static String trimTrailingSlash(String value) {
-        String url = hasText(value) ? value.trim() : "http://localhost:5173";
+        String url = hasText(value) ? value.trim() : "https://sgu-foodrescue.vercel.app";
         int end = url.length();
         while (end > 0 && url.charAt(end - 1) == '/') end--;
         return url.substring(0, end);

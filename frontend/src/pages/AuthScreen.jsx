@@ -88,7 +88,7 @@ export default function AuthScreen({ mode = 'login', portal }) {
     if (busy) return;
     setBusy(true);
     try {
-      const user = await authenticateGoogle(idToken);
+      const user = await authenticateGoogle(idToken, portal === 'store' ? ['STORE_OWNER'] : undefined);
       if (!user.phone) toast.info('Hãy bổ sung số điện thoại trong hồ sơ để cửa hàng liên hệ khi cần.');
       const destination = !user.phone && user.role === 'CUSTOMER' ? '/me'
         : location.state?.from?.pathname && !isRegister ? location.state.from.pathname : homeForRole(user.role);
@@ -97,6 +97,10 @@ export default function AuthScreen({ mode = 'login', portal }) {
       if (error.code === 'GOOGLE_LINK_REQUIRED') {
         infoDialog({ title: 'Email đã có tài khoản',
           content: 'Hãy đăng nhập bằng mật khẩu, mở Hồ sơ cá nhân và chọn Liên kết Google.',
+          okText: 'Đã hiểu' });
+      } else if (error.code === 'ROLE_MISMATCH' && portal === 'store') {
+        infoDialog({ title: 'Chưa có quyền chủ cửa hàng',
+          content: 'Tài khoản Google này chưa gắn với tài khoản chủ cửa hàng đã được duyệt. Nếu bạn vừa gửi hồ sơ đăng ký, hãy đợi quản trị viên duyệt rồi thử lại.',
           okText: 'Đã hiểu' });
       } else {
         toast.error(error.message || 'Không thể đăng nhập bằng Google');
@@ -185,10 +189,12 @@ export default function AuthScreen({ mode = 'login', portal }) {
           form.setFieldValue('otp', '');
         }}>Quay lại sửa thông tin</Button>}
       </Form>
-      {!portal && !isPasswordChange && !otpEmail && <div className="auth-google-section">
+      {(!portal || portal === 'store' && storeRole === 'STORE_OWNER')
+        && !isPasswordChange && !otpEmail && <div className="auth-google-section">
         <div className="auth-divider"><span>hoặc</span></div>
         <GoogleSignInButton onCredential={signInWithGoogle}
           text={isRegister ? 'signup_with' : 'signin_with'} disabled={busy} />
+        {portal === 'store' && <p className="auth-hint">Chỉ chủ cửa hàng đã được duyệt mới có thể đăng nhập bằng Google.</p>}
       </div>}
       <div className="auth-bottom"><Link to="/">Về trang chủ</Link>{portal && <Link to="/login">Đăng nhập khách hàng</Link>}</div>
     </div>

@@ -4,6 +4,7 @@ import { CheckOutlined, EyeOutlined, CloseOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { storeApi } from '../../services/storeApi';
 import { confirmDialog, toast } from '../../components/feedback';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import '../store/storePages.css';
 
 const states = { PENDING: 'Chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Từ chối', LOCKED: 'Đã khóa' };
@@ -128,7 +129,7 @@ export default function AdminStoresPage() {
         { key: 'bank', label: 'Ngân hàng', children: selected.bankName },
         { key: 'account', label: 'Số tài khoản', children: selected.bankAccountNoMasked },
         { key: 'holder', label: 'Chủ tài khoản', children: selected.bankAccountName },
-      ]} />{selected.imageUrl && <Image src={selected.imageUrl} alt={selected.name} width={180} style={{ marginTop: 18 }} />}
+      ]} />{selected.imageUrl && <Image src={resolveImageUrl(selected.imageUrl)} alt={selected.name} width={180} style={{ marginTop: 18 }} />}
         <h3>Giấy phép kinh doanh</h3>{licenseUrl ? <Image src={licenseUrl} alt="Giấy phép kinh doanh" width={240} /> : <Alert type="warning" showIcon message="Chưa tải được ảnh giấy phép" />}
         {selected.rejectReason && <Alert style={{ marginTop: 16 }} type="error" showIcon message="Lý do từ chối" description={selected.rejectReason} />}
         {['PENDING', 'APPROVED', 'LOCKED'].includes(selected.status) && <p style={{ marginTop: 16 }}>Hoa hồng: <InputNumber min={0} max={50} value={Number(selected.commissionRate ?? 15)} onChange={(value) => setSelected((old) => ({ ...old, commissionRate: value }))} addonAfter="%" />{selected.status !== 'PENDING' && <Button style={{ marginLeft: 8 }} loading={busy} onClick={() => confirmDialog({ title: 'Cập nhật hoa hồng?', content: `Cửa hàng ${selected.name} sẽ áp dụng mức ${selected.commissionRate}%.`, okText: 'Cập nhật', cancelText: 'Hủy', onOk: saveCommission })}>Lưu hoa hồng</Button>}</p>}

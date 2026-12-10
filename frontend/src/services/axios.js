@@ -18,11 +18,16 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status ?? 0;
     const body = error.response?.data ?? {};
+    const message = status >= 500
+      ? 'Hệ thống đang gặp một chút vấn đề. Vui lòng thử lại sau.'
+      : status === 0
+        ? 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng và thử lại.'
+        : body.message ?? 'Đã có lỗi xảy ra. Vui lòng thử lại.';
     const normalized = {
       status,
       code: body.code ?? (status === 0 ? 'NETWORK_ERROR' : 'UNKNOWN_ERROR'),
-      message: body.message ?? (status === 0 ? 'Không kết nối được máy chủ' : 'Có lỗi xảy ra, vui lòng thử lại'),
-      details: body.details ?? [],
+      message,
+      details: status >= 500 ? [] : body.details ?? [],
     };
     const path = error.config?.url ?? '';
     if (status === 401 && !['/auth/login', '/auth/register', '/auth/google', '/me'].includes(path)) {

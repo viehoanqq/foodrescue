@@ -168,3 +168,8 @@
 .checkout-finish-actions { flex-wrap: wrap; }
 .checkout-product-body { min-width: 0; overflow-wrap: anywhere; }
 .checkout-finish-page h1 { overflow-wrap: anywhere; }
+@media(max-width:560px){
+  .checkout-product-heading { align-items:flex-start; flex-direction:column; gap:8px; }
+  .checkout-product-heading>a { width:100%; overflow-wrap:normal; word-break:normal; }
+  .checkout-product-actions { width:100%; justify-content:flex-start; }
+}

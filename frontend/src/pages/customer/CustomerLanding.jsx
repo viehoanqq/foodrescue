@@ -6,16 +6,18 @@ import { useAuth } from '../../auth/AuthProvider';
 import { catalogApi } from '../../services/catalogApi';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import { getPickupWindow } from '../../utils/pickupWindow';
 import './customerLanding.css';
 
 const { Title, Paragraph, Text } = Typography;
 const productPath = '/batches';
 
 function formatPickupWindow(batch) {
-  const start = batch.pickupStart;
-  const end = batch.pickupEnd;
-  if (!start || !end) return 'Chưa cập nhật giờ nhận';
-  return `${start.slice(8, 10)}/${start.slice(5, 7)} ${start.slice(11, 16)}–${end.slice(11, 16)}`;
+  const window = getPickupWindow(batch.pickupStart, batch.pickupEnd);
+  if (!window) return 'Chưa cập nhật giờ nhận';
+  return window.sameDay
+    ? `${window.startDate} ${window.startTime}–${window.endTime}`
+    : `${window.start} – ${window.end}`;
 }
 
 function ProductCard({ batch, compact = false }) {

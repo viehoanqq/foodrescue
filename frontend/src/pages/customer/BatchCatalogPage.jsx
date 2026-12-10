@@ -9,6 +9,7 @@ import { orderApi, notifyCartChanged } from '../../services/orderApi';
 import { confirmDialog, toast } from '../../components/feedback';
 import { money } from '../../demo/data';
 import { resolveImageUrl } from '../../utils/imageUrl';
+import { getPickupWindow } from '../../utils/pickupWindow';
 import './batchCatalog.css';
 
 function imageFor(batch, category) {
@@ -19,41 +20,22 @@ function discount(batch) {
   return batch.originalPrice > 0 ? Math.round((1 - batch.rescuePrice / batch.originalPrice) * 100) : 0;
 }
 
-function pickupInfo(batch, store) {
-  const start = batch.pickupStart;
-  const end = batch.pickupEnd;
-  if (!start || !end) return 'Thời gian nhận hàng chưa được cập nhật';
-  const startDate = start.slice(0, 10);
-  const endDate = end.slice(0, 10);
-  if (startDate === endDate) {
-    return `Nhận ngày ${startDate}, ${start.slice(11, 16)}–${end.slice(11, 16)}`;
-  }
-  const hours = store?.openTime && store?.closeTime
-    ? ` · nhận mỗi ngày ${store.openTime.slice(0, 5)}–${store.closeTime.slice(0, 5)}`
-    : '';
-  return `Bán từ ${startDate} đến ${endDate}${hours}`;
+function pickupInfo(batch) {
+  const window = getPickupWindow(batch.pickupStart, batch.pickupEnd);
+  if (!window) return 'Thời gian nhận hàng chưa được cập nhật';
+  if (window.sameDay) return `Nhận ngày ${window.startDate}, ${window.startTime}–${window.endTime}`;
+  return `Nhận từ ${window.start} đến ${window.end}`;
 }
 
-function dateLabel(value) {
-  if (!value) return '';
-  const [year, month, day] = value.slice(0, 10).split('-');
-  return `${day}/${month}/${year}`;
-}
-
-function PickupBadge({ batch, store }) {
-  const start = batch.pickupStart;
-  const end = batch.pickupEnd;
-  if (!start || !end) return <span className="batch-pickup-badge">Chưa cập nhật khung giờ nhận</span>;
-  const sameDay = start.slice(0, 10) === end.slice(0, 10);
-  const hours = sameDay
-    ? `${start.slice(11, 16)} – ${end.slice(11, 16)}`
-    : store?.openTime && store?.closeTime
-      ? `${store.openTime.slice(0, 5)} – ${store.closeTime.slice(0, 5)} mỗi ngày`
-      : 'Giờ nhận hàng theo cửa hàng';
-  const dates = sameDay
-    ? dateLabel(start)
-    : `${dateLabel(start)} – ${dateLabel(end)}`;
-  return <span className="batch-pickup-badge"><strong>{hours}</strong><small>{dates}</small></span>;
+function PickupBadge({ batch }) {
+  const window = getPickupWindow(batch.pickupStart, batch.pickupEnd);
+  if (!window) return <span className="batch-pickup-badge">Chưa cập nhật khung giờ nhận</span>;
+  return <span className="batch-pickup-badge">
+    <strong>{window.sameDay
+      ? `${window.startTime} – ${window.endTime}`
+      : `${window.start} – ${window.end}`}</strong>
+    {window.sameDay && <small>{window.startDate}</small>}
+  </span>;
 }
 
 function formatStoreDistance(store) {
@@ -74,7 +56,7 @@ function BatchCard({ batch }) {
       <span>Giảm {discount(batch)}%</span>{batch.status === 'SOLD_OUT' && <Tag color="red">Đã hết</Tag>}</Link>
     <div className="batch-card-body"><small>{category?.name || 'Túi giải cứu'}</small><Link to={`/batches/${batch.id}`}><h3>{batch.title}</h3></Link>
       <p><ShopOutlined /> {store?.name || `Cửa hàng #${batch.storeId}`}{distance && <span className="batch-card-distance"> · {distance}</span>}</p>
-      <p><ClockCircleOutlined /> {pickupInfo(batch, store)}</p>
+      <p><ClockCircleOutlined /> {pickupInfo(batch)}</p>
       <div className="batch-card-bottom"><span><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></span>
         <Link className="batch-card-details" to={`/batches/${batch.id}`}>Xem túi</Link></div>
     </div>
@@ -313,7 +295,7 @@ export function BatchDetailPage() {
         <div className="batch-detail-rating"><StarFilled /> <strong>{rating}</strong><span>{store?.reviewCount ?? reviews.length} đánh giá cửa hàng</span></div>
         <div className="batch-detail-price"><strong>{money(batch.rescuePrice)}</strong><del>{money(batch.originalPrice)}</del></div>
         <p className="batch-detail-description">{batch.description || `Túi ${category?.name?.toLocaleLowerCase('vi-VN') || 'thực phẩm'} còn tốt từ ${store?.name || 'cửa hàng'}. Nội dung túi có thể thay đổi theo thực phẩm trong ngày.`}</p>
-        <div className="batch-detail-facts"><div><ClockCircleOutlined /><span><b>Khung giờ nhận</b><PickupBadge batch={batch} store={store} /></span></div>
+        <div className="batch-detail-facts"><div><ClockCircleOutlined /><span><b>Khung giờ nhận</b><PickupBadge batch={batch} /></span></div>
           <div><EnvironmentOutlined /><span><b>Nhận tại cửa hàng</b>{store?.address || 'Xem địa chỉ cửa hàng'}{distance && <small className="batch-store-distance"><EnvironmentOutlined /> {distance} từ bạn</small>}</span></div>
           <div><ShopOutlined /><span><b>Số lượng còn</b>{batch.remainingQuantity} / {batch.quantity} túi</span></div></div>
         {soldOut && <p className="batch-unavailable">Túi đã hết, hiện không thể đặt thêm.</p>}

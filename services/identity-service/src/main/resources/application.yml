@@ -61,7 +61,7 @@ app:
     secret: ${JWT_SECRET:}
     expiration-hours: 24
   internal-api-key: ${INTERNAL_API_KEY:}
-  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  frontend-url: ${FRONTEND_URL:https://sgu-foodrescue.vercel.app}
   store-service-url: ${STORE_SERVICE_URL:http://localhost:8083}
   seed:
     enabled: ${SEED_ACCOUNTS_ENABLED:false}

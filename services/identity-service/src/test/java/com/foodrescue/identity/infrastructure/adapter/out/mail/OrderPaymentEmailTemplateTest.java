@@ -19,7 +19,7 @@ class OrderPaymentEmailTemplateTest {
                 "2026-12-06T15:05+07:00",
                 "2026-12-06T17:05+07:00",
                 List.of(new OrderPaymentEmailTemplate.Item(5L, 2, 50000L)),
-                "http://localhost:5173/"));
+                "https://sgu-foodrescue.vercel.app/"));
 
         assertTrue(content.subject().contains("FR-261206-0010"));
         assertTrue(content.html().contains("&lt;An&gt;"));
@@ -30,9 +30,19 @@ class OrderPaymentEmailTemplateTest {
         assertTrue(content.html().contains("Túi #5"));
         assertTrue(content.html().contains("06/12/2026 15:05"));
         assertTrue(content.html().contains("50.000"));
-        assertTrue(content.html().contains("http://localhost:5173/me/orders/10"));
+        assertTrue(content.html().contains("https://sgu-foodrescue.vercel.app/me/orders/10"));
         assertTrue(content.plainText().contains("Thời gian nhận: 06/12/2026 15:05"));
         assertTrue(content.plainText().contains("MÃ NHẬN HÀNG: A1B2C3"));
         assertTrue(content.plainText().contains("2. Đưa mã nhận hàng"));
+    }
+
+    @Test
+    void fallsBackToProductionFrontendUrlWhenMissing() {
+        var content = OrderPaymentEmailTemplate.build(new OrderPaymentEmailTemplate.Details(
+                "customer@example.com", "An", 10L, "FR-261206-0010", "A1B2C3", 2L,
+                50000L, "2026-12-06T15:05+07:00", "2026-12-06T17:05+07:00",
+                List.of(new OrderPaymentEmailTemplate.Item(5L, 2, 50000L)), null));
+
+        assertTrue(content.html().contains("https://sgu-foodrescue.vercel.app/me/orders/10"));
     }
 }

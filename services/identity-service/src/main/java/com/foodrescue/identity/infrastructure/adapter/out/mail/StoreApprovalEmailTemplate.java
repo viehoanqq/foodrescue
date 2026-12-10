@@ -15,7 +15,8 @@ public final class StoreApprovalEmailTemplate {
     public static EmailContent build(Details details) {
         String storeName = hasText(details.storeName()) ? details.storeName().trim() : "Cửa hàng #" + details.storeId();
         String ownerName = hasText(details.ownerName()) ? details.ownerName().trim() : details.ownerEmail();
-        String portalBase = trimTrailingSlash(hasText(details.frontendUrl()) ? details.frontendUrl().trim() : "http://localhost:5173");
+        String portalBase = trimTrailingSlash(hasText(details.frontendUrl())
+                ? details.frontendUrl().trim() : "https://sgu-foodrescue.vercel.app");
         String loginUrl = portalBase + "/store/login";
         String ordersUrl = portalBase + "/store/orders";
         String batchesUrl = portalBase + "/store/batches";
