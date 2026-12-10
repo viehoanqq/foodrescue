@@ -8,6 +8,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.reactive.function.client.WebClient;
@@ -15,6 +16,7 @@ import reactor.core.publisher.Mono;
 
 /** Calls the five services' DB probes concurrently; it does not connect to their databases. */
 @RestController
+@CrossOrigin(origins = "https://sgu-foodrescue.vercel.app")
 public class SystemHealthController {
     private final WebClient client;
     private final Map<String, String> targets;
