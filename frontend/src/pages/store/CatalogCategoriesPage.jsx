@@ -78,12 +78,12 @@ export default function CatalogCategoriesPage() {
       { title: 'Ảnh', dataIndex: 'imageUrl', width: 100, render: (value) => value
         ? <img className="catalog-category-table-image" src={resolveImageUrl(value)} alt="" />
         : <span className="catalog-category-table-image-empty">Chưa có ảnh</span> },
-      { title: 'Tên danh mục', dataIndex: 'name' },
-      { title: 'Mô tả', dataIndex: 'description', ellipsis: true },
-      { title: 'Số túi', dataIndex: 'batchCount', width: 110, render: (value) => <Tag>{value ?? 0} túi</Tag> },
-      { title: 'Thứ tự', dataIndex: 'sortOrder' },
-      { title: 'Trạng thái', render: (_, row) => <Tag color={row.active ? 'green' : 'default'}>{row.active ? 'Đang dùng' : 'Đã ẩn'}</Tag> },
-      ...(owner ? [{ title: 'Thao tác', render: (_, row) => row.active && <Space>
+      { title: 'Tên danh mục', dataIndex: 'name', width: 190 },
+      { title: 'Mô tả', dataIndex: 'description', width: 240, ellipsis: true },
+      { title: 'Số túi', dataIndex: 'batchCount', width: 100, render: (value) => <Tag>{value ?? 0} túi</Tag> },
+      { title: 'Thứ tự', dataIndex: 'sortOrder', width: 100 },
+      { title: 'Trạng thái', width: 150, render: (_, row) => <Tag color={row.active ? 'green' : 'default'}>{row.active ? 'Đang dùng' : 'Đã ẩn'}</Tag> },
+      ...(owner ? [{ title: 'Thao tác', width: 240, render: (_, row) => row.active && <Space wrap={false}>
         <Button icon={<EditOutlined />} onClick={() => showEditor(row)}>Sửa</Button>
         <Button danger icon={<DeleteOutlined />} onClick={() => Modal.confirm({
           title: `Ẩn danh mục "${row.name}"?`,
