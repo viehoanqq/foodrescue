@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { storeApi } from '../../services/storeApi';
 import { useAuth } from '../../auth/AuthProvider';
 import { confirmDialog, toast } from '../../components/feedback';
+import { resolveImageUrl } from '../../utils/imageUrl';
 import './storePages.css';
 
 const statusText = { PENDING: 'Đang chờ duyệt', APPROVED: 'Đã duyệt', REJECTED: 'Bị từ chối', LOCKED: 'Đã khóa' };
@@ -141,7 +142,7 @@ export default function StoreRegistrationPage() {
         { key: 'account', label: 'Số tài khoản', children: display(existing.bankAccountNoMasked) },
         { key: 'holder', label: 'Tên chủ tài khoản', children: display(existing.bankAccountName) },
         { key: 'date', label: 'Ngày nộp', children: existing.createdAt ? existing.createdAt.replace('T', ' ').slice(0, 16) : 'Chưa có' },
-      ]} />{existing.imageUrl && <img className="store-detail-image" style={{ marginTop: 20 }} src={existing.imageUrl} alt={existing.name} />}{existing.status === 'APPROVED' && <div style={{ marginTop: 20 }}><Button type="primary" onClick={() => { logout(); navigate('/store/login'); }}>Đăng nhập trang quản trị cửa hàng</Button></div>}</Card> : error ? <Button onClick={() => window.location.reload()}>Tải lại hồ sơ</Button> :
+      ]} />{existing.imageUrl && <img className="store-detail-image" style={{ marginTop: 20 }} src={resolveImageUrl(existing.imageUrl)} alt={existing.name} />}{existing.status === 'APPROVED' && <div style={{ marginTop: 20 }}><Button type="primary" onClick={() => { logout(); navigate('/store/login'); }}>Đăng nhập trang quản trị cửa hàng</Button></div>}</Card> : error ? <Button onClick={() => window.location.reload()}>Tải lại hồ sơ</Button> :
       <Form form={form} layout="vertical" onFinish={submit} scrollToFirstError initialValues={{ openTime: null, closeTime: null }}>
         <Card className="store-card" title={<><ShopOutlined /> Thông tin cửa hàng</>}>
           <Row gutter={20}><Col xs={24} md={12}><Form.Item name="storeName" label="Tên cửa hàng" rules={[{ required: true, whitespace: true, message: 'Nhập tên cửa hàng' }, { max: 150 }]}><Input maxLength={150} placeholder="Ví dụ: Bánh mì An Phát" /></Form.Item></Col><Col xs={24} md={12}><Form.Item name="storePhone" label="Số điện thoại cửa hàng" rules={[{ required: true, message: 'Nhập số điện thoại' }, { pattern: /^0\d{9,10}$/, message: 'Nhập số điện thoại hợp lệ' }]}><Input maxLength={20} placeholder="09xxxxxxxx" /></Form.Item></Col></Row>

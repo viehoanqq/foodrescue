@@ -44,7 +44,7 @@ public class StoreApprovalEmailListener {
             StoreDirectoryClient storeDirectory,
             IEmailSenderPort emailSender,
             TransactionTemplate transactions,
-            @Value("${app.frontend-url:http://localhost:5173}") String frontendUrl) {
+            @Value("${app.frontend-url:https://sgu-foodrescue.vercel.app}") String frontendUrl) {
         this.json = json;
         this.inbox = inbox;
         this.users = users;

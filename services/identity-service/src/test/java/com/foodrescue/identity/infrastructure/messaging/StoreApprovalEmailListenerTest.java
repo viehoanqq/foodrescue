@@ -45,7 +45,7 @@ class StoreApprovalEmailListenerTest {
         }).when(transactions).executeWithoutResult(any());
         when(inbox.existsById(any(InboxEventEntity.Key.class))).thenReturn(false);
         listener = new StoreApprovalEmailListener(
-                json, inbox, users, storeDirectory, emailSender, transactions, "http://localhost:5173");
+                json, inbox, users, storeDirectory, emailSender, transactions, "https://sgu-foodrescue.vercel.app");
     }
 
     @Test
@@ -66,7 +66,7 @@ class StoreApprovalEmailListenerTest {
         assertTrue(html.getValue().contains("Bánh Mì Xanh"));
         assertTrue(html.getValue().contains("15%"));
         assertTrue(html.getValue().contains("STORE_OWNER"));
-        assertTrue(html.getValue().contains("http://localhost:5173/store/login"));
+        assertTrue(html.getValue().contains("https://sgu-foodrescue.vercel.app/store/login"));
         assertTrue(plain.getValue().contains("12 Nguyễn Huệ"));
 
         verify(inbox).insertIfAbsent(eq(MessagingNames.IDENTITY_STORE_EMAIL_QUEUE), eq(eventId.toString()), any());

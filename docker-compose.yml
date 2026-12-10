@@ -123,7 +123,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY in .env}
       STORE_SERVICE_URL: http://store-service:8083
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      FRONTEND_URL: ${FRONTEND_URL:-https://sgu-foodrescue.vercel.app}
       RABBITMQ_HOST: rabbitmq
       OTP_SECRET: ${OTP_SECRET:-}
       SMTP_HOST: ${SMTP_HOST:-smtp81196.bkns.com.vn}
@@ -179,7 +179,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
       IDENTITY_SERVICE_URL: http://identity-service:8082
       STORE_SERVICE_URL: http://store-service:8083
-      OSRM_BASE_URL: ${OSRM_BASE_URL:-}
+      OSRM_BASE_URL: ${OSRM_BASE_URL:-https://router.project-osrm.org}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env}

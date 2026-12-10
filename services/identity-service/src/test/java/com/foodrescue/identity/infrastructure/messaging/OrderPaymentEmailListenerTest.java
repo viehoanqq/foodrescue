@@ -48,7 +48,7 @@ class OrderPaymentEmailListenerTest {
         when(inbox.existsById(any(InboxEventEntity.Key.class))).thenReturn(false);
         when(users.findById(8L)).thenReturn(Optional.of(customerAccount()));
         listener = new OrderPaymentEmailListener(
-                json, inbox, users, emailSender, transactions, "http://localhost:5173");
+                json, inbox, users, emailSender, transactions, "https://sgu-foodrescue.vercel.app");
     }
 
     @Test
