@@ -10,6 +10,12 @@ public class IdentityException extends RuntimeException {
         this.code = code;
     }
 
+    public IdentityException(int status, String code, String message, Throwable cause) {
+        super(message, cause);
+        this.status = status;
+        this.code = code;
+    }
+
     public int status() { return status; }
     public String code() { return code; }
 }

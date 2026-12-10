@@ -70,5 +70,6 @@ class SmtpMailServiceTest {
 
         assertEquals(503, ex.status());
         assertEquals("EMAIL_SEND_FAILED", ex.code());
+        assertInstanceOf(MailSendException.class, ex.getCause());
     }
 }
