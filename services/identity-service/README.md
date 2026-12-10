@@ -18,7 +18,9 @@ Store phải xác nhận `actorId` là chủ đang được phép quản lý đ�
 
 ## Email xác nhận thanh toán đơn hàng
 
-Khi Order Service nhận xác nhận thanh toán thành công và chuyển đơn sang `CONFIRMED/PAID`, nó phát sự kiện `order.payment-confirmed.v1` qua outbox. Identity Service gửi email đến địa chỉ của khách hàng, gồm mã đơn, mã nhận hàng, các túi đã đặt, tổng tiền, khung giờ nhận và hướng dẫn đưa mã nhận hàng cho nhân viên cửa hàng. Sự kiện bị lỗi gửi sẽ được retry rồi chuyển vào dead-letter queue; nếu chưa cấu hình SMTP, email bị bỏ qua và cần cấu hình SMTP trước khi kiểm thử thanh toán.
+Khi Order Service nhận xác nhận thanh toán thành công và chuyển đơn sang `CONFIRMED/PAID`, nó phát sự kiện `order.payment-confirmed.v1` qua outbox. Identity Service gửi email đến địa chỉ của khách hàng, gồm mã đơn, mã nhận hàng, các túi đã đặt, tổng tiền, khung giờ nhận và hướng dẫn đưa mã nhận hàng cho nhân viên cửa hàng.
+
+Nếu gửi SMTP lỗi, listener thử tối đa 3 lần trước khi message vào `identity.order-payment-email-notifications.dead`. Recovery consumer tự đưa message trở lại luồng xử lý qua queue retry có TTL 60 giây, tối đa 5 vòng; message hết số vòng được giữ tại `identity.order-payment-email-notifications.failed` để kiểm tra thủ công. Các message đã nằm trong DLQ trước khi cập nhật cũng được recovery consumer xử lý sau khi Identity khởi động lại. Nếu SMTP chưa cấu hình, listener bỏ qua email và đánh dấu event đã xử lý; cấu hình SMTP trước khi kiểm thử thanh toán.
 
 Trong `.env`, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME` và `SMTP_PASSWORD`. Container Identity Service nhận các giá trị này khi khởi động.
 

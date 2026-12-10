@@ -33,6 +33,8 @@ class RabbitConfigurationTest {
         Binding orderEmailBinding = config.identityOrderPaymentEmailBinding(orderEmailQueue, events);
         Queue orderEmailDlq = config.identityOrderPaymentEmailDeadLetters();
         Binding orderEmailDlqBinding = config.identityOrderPaymentEmailDeadBinding(orderEmailDlq, dlx);
+        Queue orderEmailRetryQueue = config.identityOrderPaymentEmailRetryQueue();
+        Queue orderEmailFailedQueue = config.identityOrderPaymentEmailFailedQueue();
 
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, dlx.getName());
 
@@ -70,5 +72,10 @@ class RabbitConfigurationTest {
         assertEquals(MessagingNames.DEAD_LETTER_EXCHANGE, orderEmailDlqBinding.getExchange());
         assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_DEAD_QUEUE, orderEmailDlqBinding.getDestination());
         assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE, orderEmailDlqBinding.getRoutingKey());
+        assertEquals(60_000, orderEmailRetryQueue.getArguments().get("x-message-ttl"));
+        assertEquals("", orderEmailRetryQueue.getArguments().get("x-dead-letter-exchange"));
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE,
+                orderEmailRetryQueue.getArguments().get("x-dead-letter-routing-key"));
+        assertEquals(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_FAILED_QUEUE, orderEmailFailedQueue.getName());
     }
 }

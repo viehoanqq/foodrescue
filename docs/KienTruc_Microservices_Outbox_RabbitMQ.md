@@ -304,7 +304,9 @@ Envelope v1 chung:
 
 **Hiện đã chạy:** `stock.reserved.v1` và `stock.released.v1` được catalog ghi vào Outbox. Publisher ở cả năm service có thể gửi row Outbox. Identity có queue `identity.audit-events` nhận `audit.action.v1`, ghi `audit_logs` + Inbox trong một transaction; lỗi bị reject sang `identity.audit-dead`. Queue `foodrescue.migration-events` đang bind `#` để giữ bản sao, không phải consumer nghiệp vụ. Chưa có consumer thực thi các saga đặt đơn/thanh toán/duyệt cửa hàng.
 
-**Chưa có:** producer nghiệp vụ ở identity/store/order/finance; queue/consumer cho các event khác; retry có backoff và DLQ của từng service; kiểm tra thứ tự `aggregateVersion` ở mọi projection; metric outbox pending/consumer lag. Không coi bảng Inbox hay publisher hiện có là chứng cứ cả luồng sự kiện đã hoàn thành.
+**Retry/DLQ hiện có:** các listener của Order, Identity, Catalog retry tối đa 3 lần với backoff tăng dần; Finance retry tối đa 4 lần. Các service này tắt requeue vô hạn để message lỗi được chuyển sang DLQ đã bind. Riêng email xác nhận thanh toán của Identity có redrive tự động tối đa 5 vòng, cách nhau 60 giây; các DLQ khác cần xử lý thủ công.
+
+**Chưa có:** producer nghiệp vụ ở identity/store/order/finance; queue/consumer cho các event khác; redrive tự động cho các DLQ ngoài email xác nhận thanh toán của Identity; kiểm tra thứ tự `aggregateVersion` ở mọi projection; metric outbox pending/consumer lag. Không coi bảng Inbox hay publisher hiện có là chứng cứ cả luồng sự kiện đã hoàn thành.
 
 ### 6.2 Ma trận message và queue mục tiêu
 

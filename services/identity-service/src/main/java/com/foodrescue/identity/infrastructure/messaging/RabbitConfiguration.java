@@ -1,12 +1,14 @@
 package com.foodrescue.identity.infrastructure.messaging;
 
 import com.foodrescue.buildingblocks.events.MessagingNames;
+import java.util.Map;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.boot.autoconfigure.amqp.RabbitTemplateCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -20,6 +22,11 @@ public class RabbitConfiguration {
     @Bean
     public DirectExchange foodrescueDlx() {
         return new DirectExchange(MessagingNames.DEAD_LETTER_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public RabbitTemplateCustomizer identityPublisherReturns() {
+        return template -> template.setMandatory(true);
     }
 
     // Temporary durable catch-all until business consumers are migrated.
@@ -128,5 +135,20 @@ public class RabbitConfiguration {
             Queue identityOrderPaymentEmailDeadLetters, DirectExchange foodrescueDlx) {
         return BindingBuilder.bind(identityOrderPaymentEmailDeadLetters).to(foodrescueDlx)
                 .with(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE);
+    }
+
+    @Bean
+    public Queue identityOrderPaymentEmailRetryQueue() {
+        return QueueBuilder.durable(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_RETRY_QUEUE)
+                .withArguments(Map.of(
+                        "x-message-ttl", 60_000,
+                        "x-dead-letter-exchange", "",
+                        "x-dead-letter-routing-key", MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE))
+                .build();
+    }
+
+    @Bean
+    public Queue identityOrderPaymentEmailFailedQueue() {
+        return new Queue(MessagingNames.IDENTITY_ORDER_PAYMENT_EMAIL_FAILED_QUEUE, true);
     }
 }

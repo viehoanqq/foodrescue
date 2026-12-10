@@ -33,6 +33,9 @@ public final class MessagingNames {
     public static final String IDENTITY_STORE_EMAIL_DEAD_QUEUE = "identity.store-email-notifications.dead";
     public static final String IDENTITY_ORDER_PAYMENT_EMAIL_QUEUE = "identity.order-payment-email-notifications";
     public static final String IDENTITY_ORDER_PAYMENT_EMAIL_DEAD_QUEUE = "identity.order-payment-email-notifications.dead";
+    public static final String IDENTITY_ORDER_PAYMENT_EMAIL_RETRY_QUEUE = "identity.order-payment-email-notifications.retry";
+    public static final String IDENTITY_ORDER_PAYMENT_EMAIL_FAILED_QUEUE = "identity.order-payment-email-notifications.failed";
+    public static final String IDENTITY_ORDER_PAYMENT_EMAIL_REDRIVE_COUNT_HEADER = "x-foodrescue-email-redrive-count";
     public static final String AUDIT_ACTION_DEAD_ROUTING_KEY = "audit.action.dead";
     public static final String IDENTITY_AUDIT_QUEUE = "identity.audit-events";
     public static final String IDENTITY_AUDIT_DEAD_QUEUE = "identity.audit-dead";
