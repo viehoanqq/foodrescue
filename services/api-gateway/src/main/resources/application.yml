@@ -35,7 +35,7 @@ spring:
         - id: store-api
           uri: ${STORE_SERVICE_URL:http://localhost:8083}
           predicates:
-            - Path=/api/store/registration,/api/store/profile,/api/store/staff,/api/store/staff/**,/api/stores,/api/stores/**,/api/admin/stores,/api/admin/stores/**,/uploads/images/**
+            - Path=/api/store/registration,/api/store/profile,/api/store/profile/image,/api/store/staff,/api/store/staff/**,/api/stores,/api/stores/**,/api/admin/stores,/api/admin/stores/**,/uploads/images/**
         - id: catalog-api
           uri: ${CATALOG_SERVICE_URL:http://localhost:8084}
           predicates:

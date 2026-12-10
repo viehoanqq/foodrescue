@@ -38,7 +38,8 @@ public class StoreSecurity {
                         .requestMatchers(HttpMethod.POST, "/api/store/registration").hasRole("CUSTOMER")
                         .requestMatchers(HttpMethod.GET, "/api/store/registration")
                                 .hasAnyRole("CUSTOMER", "STORE_OWNER")
-                        .requestMatchers("/api/store/staff", "/api/store/staff/**", "/api/store/profile").hasRole("STORE_OWNER")
+                        .requestMatchers("/api/store/staff", "/api/store/staff/**", "/api/store/profile",
+                                "/api/store/profile/image").hasRole("STORE_OWNER")
                         .requestMatchers("/api/store/**").hasAnyRole("STORE_OWNER", "STORE_STAFF")
                         .anyRequest().denyAll())
                 .exceptionHandling(e -> e

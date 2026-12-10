@@ -73,10 +73,16 @@ export function AuthProvider({ children }) {
     return result.user;
   }, []);
 
-  const authenticateGoogle = useCallback(async (idToken) => {
+  const authenticateGoogle = useCallback(async (idToken, allowedRoles) => {
     const result = await identityApi.googleLogin(idToken);
     if (!['CUSTOMER', 'STORE_OWNER'].includes(result.user.role)) {
       throw new Error('Tài khoản này không được đăng nhập tại trang khách hàng.');
+    }
+    if (allowedRoles && !allowedRoles.includes(result.user.role)) {
+      const roleError = new Error('Tài khoản này không có quyền vào khu vực đã chọn.');
+      roleError.status = 403;
+      roleError.code = 'ROLE_MISMATCH';
+      throw roleError;
     }
     localStorage.setItem(TOKEN_KEY, result.token);
     localStorage.removeItem('fr_dev_user_id');
