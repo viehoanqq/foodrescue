@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1280" viewBox="0 0 1800 1280" role="img" aria-labelledby="title description">
+  <title id="title">Sơ đồ Use Case tổng quan hệ thống FoodRescue</title>
+  <desc id="description">Sơ đồ Use Case UML tổng quan với khách hàng, chủ cửa hàng, nhân viên quán, quản trị viên và cổng thanh toán VNPay.</desc>
+  <defs>
+    <style>
+      text { font-family: "Segoe UI", Arial, sans-serif; fill: #17212b; }
+      .title { font-size: 30px; font-weight: 700; }
+      .subtitle { font-size: 16px; fill: #526170; }
+      .boundary { fill: #fff; stroke: #1b2632; stroke-width: 2.5; }
+      .section { fill: #fbfcfe; stroke: #8996a3; stroke-width: 1.5; stroke-dasharray: 8 6; }
+      .section-label { font-size: 19px; font-weight: 700; }
+      .usecase { fill: #fff; stroke: #263746; stroke-width: 2; }
+      .usecase-text { font-size: 17px; font-weight: 600; text-anchor: middle; }
+      .actor-line { stroke: #253746; stroke-width: 1.8; fill: none; }
+      .actor { stroke: #17212b; stroke-width: 3; fill: none; stroke-linecap: round; }
+      .actor-label { font-size: 17px; font-weight: 700; text-anchor: middle; }
+      .actor-role { font-size: 13px; fill: #596777; text-anchor: middle; }
+      .payment-line { stroke: #177d79; stroke-width: 2; fill: none; }
+      .payment-actor { stroke: #177d79; stroke-width: 3; fill: none; stroke-linecap: round; }
+      .payment-label { font-size: 16px; font-weight: 700; fill: #126963; text-anchor: middle; }
+      .note { font-size: 13px; fill: #677482; }
+    </style>
+  </defs>
+
+  <rect width="1800" height="1280" fill="#ffffff"/>
+  <text class="title" x="900" y="46" text-anchor="middle">SƠ ĐỒ USE CASE TỔNG QUAN HỆ THỐNG FOODRESCUE</text>
+  <text class="subtitle" x="900" y="73" text-anchor="middle">Nền tảng đặt túi thực phẩm cuối ngày · Khách hàng · Cửa hàng · Quản trị viên</text>
+
+  <rect class="boundary" x="285" y="100" width="1230" height="1110" rx="8"/>
+  <rect x="690" y="84" width="420" height="34" rx="6" fill="#1b2632"/>
+  <text x="900" y="107" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">HỆ THỐNG FOODRESCUE</text>
+
+  <rect class="section" x="310" y="135" width="1180" height="315" rx="14"/>
+  <text class="section-label" x="335" y="166" fill="#1e5b91">1. Mua sắm &amp; Đặt hàng</text>
+  <rect class="section" x="310" y="475" width="1180" height="335" rx="14"/>
+  <text class="section-label" x="335" y="506" fill="#14736d">2. Vận hành cửa hàng</text>
+  <rect class="section" x="310" y="835" width="1180" height="345" rx="14"/>
+  <text class="section-label" x="335" y="866" fill="#7541a5">3. Quản trị hệ thống</text>
+
+  <!-- Associations are drawn first so they remain behind the use cases. -->
+  <g class="actor-line">
+    <path d="M152 277 L385 230"/>
+    <path d="M152 277 L665 230"/>
+    <path d="M152 277 L945 230"/>
+    <path d="M152 277 L1255 230"/>
+    <path d="M152 277 L385 365"/>
+    <path d="M152 277 L720 365"/>
+    <path d="M152 277 L1080 365"/>
+
+    <path d="M145 549 L375 570"/>
+    <path d="M145 549 L725 570"/>
+    <path d="M145 549 L1075 570"/>
+    <path d="M145 549 L375 715"/>
+    <path d="M145 549 L1075 715"/>
+
+    <path d="M145 724 L725 570"/>
+    <path d="M145 724 L1075 570"/>
+    <path d="M145 724 L725 715"/>
+
+    <path d="M152 1007 L375 935"/>
+    <path d="M152 1007 L725 935"/>
+    <path d="M152 1007 L1075 935"/>
+    <path d="M152 1007 L530 1080"/>
+    <path d="M152 1007 L930 1080"/>
+  </g>
+  <path class="payment-line" d="M1617 324 L1370 365"/>
+
+  <g>
+    <ellipse class="usecase" cx="525" cy="230" rx="140" ry="48"/>
+    <text class="usecase-text" x="525" y="224"><tspan x="525">Đăng ký / Đăng nhập</tspan><tspan x="525" dy="22">&amp; Quản lý hồ sơ</tspan></text>
+    <ellipse class="usecase" cx="805" cy="230" rx="140" ry="48"/>
+    <text class="usecase-text" x="805" y="224"><tspan x="805">Tìm cửa hàng</tspan><tspan x="805" dy="22">&amp; Túi giải cứu</tspan></text>
+    <ellipse class="usecase" cx="1085" cy="230" rx="140" ry="48"/>
+    <text class="usecase-text" x="1085" y="224"><tspan x="1085">Quản lý giỏ hàng</tspan><tspan x="1085" dy="22">&amp; Đặt túi</tspan></text>
+    <ellipse class="usecase" cx="1365" cy="230" rx="110" ry="48"/>
+    <text class="usecase-text" x="1365" y="224"><tspan x="1365">Hỏi đáp</tspan><tspan x="1365" dy="22">Trợ lý AI</tspan></text>
+    <ellipse class="usecase" cx="525" cy="365" rx="140" ry="48"/>
+    <text class="usecase-text" x="525" y="359"><tspan x="525">Thanh toán</tspan><tspan x="525" dy="22">đơn hàng</tspan></text>
+    <ellipse class="usecase" cx="875" cy="365" rx="155" ry="48"/>
+    <text class="usecase-text" x="875" y="359"><tspan x="875">Theo dõi / Hủy</tspan><tspan x="875" dy="22">đơn hàng</tspan></text>
+    <ellipse class="usecase" cx="1225" cy="365" rx="145" ry="48"/>
+    <text class="usecase-text" x="1225" y="359"><tspan x="1225">Nhận túi</tspan><tspan x="1225" dy="22">&amp; Đánh giá cửa hàng</tspan></text>
+
+    <ellipse class="usecase" cx="525" cy="570" rx="150" ry="48"/>
+    <text class="usecase-text" x="525" y="564"><tspan x="525">Quản lý hồ sơ</tspan><tspan x="525" dy="22">cửa hàng</tspan></text>
+    <ellipse class="usecase" cx="875" cy="570" rx="150" ry="48"/>
+    <text class="usecase-text" x="875" y="564"><tspan x="875">Quản lý túi</tspan><tspan x="875" dy="22">&amp; Danh mục</tspan></text>
+    <ellipse class="usecase" cx="1225" cy="570" rx="150" ry="48"/>
+    <text class="usecase-text" x="1225" y="564"><tspan x="1225">Điều chỉnh tồn kho</tspan><tspan x="1225" dy="22">&amp; Sổ kho</tspan></text>
+    <ellipse class="usecase" cx="525" cy="715" rx="150" ry="48"/>
+    <text class="usecase-text" x="525" y="709"><tspan x="525">Quản lý</tspan><tspan x="525" dy="22">nhân viên quán</tspan></text>
+    <ellipse class="usecase" cx="875" cy="715" rx="150" ry="48"/>
+    <text class="usecase-text" x="875" y="709"><tspan x="875">Xử lý đơn hàng</tspan><tspan x="875" dy="22">&amp; Bàn giao túi</tspan></text>
+    <ellipse class="usecase" cx="1225" cy="715" rx="150" ry="48"/>
+    <text class="usecase-text" x="1225" y="709"><tspan x="1225">Xem doanh thu</tspan><tspan x="1225" dy="22">&amp; Yêu cầu chi trả</tspan></text>
+
+    <ellipse class="usecase" cx="525" cy="935" rx="150" ry="48"/>
+    <text class="usecase-text" x="525" y="929"><tspan x="525">Quản lý</tspan><tspan x="525" dy="22">tài khoản người dùng</tspan></text>
+    <ellipse class="usecase" cx="875" cy="935" rx="150" ry="48"/>
+    <text class="usecase-text" x="875" y="929"><tspan x="875">Duyệt cửa hàng</tspan><tspan x="875" dy="22">&amp; Quản lý danh mục</tspan></text>
+    <ellipse class="usecase" cx="1225" cy="935" rx="150" ry="48"/>
+    <text class="usecase-text" x="1225" y="929"><tspan x="1225">Quản lý đơn</tspan><tspan x="1225" dy="22">&amp; Hoàn tiền</tspan></text>
+    <ellipse class="usecase" cx="700" cy="1080" rx="170" ry="48"/>
+    <text class="usecase-text" x="700" y="1074"><tspan x="700">Theo dõi tài chính</tspan><tspan x="700" dy="22">&amp; Đối soát thanh toán</tspan></text>
+    <ellipse class="usecase" cx="1100" cy="1080" rx="170" ry="48"/>
+    <text class="usecase-text" x="1100" y="1074"><tspan x="1100">Dashboard</tspan><tspan x="1100" dy="22">&amp; Nhật ký kiểm toán</tspan></text>
+  </g>
+
+  <g>
+    <circle class="actor" cx="115" cy="235" r="20"/>
+    <path class="actor" d="M115 255 L115 315 M78 277 L152 277 M115 315 L82 356 M115 315 L148 356"/>
+    <text class="actor-label" x="115" y="384">Khách hàng</text>
+    <text class="actor-role" x="115" y="405">CUSTOMER</text>
+
+    <circle class="actor" cx="115" cy="515" r="18"/>
+    <path class="actor" d="M115 533 L115 581 M85 549 L145 549 M115 581 L90 614 M115 581 L140 614"/>
+    <text class="actor-label" x="115" y="638">Chủ cửa hàng</text>
+    <text class="actor-role" x="115" y="659">STORE_OWNER</text>
+
+    <circle class="actor" cx="115" cy="690" r="18"/>
+    <path class="actor" d="M115 708 L115 756 M85 724 L145 724 M115 756 L90 789 M115 756 L140 789"/>
+    <text class="actor-label" x="115" y="805">Nhân viên quán</text>
+    <text class="actor-role" x="115" y="826">STORE_STAFF</text>
+
+    <circle class="actor" cx="115" cy="965" r="20"/>
+    <path class="actor" d="M115 985 L115 1045 M78 1007 L152 1007 M115 1045 L82 1086 M115 1045 L148 1086"/>
+    <text class="actor-label" x="115" y="1114">Quản trị viên</text>
+    <text class="actor-role" x="115" y="1135">ADMIN</text>
+
+    <circle class="payment-actor" cx="1650" cy="285" r="19"/>
+    <path class="payment-actor" d="M1650 304 L1650 360 M1617 324 L1683 324 M1650 360 L1621 397 M1650 360 L1679 397"/>
+    <text class="payment-label" x="1650" y="426">Cổng thanh toán</text>
+    <text class="actor-role" x="1650" y="447">VNPAY</text>
+  </g>
+
+  <text class="note" x="900" y="1238" text-anchor="middle">Các đường liền biểu diễn tương tác giữa tác nhân và chức năng trong hệ thống.</text>
+</svg>

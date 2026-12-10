@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Alert, Button, Card, Col, Row, Select, Space, Statistic, Table, Tag,
+  Alert, Button, Card, Col, Descriptions, Modal, Row, Select, Space, Statistic, Table, Tag,
 } from 'antd';
-import { DollarOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { DollarOutlined, EyeOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useApiResource } from '../../hooks/useApiResource';
 import { financeApi } from '../../services/financeApi';
 import { formatDateTime, formatVnd as money } from '../../utils/format';
@@ -15,6 +15,7 @@ export default function AdminFinancePage() {
   const [status, setStatus] = useState();
   const [page, setPage] = useState(0);
   const [size, setSize] = useState(20);
+  const [paymentDetail, setPaymentDetail] = useState(null);
 
   const loadReconciliation = useCallback(() => financeApi.reconciliation(), []);
   const loadPayments = useCallback(
@@ -53,7 +54,10 @@ export default function AdminFinancePage() {
     {summary && <Alert
       type={diff === 0 ? 'success' : 'warning'}
       showIcon
-      style={{ marginBottom: 20 }}
+      style={{
+        marginBottom: 20,
+        ...(diff === 0 ? { backgroundColor: '#fff', borderColor: '#d9e3dc' } : {}),
+      }}
       message={diff === 0
         ? 'Sổ cái cân khớp (Chênh lệch: 0 đ)'
         : `Phát hiện chênh lệch sổ cái: ${money(diff)}`}
@@ -129,10 +133,10 @@ export default function AdminFinancePage() {
     >
       {payments.error && <Alert type="error" showIcon message={payments.error} style={{ marginBottom: 14 }} />}
       <Table
+        className="admin-payment-history-table"
         rowKey="id"
         loading={payments.loading}
         dataSource={payments.data?.items || []}
-        scroll={{ x: 960 }}
         pagination={{
           current: page + 1,
           pageSize: size,
@@ -145,21 +149,49 @@ export default function AdminFinancePage() {
           },
         }}
         columns={[
-          { title: 'Payment ID', dataIndex: 'id', render: (id) => `#${id}` },
-          { title: 'Đơn hàng', dataIndex: 'orderId', render: (id) => `#${id}` },
-          { title: 'Mã tham chiếu', dataIndex: 'txnRef' },
-          { title: 'Mã VNPay', dataIndex: 'gatewayTxnNo', render: (v) => v || '—' },
-          { title: 'Ngân hàng', dataIndex: 'bankCode', render: (v) => v || '—' },
-          { title: 'Số tiền', dataIndex: 'amount', render: money },
+          { title: 'Payment ID', dataIndex: 'id', width: 95, render: (id) => `#${id}` },
+          { title: 'Đơn hàng', dataIndex: 'orderId', width: 100, render: (id) => `#${id}` },
+          { title: 'Số tiền', dataIndex: 'amount', width: 145, render: money },
           {
             title: 'Trạng thái',
             dataIndex: 'status',
+            width: 130,
             render: (value) => <StatusTag meta={paymentTxStatusMeta} value={value} />,
           },
-          { title: 'Thanh toán lúc', dataIndex: 'paidAt', render: formatDateTime },
-          { title: 'Tạo lúc', dataIndex: 'createdAt', render: formatDateTime },
+          { title: 'Thanh toán lúc', dataIndex: 'paidAt', width: 180, render: (value) => value ? formatDateTime(value) : '—' },
+          { title: 'Tạo lúc', dataIndex: 'createdAt', width: 180, render: formatDateTime },
+          {
+            title: 'Chi tiết',
+            width: 95,
+            render: (_, record) => (
+              <Button size="small" icon={<EyeOutlined />} onClick={() => setPaymentDetail(record)}>
+                Xem
+              </Button>
+            ),
+          },
         ]}
       />
     </Card>
+    <Modal
+      title={paymentDetail ? `Chi tiết giao dịch #${paymentDetail.id}` : 'Chi tiết giao dịch'}
+      open={Boolean(paymentDetail)}
+      width={760}
+      onCancel={() => setPaymentDetail(null)}
+      footer={<Button onClick={() => setPaymentDetail(null)}>Đóng</Button>}
+    >
+      {paymentDetail && <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }} items={[
+        { key: 'id', label: 'Payment ID', children: `#${paymentDetail.id}` },
+        { key: 'order', label: 'Đơn hàng', children: `#${paymentDetail.orderId}` },
+        { key: 'status', label: 'Trạng thái', children: <StatusTag meta={paymentTxStatusMeta} value={paymentDetail.status} /> },
+        { key: 'amount', label: 'Số tiền', children: money(paymentDetail.amount) },
+        { key: 'method', label: 'Phương thức', children: paymentDetail.paymentMethod || '—' },
+        { key: 'reference', label: 'Mã tham chiếu', children: paymentDetail.txnRef || '—' },
+        { key: 'gateway', label: 'Mã giao dịch VNPay', children: paymentDetail.gatewayTxnNo || '—' },
+        { key: 'bank', label: 'Ngân hàng', children: paymentDetail.bankCode || '—' },
+        { key: 'created', label: 'Tạo lúc', children: formatDateTime(paymentDetail.createdAt) },
+        { key: 'expires', label: 'Hết hạn lúc', children: paymentDetail.expiresAt ? formatDateTime(paymentDetail.expiresAt) : '—' },
+        { key: 'paid', label: 'Thanh toán lúc', children: paymentDetail.paidAt ? formatDateTime(paymentDetail.paidAt) : '—' },
+      ]} />}
+    </Modal>
   </main>;
 }

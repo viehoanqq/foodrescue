@@ -189,10 +189,10 @@ export default function AdminPayoutsPage() {
     {payouts.error && <Alert type="error" showIcon message={payouts.error} style={{ marginBottom: 16 }} />}
 
     <Table
+      className="admin-payouts-table"
       rowKey="id"
       loading={payouts.loading}
       dataSource={payouts.data?.items || []}
-      scroll={{ x: 1120 }}
       pagination={{
         current: page + 1,
         pageSize: size,
@@ -208,45 +208,36 @@ export default function AdminPayoutsPage() {
         {
           title: 'Mã kỳ',
           dataIndex: 'payoutCode',
-          render: (code, record) => <Typography.Text strong>{code || `#${record.id}`}</Typography.Text>,
+          width: 140,
+          render: (code, record) => {
+            const label = code || `#${record.id}`;
+            return <Typography.Text strong ellipsis={{ tooltip: label }}>{label}</Typography.Text>;
+          },
         },
-        { title: 'Cửa hàng', dataIndex: 'storeId', render: storeLabel },
-        { title: 'Khoảng ngày', render: (_, row) => `${row.periodFrom} → ${row.periodTo}` },
-        { title: 'Số đơn', dataIndex: 'orderCount', width: 80 },
-        { title: 'Doanh thu', dataIndex: 'grossAmount', render: money },
-        { title: 'Hoa hồng', dataIndex: 'commissionAmount', render: money },
-        { title: 'Thực nhận', dataIndex: 'netAmount', render: money },
         {
-          title: 'Tài khoản nhận',
-          render: (_, row) => `${row.bankName || ''} ${row.bankAccountNo || ''}`.trim() || '—',
+          title: 'Cửa hàng',
+          dataIndex: 'storeId',
+          width: 200,
+          render: (id) => {
+            const label = storeLabel(id);
+            return <Typography.Text ellipsis={{ tooltip: label }}>{label}</Typography.Text>;
+          },
         },
+        { title: 'Khoảng ngày', width: 180, render: (_, row) => `${row.periodFrom} → ${row.periodTo}` },
+        { title: 'Số đơn', dataIndex: 'orderCount', width: 75 },
+        { title: 'Thực nhận', dataIndex: 'netAmount', width: 145, render: money },
         {
           title: 'Trạng thái',
           dataIndex: 'status',
+          width: 125,
           render: (value) => <StatusTag meta={payoutStatusMeta} value={value} />,
         },
-        { title: 'Mã CK', dataIndex: 'transferRef', render: (v) => v || '—' },
         {
           title: 'Thao tác',
-          render: (_, record) => <Space>
-            <Button size="small" icon={<EyeOutlined />} loading={loadingDetail} onClick={() => openDetail(record.id)}>
+          width: 95,
+          render: (_, record) => <Button size="small" icon={<EyeOutlined />} loading={loadingDetail} onClick={() => openDetail(record.id)}>
               Xem
-            </Button>
-            {record.status === 'PENDING' && <>
-              <Button size="small" type="primary" icon={<CheckOutlined />} onClick={() => openPaid(record)}>
-                Đã chi trả
-              </Button>
-              <Button
-                size="small"
-                danger
-                icon={<CloseOutlined />}
-                loading={cancellingId === record.id}
-                onClick={() => confirmCancelPayout(record)}
-              >
-                Hủy kỳ
-              </Button>
-            </>}
-          </Space>,
+          </Button>,
         },
       ]}
     />

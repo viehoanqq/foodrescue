@@ -66,6 +66,10 @@
 .admin-content-page .ant-table-content, .admin-users-panel .ant-table-content { overflow-x: auto !important; }
 .store-page .ant-table-cell, .admin-page .ant-table-cell,
 .admin-content-page .ant-table-cell, .admin-users-panel .ant-table-cell { overflow-wrap: normal; }
+.admin-payouts-table .ant-table-cell { white-space: nowrap; }
+.admin-payouts-table .ant-table-cell .ant-typography { max-width: 100%; }
+.admin-payouts-table .ant-table-cell .ant-space { flex-wrap: nowrap; }
+.admin-payment-history-table .ant-table-cell { white-space: nowrap; }
 .admin-content-page .catalog-category-table .ant-table-content { overflow-x: hidden !important; }
 .admin-content-page .catalog-category-table table { width: 100%; table-layout: fixed; }
 .admin-content-page .catalog-category-table .ant-table-cell { overflow-wrap: anywhere; }

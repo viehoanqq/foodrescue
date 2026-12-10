@@ -41,7 +41,7 @@ export default function AdminDashboardPage() {
       <div>
         <span>QUẢN TRỊ HỆ THỐNG</span>
         <h1>Tổng quan vận hành</h1>
-        <p>Theo dõi tài khoản, cửa hàng đối tác, dòng tiền đơn hàng hoàn tất và các đầu việc chờ xử lý.</p>
+
       </div>
       <Space wrap>
         <RangePicker
@@ -73,7 +73,11 @@ export default function AdminDashboardPage() {
       </Col>
       <Col xs={24} sm={12} lg={6}>
         <Card className="store-card" loading={dashboard.loading}>
-          <Statistic title="Cửa hàng đã duyệt" value={stores.approved ?? 0} prefix={<ShopOutlined />} />
+          <Statistic
+            title={<span style={{ color: '#000' }}>Cửa hàng đã duyệt</span>}
+            value={stores.approved ?? 0}
+            prefix={<ShopOutlined />}
+          />
           <Space size={4} wrap style={{ marginTop: 8 }}>
             <Tag color="gold">Chờ duyệt: {stores.pending ?? 0}</Tag>
             <Tag color="red">Đã khóa: {stores.locked ?? 0}</Tag>

@@ -48,7 +48,7 @@ export default function AdminStoresPage() {
     setBusy(true);
     try {
       const updated = await storeApi.approve(selected.id, Number(selected.commissionRate ?? 15));
-      setSelected(updated); await load(); toast.success('Đã duyệt cửa hàng. Quyền chủ sẽ được cập nhật qua RabbitMQ.');
+      setSelected(updated); await load(); toast.success('Đã duyệt cửa hàng');
     } catch (failure) { toast.error(failure.message || 'Không duyệt được cửa hàng'); }
     finally { setBusy(false); }
   }
