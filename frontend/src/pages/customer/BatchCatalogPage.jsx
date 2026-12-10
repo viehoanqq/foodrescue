@@ -180,9 +180,9 @@ export default function BatchCatalogPage() {
         { value: 'price_desc', label: 'Giá cao trước' }, { value: 'discount_desc', label: 'Giảm nhiều nhất' },
         { value: 'ending_soon', label: 'Sắp hết giờ' },
         ...(location ? [{ value: 'distance', label: 'Gần tôi nhất' }] : [])]} />
-      <Select className="batch-radius-filter" aria-label="Phạm vi tìm kiếm" value={radiusKm}
+      <Select className="batch-radius-filter" aria-label="Phạm vi tìm kiếm theo đường thẳng" value={radiusKm}
         onChange={selectRadius}
-        options={[{ value: 'ALL', label: 'Mọi khoảng cách' }, ...[1, 3, 5, 10].map(value => ({ value, label: `${value} km` }))]} />
+        options={[{ value: 'ALL', label: 'Mọi khoảng cách' }, ...[1, 3, 5, 10].map(value => ({ value, label: `${value} km (đường thẳng)` }))]} />
       <div className="batch-price-slider">
         <div className="batch-price-fields">
           <label>Giá từ<InputNumber min={0} max={500000} value={minPrice} placeholder="Thấp nhất" onChange={value => { setMinPrice(value); setPage(0); }} /></label>
