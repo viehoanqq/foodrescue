@@ -6,10 +6,14 @@ import {
 import { DollarOutlined, EyeOutlined, ReloadOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useApiResource } from '../../hooks/useApiResource';
 import { financeApi } from '../../services/financeApi';
-import { formatDateTime, formatVnd as money } from '../../utils/format';
+import { formatDateTime } from '../../utils/format';
 import { paymentTxStatusMeta } from '../../utils/financeMeta';
 import { StatusTag } from './adminShared';
 import '../store/storePages.css';
+
+const tabularNumberStyle = { fontVariantNumeric: 'tabular-nums' };
+const formatVND = (amount) => `${Number(amount ?? 0).toLocaleString('en-US', { maximumFractionDigits: 0 })} đ`;
+const formatMoney = (amount) => <span style={tabularNumberStyle}>{formatVND(amount)}</span>;
 
 export default function AdminFinancePage() {
   const [status, setStatus] = useState();
@@ -28,8 +32,10 @@ export default function AdminFinancePage() {
 
   const summary = recon.data;
   const diff = Number(summary?.difference || 0);
+  const apiLoading = recon.loading || payments.loading;
 
   function reloadAll() {
+    if (apiLoading) return;
     recon.reload();
     payments.reload();
   }
@@ -42,10 +48,20 @@ export default function AdminFinancePage() {
         <p>Kiểm tra cân đối dòng tiền VNPay, nghĩa vụ chi trả cửa hàng, hoàn tiền và nhật ký giao dịch thanh toán.</p>
       </div>
       <Space wrap>
-        <Link to="/admin/payment-reconciliation">
-          <Button icon={<SafetyCertificateOutlined />}>Đối soát giao dịch VNPay</Button>
+        <Link
+          to="/admin/payment-reconciliation"
+          aria-disabled={apiLoading}
+          onClick={(event) => {
+            if (apiLoading) event.preventDefault();
+          }}
+        >
+          <Button icon={<SafetyCertificateOutlined />} loading={apiLoading} disabled={apiLoading}>
+            Đối soát giao dịch VNPay
+          </Button>
         </Link>
-        <Button icon={<ReloadOutlined />} onClick={reloadAll}>Làm mới</Button>
+        <Button icon={<ReloadOutlined />} loading={apiLoading} disabled={apiLoading} onClick={reloadAll}>
+          Làm mới
+        </Button>
       </Space>
     </div>
 
@@ -59,11 +75,13 @@ export default function AdminFinancePage() {
         ...(diff === 0 ? { backgroundColor: '#fff', borderColor: '#d9e3dc' } : {}),
       }}
       message={diff === 0
-        ? 'Sổ cái cân khớp (Chênh lệch: 0 đ)'
-        : `Phát hiện chênh lệch sổ cái: ${money(diff)}`}
+        ? <>Sổ cái cân khớp (Chênh lệch: {formatMoney(diff)})</>
+        : <>Phát hiện chênh lệch sổ cái: {formatMoney(diff)}</>}
       description={
         <Space wrap size={16}>
-          <span>Outbox chờ gửi: <Tag>{summary.pendingOutbox ?? 0}</Tag></span>
+          <span>
+            Outbox chờ gửi: <Tag><span style={tabularNumberStyle}>{summary.pendingOutbox ?? 0}</span></Tag>
+          </span>
           <span>Cập nhật snapshot gần nhất: {summary.snapshotUpdatedAt ? formatDateTime(summary.snapshotUpdatedAt) : 'Chưa có'}</span>
         </Space>
       }
@@ -72,22 +90,35 @@ export default function AdminFinancePage() {
     <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>
       <Col xs={24} sm={12} lg={6}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Tổng tiền đã thu (VNPay)" value={Number(summary?.received || 0)} suffix="đ" />
+          <Statistic
+            title="Tổng tiền đã thu (VNPay)"
+            value={Number(summary?.received || 0)}
+            formatter={formatMoney}
+          />
+          <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
+            Phân bổ = số dư đang giữ + đã chi trả cửa hàng + đã hoàn tiền cho khách.
+          </div>
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Số dư đang giữ" value={Number(summary?.balance || 0)} suffix="đ" />
+          <Statistic title="Số dư đang giữ" value={Number(summary?.balance || 0)} formatter={formatMoney} />
+          <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
+            Gồm đơn CONFIRMED chờ hoàn tất, khoản chưa gom kỳ chi trả và hoa hồng nền tảng.
+          </div>
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Hoa hồng nền tảng" value={Number(summary?.commission || 0)} suffix="đ" />
+          <Statistic title="Hoa hồng nền tảng" value={Number(summary?.commission || 0)} formatter={formatMoney} />
+          <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
+            Khoản này đã được tính trong số dư đang giữ.
+          </div>
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={6}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Chênh lệch đối soát" value={diff} suffix="đ" />
+          <Statistic title="Chênh lệch đối soát" value={diff} formatter={formatMoney} />
         </Card>
       </Col>
     </Row>
@@ -95,23 +126,23 @@ export default function AdminFinancePage() {
     <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
       <Col xs={24} sm={12} lg={8}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Đã chi trả cửa hàng" value={Number(summary?.paidOut || 0)} suffix="đ" />
+          <Statistic title="Đã chi trả cửa hàng" value={Number(summary?.paidOut || 0)} formatter={formatMoney} />
           <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
-            Chờ chi trả: {money(summary?.payoutPending)} · Chưa gom kỳ: {money(summary?.unallocated)}
+            Chờ chi trả: {formatMoney(summary?.payoutPending)} · Chưa gom kỳ: {formatMoney(summary?.unallocated)}
           </div>
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={8}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Đã hoàn tiền cho khách" value={Number(summary?.refunded || 0)} suffix="đ" />
+          <Statistic title="Đã hoàn tiền cho khách" value={Number(summary?.refunded || 0)} formatter={formatMoney} />
           <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
-            Đang chờ hoàn tiền: {money(summary?.refundPending)}
+            Đang chờ hoàn tiền: {formatMoney(summary?.refundPending)}
           </div>
         </Card>
       </Col>
       <Col xs={24} sm={12} lg={8}>
         <Card className="store-card" loading={recon.loading}>
-          <Statistic title="Đơn đã thu tiền chưa hoàn tất" value={Number(summary?.unfulfilled || 0)} suffix="đ" />
+          <Statistic title="Đơn đã thu tiền chưa hoàn tất" value={Number(summary?.unfulfilled || 0)} formatter={formatMoney} />
           <div style={{ marginTop: 8, color: '#5f6b65', fontSize: 13 }}>
             Tổng tiền các đơn CONFIRMED chờ khách nhận hàng
           </div>
@@ -149,9 +180,9 @@ export default function AdminFinancePage() {
           },
         }}
         columns={[
-          { title: 'Payment ID', dataIndex: 'id', width: 95, render: (id) => `#${id}` },
-          { title: 'Đơn hàng', dataIndex: 'orderId', width: 100, render: (id) => `#${id}` },
-          { title: 'Số tiền', dataIndex: 'amount', width: 145, render: money },
+        { title: 'Payment ID', dataIndex: 'id', width: 95, render: (id) => <span style={tabularNumberStyle}>#{id}</span> },
+        { title: 'Đơn hàng', dataIndex: 'orderId', width: 100, render: (id) => <span style={tabularNumberStyle}>#{id}</span> },
+        { title: 'Số tiền', dataIndex: 'amount', width: 145, render: formatMoney },
           {
             title: 'Trạng thái',
             dataIndex: 'status',
@@ -183,7 +214,7 @@ export default function AdminFinancePage() {
         { key: 'id', label: 'Payment ID', children: `#${paymentDetail.id}` },
         { key: 'order', label: 'Đơn hàng', children: `#${paymentDetail.orderId}` },
         { key: 'status', label: 'Trạng thái', children: <StatusTag meta={paymentTxStatusMeta} value={paymentDetail.status} /> },
-        { key: 'amount', label: 'Số tiền', children: money(paymentDetail.amount) },
+        { key: 'amount', label: 'Số tiền', children: formatMoney(paymentDetail.amount) },
         { key: 'method', label: 'Phương thức', children: paymentDetail.paymentMethod || '—' },
         { key: 'reference', label: 'Mã tham chiếu', children: paymentDetail.txnRef || '—' },
         { key: 'gateway', label: 'Mã giao dịch VNPay', children: paymentDetail.gatewayTxnNo || '—' },
