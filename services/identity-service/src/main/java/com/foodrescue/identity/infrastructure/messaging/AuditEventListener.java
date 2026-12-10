@@ -48,7 +48,7 @@ public class AuditEventListener {
             JsonNode payload = event.path("payload");
             action = requiredText(payload, "action");
             entityType = requiredText(payload, "entityType");
-            entityId = payload.path("entityId").longValue();
+            entityId = payload.path("entityId").asLong(-1);
             if (entityId <= 0 || action.length() > 40 || entityType.length() > 20) {
                 throw new IllegalArgumentException("Invalid audit action payload");
             }
