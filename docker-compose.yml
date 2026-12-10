@@ -233,6 +233,7 @@ services:
       STORE_SERVICE_URL: http://store-service:8083
       VNPAY_TMN_CODE: ${VNPAY_TMN_CODE:-}
       VNPAY_HASH_SECRET: ${VNPAY_HASH_SECRET:-}
+      VNPAY_PAYMENT_URL: ${VNPAY_PAYMENT_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       VNPAY_QUERY_URL: ${VNPAY_QUERY_URL:-https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
       VNPAY_QUERY_IP: ${VNPAY_QUERY_IP:-}
       VNPAY_RETURN_CONFIRMS_PAYMENT: ${VNPAY_RETURN_CONFIRMS_PAYMENT:-false}

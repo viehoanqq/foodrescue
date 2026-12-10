@@ -8,7 +8,11 @@ readonly COMPOSE_ARGS=(--env-file "${ENV_FILE}" --profile services --profile gat
 INITIAL_ADMIN_PASSWORD=""
 INITIAL_OWNER_PASSWORD=""
 
-log() {
+log() {sudo apt update
+sudo apt install -y git
+sudo git clone https://github.com/viehoanqq/foodrescue.git /opt/foodrescue
+cd /opt/foodrescue
+sudo bash scripts/setup-vps.sh
   printf '[foodrescue-vps] %s\n' "$*"
 }
 
@@ -29,12 +33,14 @@ set_env_value() {
   local key="$1"
   local value="$2"
 
-  python3 - "${ENV_FILE}" "${key}" "${value}" <<'PY'
+  ENV_KEY="${key}" ENV_VALUE="${value}" python3 - "${ENV_FILE}" <<'PY'
 from pathlib import Path
+import os
 import sys
 
 path = Path(sys.argv[1])
-key, value = sys.argv[2], sys.argv[3]
+key, value = os.environ["ENV_KEY"], os.environ["ENV_VALUE"]
+value = "'" + value.replace("'", "\\'") + "'"
 lines = path.read_text().splitlines()
 updated = False
 result = []
@@ -83,6 +89,10 @@ install_docker() {
 
 create_environment() {
   local frontend_url admin_email owner_email google_client_id
+  local configure_vnpay vnpay_tmn_code vnpay_hash_secret
+  local vnpay_payment_url vnpay_query_url vnpay_query_ip
+  local configure_smtp smtp_host smtp_port smtp_username smtp_password
+  local gemini_api_key
 
   if [[ -f "${ENV_FILE}" ]]; then
     log "Keeping existing .env; it will not be overwritten."
@@ -106,6 +116,44 @@ create_environment() {
   owner_email="$(prompt_default "Initial store-owner email" "owner@hoangnv.id.vn")"
   read -r -p "Google OAuth Client ID (leave blank to disable Google sign-in): " google_client_id
 
+  read -r -p "Configure VNPay credentials now? [y/N]: " configure_vnpay
+  if [[ "${configure_vnpay}" =~ ^[Yy]$ ]]; then
+    read -r -p "VNPay merchant code: " vnpay_tmn_code
+    read -r -s -p "VNPay hash secret: " vnpay_hash_secret
+    printf '\n'
+    [[ -n "${vnpay_tmn_code}" && -n "${vnpay_hash_secret}" ]] \
+      || fail "Both VNPay merchant code and hash secret are required when enabling VNPay."
+    vnpay_payment_url="$(prompt_default "VNPay payment URL" "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html")"
+    vnpay_query_url="$(prompt_default "VNPay QueryDR URL" "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction")"
+    read -r -p "VNPay QueryDR source IP (leave blank if not configured): " vnpay_query_ip
+  else
+    vnpay_tmn_code=""
+    vnpay_hash_secret=""
+    vnpay_payment_url="https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    vnpay_query_url="https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"
+    vnpay_query_ip=""
+  fi
+
+  read -r -p "Configure SMTP for email OTP now? [y/N]: " configure_smtp
+  if [[ "${configure_smtp}" =~ ^[Yy]$ ]]; then
+    read -r -p "SMTP host: " smtp_host
+    [[ -n "${smtp_host}" ]] || fail "SMTP host cannot be empty when configuring SMTP."
+    smtp_port="$(prompt_default "SMTP port" "465")"
+    read -r -p "SMTP username: " smtp_username
+    read -r -s -p "SMTP password: " smtp_password
+    printf '\n'
+    [[ -n "${smtp_username}" && -n "${smtp_password}" ]] \
+      || fail "SMTP username and password are required when enabling SMTP."
+  else
+    smtp_host="localhost"
+    smtp_port="465"
+    smtp_username=""
+    smtp_password=""
+  fi
+
+  read -r -s -p "Gemini API key (leave blank to disable AI chat): " gemini_api_key
+  printf '\n'
+
   INITIAL_ADMIN_PASSWORD="$(openssl rand -hex 16)"
   INITIAL_OWNER_PASSWORD="$(openssl rand -hex 16)"
 
@@ -121,9 +169,21 @@ create_environment() {
   set_env_value DEV_AUTH_ENABLED false
   set_env_value FRONTEND_URL "${frontend_url}"
   set_env_value VNPAY_RETURN_URL "${frontend_url}/payment/result"
+  set_env_value VNPAY_TMN_CODE "${vnpay_tmn_code}"
+  set_env_value VNPAY_HASH_SECRET "${vnpay_hash_secret}"
+  set_env_value VNPAY_PAYMENT_URL "${vnpay_payment_url}"
+  set_env_value VNPAY_QUERY_URL "${vnpay_query_url}"
+  set_env_value VNPAY_QUERY_IP "${vnpay_query_ip}"
   set_env_value VNPAY_RETURN_CONFIRMS_PAYMENT false
   set_env_value PAYMENT_SIMULATION_ENABLED false
   set_env_value PAYMENT_RECONCILIATION_ENABLED false
+  set_env_value SMTP_HOST "${smtp_host}"
+  set_env_value SMTP_PORT "${smtp_port}"
+  set_env_value SMTP_USERNAME "${smtp_username}"
+  set_env_value SMTP_PASSWORD "${smtp_password}"
+  set_env_value GEMINI_API_KEY "${gemini_api_key}"
+  set_env_value GEMINI_MODEL "gemini-3.5-flash-lite"
+  set_env_value GEMINI_FALLBACK_MODEL "gemini-3.1-flash-lite,gemini-flash-lite-latest"
   set_env_value SEED_ACCOUNTS_ENABLED true
   set_env_value SEED_ADMIN_EMAIL "${admin_email}"
   set_env_value SEED_ADMIN_PASSWORD "${INITIAL_ADMIN_PASSWORD}"
@@ -131,7 +191,7 @@ create_environment() {
   set_env_value SEED_OWNER_PASSWORD "${INITIAL_OWNER_PASSWORD}"
   set_env_value GOOGLE_CLIENT_ID "${google_client_id}"
 
-  log "Created .env with generated secrets and disabled payment simulation."
+  log "Created .env with generated secrets; payment simulation and return-based payment confirmation are disabled."
 }
 
 validate_environment() {
@@ -140,6 +200,8 @@ validate_environment() {
 
   grep -Fxq 'PAYMENT_SIMULATION_ENABLED=false' "${ENV_FILE}" \
     || fail "Set PAYMENT_SIMULATION_ENABLED=false in .env before production deployment."
+  grep -Fxq 'VNPAY_RETURN_CONFIRMS_PAYMENT=false' "${ENV_FILE}" \
+    || fail "Set VNPAY_RETURN_CONFIRMS_PAYMENT=false in .env before production deployment."
 
   if grep -Eq \
     '^(MYSQL_ROOT_PASSWORD|POSTGRES_PASSWORD|IDENTITY_DB_PASSWORD|STORE_DB_PASSWORD|CATALOG_DB_PASSWORD|ORDER_DB_PASSWORD|FINANCE_DB_PASSWORD|RABBITMQ_PASSWORD)=local_.*change_me$|^JWT_SECRET=3qCTqWep|^INTERNAL_API_KEY=z9AphlDP|^FINANCE_STORE_API_KEY=replace_with_distinct|^SEED_(ADMIN|OWNER)_PASSWORD=12345678$|^GOOGLE_CLIENT_ID=nhap gg o day$' \
