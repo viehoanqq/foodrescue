@@ -197,11 +197,9 @@ export default function StoreCatalogPage() {
     { title: 'Danh mục', render: (_, row) => categories.find((category) => category.id === row.categoryId)?.name || 'Đã ẩn' },
     { title: 'Giá gốc / giá cứu', render: (_, row) => `${Number(row.originalPrice).toLocaleString('vi-VN')} / ${Number(row.rescuePrice).toLocaleString('vi-VN')} đ` },
     { title: 'Tồn', render: (_, row) => `${row.remainingQuantity} / ${row.quantity}` },
-    { title: 'Giờ nhận', render: (_, row) => <Space size={4}>
-      <span>{row.pickupStart?.replace('T', ' ').slice(0, 16)} – {row.pickupEnd?.replace('T', ' ').slice(11, 16)}</span>
+    { title: 'Giờ nhận', render: (_, row) =>
       <Button type="link" style={{ padding: 0, color: '#d66d2c', fontWeight: 600 }}
-        onClick={() => setPickupWindowBatch(row)}>Xem</Button>
-    </Space> },
+        onClick={() => setPickupWindowBatch(row)}>Xem</Button> },
     { title: 'Trạng thái', dataIndex: 'status', render: (value, row) => row.deleted
       ? <Tag>Đã xóa mềm</Tag>
       : <Tag color={value === 'AVAILABLE' ? 'green' : value === 'CANCELLED' ? 'red' : 'default'}>{states[value] || value}</Tag> },
