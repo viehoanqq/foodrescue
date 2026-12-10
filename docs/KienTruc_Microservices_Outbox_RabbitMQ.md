@@ -199,12 +199,13 @@ Approve, reject, lock và unlock cập nhật `stores.status` cùng ba Outbox ev
 
 | Trạng thái | Method + URL | Quyền | Req | Res | Event / Outbox |
 |---|---|---|---|---|---|
-| Đã có | `GET /api/categories?storeId` | Công khai | `storeId` để lọc theo cửa hàng APPROVED | Danh mục chưa archived | Không |
+| Đã có | `GET /api/categories?storeId` | Công khai | `storeId` để lọc theo cửa hàng APPROVED | Chỉ danh mục active; không gồm archived | Không |
 | Đã có | `GET /api/store/categories` | STORE_OWNER/STORE_STAFF | Không có body; lấy cửa hàng từ token | Danh mục active của cửa hàng hiện tại | Không |
 | Đã có | `POST /api/store/categories`, `PUT .../{id}`, `DELETE .../{id}` | STORE_OWNER | CRUD của cửa hàng trong token | Category; DELETE trả `204`, ghi `archived_at`, không cascade batch | `audit.action.v1` trong Outbox cùng transaction |
 | Đã có | `GET/POST/PUT/DELETE /api/admin/categories?storeId=` | ADMIN | Admin chọn storeId; ID cửa hàng được xác minh qua Store | CRUD category theo cửa hàng, gồm archived khi list | `audit.action.v1` trong Outbox cùng transaction |
+| Đã có | `POST /api/admin/categories/{id}/restore?storeId=` | ADMIN | Danh mục archived thuộc cửa hàng đã chọn | Khôi phục danh mục; trả `409` nếu tên đã được dùng bởi danh mục active khác | `CATEGORY_RESTORED` trong `audit.action.v1` |
 | Đã có | `GET /api/batches?categoryId&keyword&minPrice&maxPrice&pickupStartAfter&pickupEndBefore&lat&lon&radiusKm&sort&page&size` | Công khai | Bộ lọc danh mục, từ khóa, giá, giờ nhận, bán kính, sắp xếp | `{content:[batchSummary],page,size,totalElements,totalPages}`; chỉ túi chưa hủy/hết hạn của store APPROVED | Không |
-| Đã có | `GET /api/batches/{id}?lat&lon` | Công khai | Path ID; tọa độ tùy chọn để tính quãng đường/ETA | Chi tiết túi đang bán hoặc hết hàng, kèm danh mục và snapshot hồ sơ cửa hàng | Không |
+| Đã có | `GET /api/batches/{id}?lat&lon` | Công khai | Path ID; tọa độ tùy chọn để tính quãng đường/ETA | Chi tiết túi đang bán hoặc hết hàng, kèm metadata danh mục kể cả archived và snapshot hồ sơ cửa hàng; danh mục archived không xuất hiện trong API danh sách danh mục | Không |
 | Đã có | `GET /api/store/batches` | STORE_OWNER/STORE_STAFF | Không có body; store lấy từ token/context | Danh sách batch chưa hủy mềm | Không |
 | Đã có | `POST /api/store/batches`, `PUT .../{id}` | STORE_OWNER | JSON; category cùng store; giá cứu ≤60%; giờ nhận hợp lệ; không đổi tồn qua PUT | Batch; tạo mới ghi sổ `LISTED` | `audit.action.v1` trong Outbox cùng transaction |
 | Đã có | `PATCH /api/store/batches/{id}/quantity` | STORE_OWNER/STORE_STAFF | `{changeQty,reason:"ADDED"/"REMOVED",note?}`; changeQty là số dương | Batch mới; không giảm quá tồn hiện tại | Sổ kho append-only + `audit.action.v1` trong Outbox cùng transaction |

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Form, Image, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, message } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons';
 import { catalogApi } from '../../services/catalogApi';
 import { storeApi } from '../../services/storeApi';
 import CatalogImageUpload from '../../components/CatalogImageUpload';
@@ -111,6 +111,16 @@ export default function AdminCatalogPage() {
     finally { setBusy(false); }
   }
 
+  async function restoreCategory(category) {
+    setBusy(true);
+    try {
+      await catalogApi.restoreAdminCategory(storeId, category.id);
+      await loadCatalog();
+      message.success('Đã mở lại danh mục');
+    } catch (failure) { message.error(failure.message || 'Không thể mở lại danh mục'); }
+    finally { setBusy(false); }
+  }
+
   async function doSoftDeleteBatch(values) {
     setBusy(true);
     try {
@@ -130,15 +140,22 @@ export default function AdminCatalogPage() {
     { title: 'Tên danh mục', dataIndex: 'name' },
     { title: 'Mô tả', dataIndex: 'description', ellipsis: true },
     { title: 'Trạng thái', render: (_, row) => <Tag color={row.active ? 'green' : 'default'}>{row.active ? 'Đang dùng' : 'Đã ẩn'}</Tag> },
-    { title: 'Thao tác', render: (_, row) => row.active && <Space>
-      <Button icon={<EditOutlined />} onClick={() => showEditor(row)}>Sửa</Button>
-      <Button danger icon={<DeleteOutlined />} onClick={() => Modal.confirm({
-        title: `Ẩn danh mục "${row.name}"?`,
-        content: 'Batch đang tham chiếu và lịch sử kho vẫn được giữ nguyên.',
-        okText: 'Ẩn', cancelText: 'Hủy', okButtonProps: { danger: true },
-        onOk: () => archiveCategory(row),
-      })}>Ẩn</Button>
-    </Space> },
+    { title: 'Thao tác', render: (_, row) => row.active
+      ? <Space>
+        <Button icon={<EditOutlined />} disabled={busy} onClick={() => showEditor(row)}>Sửa</Button>
+        <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={() => Modal.confirm({
+          title: `Ẩn danh mục "${row.name}"?`,
+          content: 'Batch đang tham chiếu và lịch sử kho vẫn được giữ nguyên.',
+          okText: 'Ẩn', cancelText: 'Hủy', okButtonProps: { danger: true },
+          onOk: () => archiveCategory(row),
+        })}>Ẩn</Button>
+      </Space>
+      : <Button icon={<UndoOutlined />} disabled={busy} onClick={() => Modal.confirm({
+        title: `Mở lại danh mục "${row.name}"?`,
+        content: 'Danh mục sẽ xuất hiện lại cho khách và có thể được chọn khi tạo túi mới.',
+        okText: 'Mở lại', cancelText: 'Hủy',
+        onOk: () => restoreCategory(row),
+      })}>Mở lại</Button> },
   ];
 
   const batchColumns = [

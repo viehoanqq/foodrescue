@@ -39,8 +39,20 @@ public class JpaCategoryRepository implements ICategoryRepository {
     }
 
     @Override
+    public List<Category> findAllByStores(Collection<Long> storeIds) {
+        if (storeIds == null || storeIds.isEmpty()) return List.of();
+        return categories.findByStoreIdInOrderBySortOrderAscIdAsc(List.copyOf(storeIds))
+                .stream().map(this::toDomain).toList();
+    }
+
+    @Override
     public Optional<Category> findForUpdate(Long storeId, Long id) {
         return categories.findForUpdateByIdAndStoreIdAndArchivedAtIsNull(id, storeId).map(this::toDomain);
+    }
+
+    @Override
+    public Optional<Category> findForUpdateIncludingArchived(Long storeId, Long id) {
+        return categories.findForUpdateByIdAndStoreId(id, storeId).map(this::toDomain);
     }
 
     @Override
@@ -87,6 +99,20 @@ public class JpaCategoryRepository implements ICategoryRepository {
         entity.setArchivedAt(java.time.Instant.now());
         entity.setAggregateVersion(category.version() + 1);
         categories.saveAndFlush(entity);
+    }
+
+    @Override
+    public Category restore(Category category) {
+        CategoryEntity entity = categories.findById(category.id()).orElseThrow(() ->
+                CatalogException.notFound("CATEGORY_NOT_FOUND", "Không tìm thấy danh mục"));
+        entity.setArchivedAt(null);
+        entity.setAggregateVersion(category.version());
+        try {
+            return toDomain(categories.saveAndFlush(entity));
+        } catch (DataIntegrityViolationException ex) {
+            throw CatalogException.conflict("CATEGORY_NAME_EXISTS",
+                    "Tên danh mục đã tồn tại trong cửa hàng");
+        }
     }
 
     private Category toDomain(CategoryEntity e) {

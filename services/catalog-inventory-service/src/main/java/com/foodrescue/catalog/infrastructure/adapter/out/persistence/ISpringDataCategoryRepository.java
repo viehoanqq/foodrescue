@@ -15,8 +15,13 @@ public interface ISpringDataCategoryRepository extends JpaRepository<CategoryEnt
 
     List<CategoryEntity> findByStoreIdOrderBySortOrderAscIdAsc(Long storeId);
 
+    List<CategoryEntity> findByStoreIdInOrderBySortOrderAscIdAsc(List<Long> storeIds);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<CategoryEntity> findForUpdateByIdAndStoreIdAndArchivedAtIsNull(Long id, Long storeId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<CategoryEntity> findForUpdateByIdAndStoreId(Long id, Long storeId);
 
     boolean existsByStoreIdAndNameIgnoreCaseAndArchivedAtIsNull(Long storeId, String name);
 

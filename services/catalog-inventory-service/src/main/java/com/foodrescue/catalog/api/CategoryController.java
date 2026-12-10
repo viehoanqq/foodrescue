@@ -94,6 +94,13 @@ public class CategoryController {
         categories.deleteAdmin(actor(user), storeId, id);
     }
 
+    @PostMapping("/api/admin/categories/{id}/restore")
+    @SecurityRequirement(name = "bearerAuth")
+    public CategoryResponse restoreAdmin(@AuthenticationPrincipal AuthenticatedUser user,
+                                         @RequestParam Long storeId, @PathVariable Long id) {
+        return CategoryResponse.from(categories.restoreAdmin(actor(user), storeId, id));
+    }
+
     private static Actor actor(AuthenticatedUser user) {
         return new Actor(user.id(), user.role(), user.storeId());
     }

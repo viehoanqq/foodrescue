@@ -17,6 +17,7 @@ export const catalogApi = {
   createAdminCategory: (storeId, values) => api.post('/admin/categories', values, { params: { storeId } }),
   updateAdminCategory: (storeId, id, values) => api.put(`/admin/categories/${id}`, values, { params: { storeId } }),
   archiveAdminCategory: (storeId, id) => api.delete(`/admin/categories/${id}`, { params: { storeId } }),
+  restoreAdminCategory: (storeId, id) => api.post(`/admin/categories/${id}/restore`, null, { params: { storeId } }),
   storeBatches: (params) => api.get('/store/batches', { params }),
   createBatch: (values) => api.post('/store/batches', values),
   updateBatch: (id, values) => api.put(`/store/batches/${id}`, values),

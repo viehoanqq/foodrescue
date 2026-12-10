@@ -12,4 +12,8 @@ public record Category(Long id, Long storeId, String name, String description,
         return new Category(id, storeId, draft.name(), draft.description(), draft.imageUrl(),
                 draft.sortOrder() == null ? 0 : draft.sortOrder(), version + 1, active);
     }
+
+    public Category reactivate() {
+        return new Category(id, storeId, name, description, imageUrl, sortOrder, version + 1, true);
+    }
 }

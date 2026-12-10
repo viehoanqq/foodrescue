@@ -87,7 +87,7 @@ public class PublicBatchUseCase {
                 .filter(CatalogStore::approved).filter(this::hasPublicProfile)
                 .map(value -> toSummary(value, latitude, longitude))
                 .orElseThrow(this::notFound);
-        Category category = categories.findByStore(batch.storeId()).stream()
+        Category category = categories.findAllByStore(batch.storeId()).stream()
                 .filter(row -> row.id().equals(batch.categoryId())).findFirst().orElse(null);
         Map<Long, RouteMetrics> route = latitude == null ? Map.of()
                 : routes.findRoutes(latitude, longitude, List.of(store));
@@ -99,7 +99,7 @@ public class PublicBatchUseCase {
         Map<Long, CatalogStoreSummary> storeById = approvedStores.stream().collect(
                 Collectors.toMap(CatalogStoreSummary::id, Function.identity()));
         List<Long> storeIds = result.getContent().stream().map(RescueBatch::storeId).distinct().toList();
-        Map<Long, Category> categoryById = categories.findByStores(storeIds).stream().collect(
+        Map<Long, Category> categoryById = categories.findAllByStores(storeIds).stream().collect(
                 Collectors.toMap(Category::id, Function.identity()));
         List<CatalogStoreSummary> pageStores = storeIds.stream().map(storeById::get)
                 .filter(java.util.Objects::nonNull).toList();

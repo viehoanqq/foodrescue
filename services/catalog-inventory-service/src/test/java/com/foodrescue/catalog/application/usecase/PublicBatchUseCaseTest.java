@@ -13,6 +13,7 @@ import com.foodrescue.catalog.application.port.out.IRouteDistancePort;
 import com.foodrescue.catalog.application.port.out.IStoreProjectionRepository;
 import com.foodrescue.catalog.domain.exception.CatalogException;
 import com.foodrescue.catalog.domain.model.CatalogStore;
+import com.foodrescue.catalog.domain.model.Category;
 import com.foodrescue.catalog.domain.model.RescueBatch;
 import com.foodrescue.catalog.domain.model.RouteMetrics;
 import com.foodrescue.catalog.domain.model.enums.BatchStatus;
@@ -87,6 +88,21 @@ class PublicBatchUseCaseTest {
     }
 
     @Test
+    void publicDetailKeepsArchivedCategoryMetadataForExistingBatch() {
+        Category archived = new Category(2L, 10L, "Mì Ý", null, "/meal.png", 1, 2L, false);
+        when(batches.findById(5L)).thenReturn(Optional.of(batch(BatchStatus.AVAILABLE, 1)));
+        when(projections.findByStoreId(10L)).thenReturn(Optional.of(
+                store(10L, "Bếp Xanh", BigDecimal.TEN, BigDecimal.TEN, null, 0, null, null)));
+        when(categories.findAllByStore(10L)).thenReturn(List.of(archived));
+
+        var result = useCase.get(5L, null, null);
+
+        assertEquals("Mì Ý", result.category().name());
+        assertEquals("/meal.png", result.category().imageUrl());
+        assertEquals(false, result.category().active());
+    }
+
+    @Test
     void detailUsesConfiguredRouteMetricsWhenAvailable() {
         CatalogStore store = store(10L, "Bếp Xanh", BigDecimal.TEN, BigDecimal.TEN,
                 null, 0, null, null);
@@ -120,6 +136,24 @@ class PublicBatchUseCaseTest {
 
         assertEquals(LocalTime.of(8, 0), result.getContent().get(0).store().openTime());
         assertEquals(LocalTime.of(22, 0), result.getContent().get(0).store().closeTime());
+    }
+
+    @Test
+    void publicSearchKeepsArchivedCategoryMetadataForExistingBatches() {
+        Category archived = new Category(2L, 10L, "Mì Ý", null, "/meal.png", 1, 2L, false);
+        when(projections.findApproved()).thenReturn(List.of(
+                store(10L, "Bếp Xanh", BigDecimal.TEN, BigDecimal.TEN, null, 0, null, null)));
+        when(batches.search(anyCollection(), anyCollection(), eq(null), eq(null), eq(null),
+                eq(null), eq(null), eq(null), eq(null), any(LocalDateTime.class),
+                eq("newest"), any())).thenReturn(new PageImpl<>(
+                        List.of(batch(BatchStatus.AVAILABLE, 1)), PageRequest.of(0, 20), 1));
+        when(categories.findAllByStores(List.of(10L))).thenReturn(List.of(archived));
+
+        var result = useCase.search(new PublicBatchFilter(null, null, null, null, null,
+                null, null, null, null, null, "newest"), PageRequest.of(0, 20));
+
+        assertEquals("Mì Ý", result.getContent().get(0).category().name());
+        assertEquals("/meal.png", result.getContent().get(0).category().imageUrl());
     }
 
     @Test

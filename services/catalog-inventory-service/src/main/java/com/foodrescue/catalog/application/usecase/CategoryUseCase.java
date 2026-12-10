@@ -127,6 +127,21 @@ public class CategoryUseCase {
         deleteForStore(actor, storeId, id);
     }
 
+    @Transactional
+    public Category restoreAdmin(Actor actor, Long storeId, Long id) {
+        requireAdmin(actor);
+        requireStoreId(storeId);
+        storeAccess.requireExistingStore(storeId);
+        Category current = categories.findForUpdateIncludingArchived(storeId, id)
+                .orElseThrow(this::notFound);
+        if (current.active()) return current;
+        if (categories.nameTaken(storeId, current.name(), id)) throw nameExists();
+        Category restored = categories.restore(current.reactivate());
+        audit(actor, restored, "CATEGORY_RESTORED", restored.version(),
+                "storeId=" + storeId + "; name=" + restored.name());
+        return restored;
+    }
+
     private void deleteForStore(Actor actor, Long storeId, Long id) {
         Category current = categories.findForUpdate(storeId, id).orElseThrow(this::notFound);
         categories.delete(current);

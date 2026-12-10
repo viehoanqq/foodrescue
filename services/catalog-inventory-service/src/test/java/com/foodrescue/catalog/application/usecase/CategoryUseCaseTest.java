@@ -222,6 +222,36 @@ class CategoryUseCaseTest {
     }
 
     @Test
+    void adminCanRestoreArchivedCategoryAndAuditIt() {
+        Actor admin = new Actor(1L, "ADMIN", null);
+        Category archived = new Category(100L, 15L, "Mì Ý", "Mô tả", "/image.png", 2, 4L, false);
+        CatalogStore store = new CatalogStore(15L, 7L, "APPROVED", 2);
+        when(storeStatus.findByStoreId(15L)).thenReturn(Optional.of(store));
+        when(categories.findForUpdateIncludingArchived(15L, 100L)).thenReturn(Optional.of(archived));
+        when(categories.restore(any())).thenAnswer(call -> call.getArgument(0));
+
+        Category restored = useCase.restoreAdmin(admin, 15L, 100L);
+
+        assertTrue(restored.active());
+        assertEquals(5L, restored.version());
+        assertEquals("Mì Ý", restored.name());
+        verify(categories).restore(archived.reactivate());
+        var event = capturedEvent();
+        assertEquals("CATEGORY_RESTORED", event.payload().get("action"));
+        assertEquals(5L, event.aggregateVersion());
+        assertEquals(1L, event.actorId());
+    }
+
+    @Test
+    void onlyAdminCanRestoreCategory() {
+        CatalogException error = assertThrows(CatalogException.class,
+                () -> useCase.restoreAdmin(owner, 15L, 100L));
+
+        assertEquals("FORBIDDEN", error.code());
+        verifyNoInteractions(categories);
+    }
+
+    @Test
     void publicListHidesStoresThatAreNotApproved() {
         when(storeStatus.findByStoreId(15L)).thenReturn(Optional.of(new CatalogStore(15L, 7L, "LOCKED", 3)));
         when(storeStatus.findByStoreId(16L)).thenReturn(Optional.empty());
