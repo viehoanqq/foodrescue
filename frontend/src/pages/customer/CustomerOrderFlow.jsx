@@ -469,9 +469,9 @@ export function CustomerPaymentPage() {
         {(order.items || []).length > 0 && <div className="checkout-summary-items">
           {order.items.map((item) => (
             <div className="checkout-summary-item" key={item.id || item.batchId}>
-              <img src={resolveImageUrl(item.batch?.imageUrl || item.batch?.category?.imageUrl || '/category-meal.svg')} alt={item.batch?.title || `Túi #${item.batchId}`} />
+              <img src={resolveImageUrl(item.batch?.imageUrl || item.imageUrl || item.batch?.category?.imageUrl || '/category-meal.svg')} alt={item.batch?.title || item.batchTitle || `Túi #${item.batchId}`} />
               <div className="checkout-summary-meta">
-                <strong className="checkout-summary-title">{item.batch?.title || `Túi #${item.batchId}`}</strong>
+                <strong className="checkout-summary-title">{item.batch?.title || item.batchTitle || `Túi #${item.batchId}`}</strong>
                 <span>SL: {item.quantity} × {money(item.unitPrice)}</span>
               </div>
               <b className="checkout-summary-line-total">{money(item.subtotal)}</b>
@@ -629,13 +629,18 @@ export function CustomerOrderDetailPage() {
         <div className="customer-order-pickup"><span>Thời gian nhận</span>
           <Tag><ClockCircleOutlined />{formatPickupDate(order.pickupStart)} – {formatPickupDate(order.pickupEnd)}</Tag>
         </div>
-        <div className="customer-order-items-list">{order.items.map(item => <Link className="customer-order-item"
-          to={`/batches/${item.batchId}`} key={item.id || item.batchId}>
-          <img src={resolveImageUrl(item.batch?.imageUrl || item.batch?.category?.imageUrl || '/category-meal.svg')}
-            alt={item.batch?.title || 'Túi thực phẩm'} />
-          <div className="customer-order-item-info"><strong>{item.batch?.title || 'Túi thực phẩm'}</strong>
-            <span>SL: {item.quantity} × {money(item.unitPrice)}</span></div>
-          <b>{money(item.subtotal)}</b></Link>)}</div>
+        <div className="customer-order-items-list">{order.items.map(item => {
+          const contents = <>
+            <img src={resolveImageUrl(item.batch?.imageUrl || item.imageUrl || item.batch?.category?.imageUrl || '/category-meal.svg')}
+              alt={item.batch?.title || item.batchTitle || 'Túi thực phẩm'} />
+            <div className="customer-order-item-info"><strong>{item.batch?.title || item.batchTitle || 'Túi thực phẩm'}</strong>
+              <span>SL: {item.quantity} × {money(item.unitPrice)}</span></div>
+            <b>{money(item.subtotal)}</b>
+          </>;
+          return item.batch
+            ? <Link className="customer-order-item" to={`/batches/${item.batchId}`} key={item.id || item.batchId}>{contents}</Link>
+            : <div className="customer-order-item" key={item.id || item.batchId}>{contents}</div>;
+        })}</div>
         <div className="checkout-total"><span>Tổng tiền</span><strong>{money(order.totalAmount)}</strong></div>
         {order.status === 'CONFIRMED' && order.paymentStatus === 'PAID' && order.pickupCode
           && <div className="checkout-pickup-code">Mã nhận hàng: {order.pickupCode}</div>}

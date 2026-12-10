@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
 import com.foodrescue.order.api.dto.OrderResponse;
+import com.foodrescue.order.application.port.out.IBatchDirectoryPort;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.domain.exception.OrderException;
@@ -13,10 +14,12 @@ import com.foodrescue.order.domain.model.enums.PaymentStatus;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderItemRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.SpringDataOrderRepository;
 import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderEntity;
+import com.foodrescue.order.infrastructure.adapter.out.persistence.entity.OrderItemEntity;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +35,7 @@ class CustomerOrderUseCaseTest {
     private SpringDataOrderItemRepository orderItemRepository;
     private IInventoryPort inventoryPort;
     private IOutboxPort outboxPort;
+    private IBatchDirectoryPort batchDirectory;
 
     private CustomerOrderUseCase useCase;
 
@@ -41,12 +45,37 @@ class CustomerOrderUseCaseTest {
         orderItemRepository = mock(SpringDataOrderItemRepository.class);
         inventoryPort = mock(IInventoryPort.class);
         outboxPort = mock(IOutboxPort.class);
+        batchDirectory = mock(IBatchDirectoryPort.class);
 
         useCase = new CustomerOrderUseCase(
                 orderRepository,
                 orderItemRepository,
                 inventoryPort,
-                outboxPort);
+                outboxPort,
+                batchDirectory);
+    }
+
+    @Test
+    void getOrderByIdIncludesBatchDetailsWhenBatchIsNoLongerPublic() {
+        OrderEntity order = new OrderEntity();
+        order.setId(100L);
+        order.setCustomerId(8L);
+        OrderItemEntity item = new OrderItemEntity();
+        item.setId(1L);
+        item.setBatchId(15L);
+        item.setQuantity(1);
+        item.setUnitPrice(new BigDecimal("40000"));
+        item.setSubtotal(new BigDecimal("40000"));
+
+        when(orderRepository.findById(100L)).thenReturn(Optional.of(order));
+        when(orderItemRepository.findByOrderId(100L)).thenReturn(List.of(item));
+        when(batchDirectory.findDetails(List.of(15L))).thenReturn(Map.of(15L,
+                new IBatchDirectoryPort.BatchDetails("Túi thực phẩm", "/uploads/batch.jpg")));
+
+        OrderResponse response = useCase.getOrderById(8L, 100L);
+
+        assertEquals("Túi thực phẩm", response.items().get(0).batchTitle());
+        assertEquals("/uploads/batch.jpg", response.items().get(0).imageUrl());
     }
 
     @Test

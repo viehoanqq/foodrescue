@@ -2,9 +2,10 @@ package com.foodrescue.order.application.usecase;
 
 import com.foodrescue.buildingblocks.events.EventEnvelope;
 import com.foodrescue.buildingblocks.events.MessagingNames;
+import com.foodrescue.order.api.dto.OrderPageResponse;
 import com.foodrescue.order.api.dto.OrderItemResponse;
 import com.foodrescue.order.api.dto.OrderResponse;
-import com.foodrescue.order.api.dto.OrderPageResponse;
+import com.foodrescue.order.application.port.out.IBatchDirectoryPort;
 import com.foodrescue.order.application.port.out.IInventoryPort;
 import com.foodrescue.order.application.port.out.IOutboxPort;
 import com.foodrescue.order.domain.exception.OrderException;
@@ -18,8 +19,9 @@ import java.time.LocalDateTime;
 import java.util.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Sort;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,22 +33,35 @@ public class CustomerOrderUseCase {
     private final SpringDataOrderItemRepository orderItemRepository;
     private final IInventoryPort inventoryPort;
     private final IOutboxPort outboxPort;
+    private final IBatchDirectoryPort batchDirectory;
 
     public CustomerOrderUseCase(
             SpringDataOrderRepository orderRepository,
             SpringDataOrderItemRepository orderItemRepository,
             IInventoryPort inventoryPort,
             IOutboxPort outboxPort) {
+        this(orderRepository, orderItemRepository, inventoryPort, outboxPort, null);
+    }
+
+    @Autowired
+    public CustomerOrderUseCase(
+            SpringDataOrderRepository orderRepository,
+            SpringDataOrderItemRepository orderItemRepository,
+            IInventoryPort inventoryPort,
+            IOutboxPort outboxPort,
+            IBatchDirectoryPort batchDirectory) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.inventoryPort = inventoryPort;
         this.outboxPort = outboxPort;
+        this.batchDirectory = batchDirectory;
     }
 
     @Transactional(readOnly = true)
     public OrderPageResponse getMyOrders(Long customerId, String status, int page, int size) {
-        return OrderPageResponse.from(orderRepository.findCustomerOrders(customerId, parseStatusFilter(status), paging(page, size))
-                .map(this::toResponse));
+        var responses = orderRepository.findCustomerOrders(customerId, parseStatusFilter(status), paging(page, size))
+                .map(this::toResponse);
+        return OrderPageResponse.from(enrichBatchDetails(responses));
     }
 
     @Transactional(readOnly = true)
@@ -58,7 +73,7 @@ public class CustomerOrderUseCase {
             throw OrderException.forbidden("Bạn không có quyền truy cập đơn hàng này");
         }
 
-        return toResponse(order);
+        return enrichBatchDetails(toResponse(order));
     }
 
     @Transactional
@@ -81,8 +96,9 @@ public class CustomerOrderUseCase {
 
     @Transactional(readOnly = true)
     public OrderPageResponse getAllOrdersForAdmin(String code, String status, int page, int size) {
-        return OrderPageResponse.from(orderRepository.findAdminOrders(parseStatusFilter(status), normalize(code), paging(page, size))
-                .map(this::toResponse));
+        var responses = orderRepository.findAdminOrders(parseStatusFilter(status), normalize(code), paging(page, size))
+                .map(this::toResponse);
+        return OrderPageResponse.from(enrichBatchDetails(responses));
     }
 
     public static OrderStatus parseStatusFilter(String raw) {
@@ -108,7 +124,7 @@ public class CustomerOrderUseCase {
     public OrderResponse getOrderByIdForAdmin(Long orderId) {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> OrderException.notFound("Không tìm thấy đơn hàng #" + orderId));
-        return toResponse(order);
+        return enrichBatchDetails(toResponse(order));
     }
 
     @Transactional
@@ -193,7 +209,49 @@ public class CustomerOrderUseCase {
                 actorId,
                 auditPayload));
 
-        return toResponse(savedOrder);
+        return enrichBatchDetails(toResponse(savedOrder));
+    }
+
+    private org.springframework.data.domain.Page<OrderResponse> enrichBatchDetails(
+            org.springframework.data.domain.Page<OrderResponse> responses) {
+        if (batchDirectory == null) return responses;
+        List<Long> batchIds = responses.getContent().stream()
+                .flatMap(order -> order.items().stream())
+                .map(OrderItemResponse::batchId)
+                .distinct()
+                .toList();
+        return enrichBatchDetails(responses, findBatchDetails(batchIds));
+    }
+
+    private OrderResponse enrichBatchDetails(OrderResponse response) {
+        if (batchDirectory == null) return response;
+        List<Long> batchIds = response.items().stream().map(OrderItemResponse::batchId).distinct().toList();
+        return enrichBatchDetails(response, findBatchDetails(batchIds));
+    }
+
+    private Map<Long, IBatchDirectoryPort.BatchDetails> findBatchDetails(List<Long> batchIds) {
+        return batchIds.isEmpty() ? Map.of() : batchDirectory.findDetails(batchIds);
+    }
+
+    private org.springframework.data.domain.Page<OrderResponse> enrichBatchDetails(
+            org.springframework.data.domain.Page<OrderResponse> responses,
+            Map<Long, IBatchDirectoryPort.BatchDetails> details) {
+        return responses.map(response -> enrichBatchDetails(response, details));
+    }
+
+    private OrderResponse enrichBatchDetails(
+            OrderResponse response, Map<Long, IBatchDirectoryPort.BatchDetails> details) {
+        List<OrderItemResponse> items = response.items().stream().map(item -> {
+            IBatchDirectoryPort.BatchDetails batch = details.get(item.batchId());
+            return batch == null ? item : new OrderItemResponse(item.id(), item.batchId(), item.quantity(),
+                    item.unitPrice(), item.subtotal(), batch.title(), batch.imageUrl());
+        }).toList();
+        return new OrderResponse(response.id(), response.orderCode(), response.customerId(), response.storeId(),
+                response.itemCount(), response.totalAmount(), response.commissionRate(), response.commissionAmount(),
+                response.storeEarning(), response.pickupStart(), response.pickupEnd(), response.pickupCode(),
+                response.status(), response.paymentStatus(), response.cancelReason(), response.paymentExpiresAt(),
+                response.completedAt(), response.createdAt(), response.reservationId(), response.aggregateVersion(),
+                items, response.customerName(), response.customerPhone(), response.paymentMethod());
     }
 
     public OrderResponse toResponse(OrderEntity o) {
