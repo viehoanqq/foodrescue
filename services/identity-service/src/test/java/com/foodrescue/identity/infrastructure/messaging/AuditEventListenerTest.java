@@ -36,6 +36,19 @@ class AuditEventListenerTest {
     }
 
     @Test
+    void numericStringEntityIdIsAcceptedForExistingEvents() throws Exception {
+        UUID eventId = UUID.randomUUID();
+        when(inbox.insertIfAbsent(eq(MessagingNames.IDENTITY_AUDIT_CONSUMER),
+                eq(eventId.toString()), any())).thenReturn(1);
+
+        listener.receive(event(eventId).replace("\"entityId\":7", "\"entityId\":\"11\""));
+
+        ArgumentCaptor<AuditLogEntity> saved = ArgumentCaptor.forClass(AuditLogEntity.class);
+        verify(audit).save(saved.capture());
+        assertEquals(11L, saved.getValue().getEntityId());
+    }
+
+    @Test
     void duplicateEventDoesNotWriteAuditAgain() throws Exception {
         UUID eventId = UUID.randomUUID();
         when(inbox.insertIfAbsent(eq(MessagingNames.IDENTITY_AUDIT_CONSUMER),

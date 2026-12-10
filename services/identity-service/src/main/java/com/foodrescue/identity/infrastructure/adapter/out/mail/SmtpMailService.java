@@ -42,7 +42,7 @@ public class SmtpMailService implements IEmailSenderPort {
         try {
             mailSender.send(message);
         } catch (MailException ex) {
-            throw sendFailed();
+            throw sendFailed(ex);
         }
     }
 
@@ -58,11 +58,11 @@ public class SmtpMailService implements IEmailSenderPort {
             helper.setText(plainText, html);
             mailSender.send(mimeMessage);
         } catch (MailException | MessagingException ex) {
-            throw sendFailed();
+            throw sendFailed(ex);
         }
     }
 
-    private IdentityException sendFailed() {
-        return new IdentityException(503, "EMAIL_SEND_FAILED", "Không gửi được email. Vui lòng thử lại sau.");
+    private IdentityException sendFailed(Exception cause) {
+        return new IdentityException(503, "EMAIL_SEND_FAILED", "Không gửi được email. Vui lòng thử lại sau.", cause);
     }
 }

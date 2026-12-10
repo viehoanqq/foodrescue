@@ -71,6 +71,9 @@ class OrderRefundEventTest {
         assertEquals(ReservationCommitStatus.PENDING, order.getReservationCommitStatus());
         JsonNode payload = capturePayload(MessagingNames.ORDER_PAYMENT_CONFIRMED_EVENT);
         assertEquals(10L, payload.get("orderId").asLong());
+        JsonNode auditPayload = capturePayload(MessagingNames.AUDIT_ACTION_EVENT);
+        assertTrue(auditPayload.get("entityId").isIntegralNumber());
+        assertEquals(10L, auditPayload.get("entityId").asLong());
         assertEquals("FR-261201-1000", payload.get("orderCode").asText());
         assertEquals("A1B2C3", payload.get("pickupCode").asText());
         assertEquals(8L, payload.get("customerId").asLong());

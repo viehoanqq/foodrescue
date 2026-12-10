@@ -98,7 +98,7 @@ public class PaymentResultsConsumer {
                 Map<String, Object> auditPayload = Map.of(
                         "action", "PAYMENT_SUCCESS",
                         "entityType", "ORDER",
-                        "entityId", order.getId().toString(),
+                        "entityId", order.getId(),
                         "amount", order.getTotalAmount().longValue(),
                         "detail", "VNPay payment successful"
                 );
