@@ -37,7 +37,17 @@ public class InternalOrderUseCase {
     public ReviewEligibilityResponse getReviewEligibility(Long orderId, Long customerId) {
         OrderEntity order = orderRepository.findById(orderId)
                 .orElseThrow(() -> OrderException.notFound("Không tìm thấy đơn hàng #" + orderId));
+        return reviewEligibility(order, customerId);
+    }
 
+    @Transactional(readOnly = true)
+    public ReviewEligibilityResponse getReviewEligibilityByCode(String orderCode, Long customerId) {
+        OrderEntity order = orderRepository.findByOrderCode(orderCode)
+                .orElseThrow(() -> OrderException.notFound("Không tìm thấy đơn hàng " + orderCode));
+        return reviewEligibility(order, customerId);
+    }
+
+    private ReviewEligibilityResponse reviewEligibility(OrderEntity order, Long customerId) {
         boolean matchCustomer = customerId == null || order.getCustomerId().equals(customerId);
         boolean isCompleted = order.getStatus() != null && order.getStatus().isCompleted();
 
