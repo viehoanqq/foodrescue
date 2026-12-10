@@ -8,6 +8,7 @@ import { storeApi } from '../../services/storeApi';
 import { orderApi, notifyCartChanged } from '../../services/orderApi';
 import { confirmDialog, toast } from '../../components/feedback';
 import { money } from '../../demo/data';
+import { formatReviewDateTime } from '../../utils/format';
 import { resolveImageUrl } from '../../utils/imageUrl';
 import { getPickupWindow } from '../../utils/pickupWindow';
 import './batchCatalog.css';
@@ -51,9 +52,10 @@ function BatchCard({ batch }) {
   const category = batch.category;
   const store = batch.store;
   const distance = formatStoreDistance(store);
-  return <article className="batch-card">
+  const soldOut = batch.status === 'SOLD_OUT' || batch.remainingQuantity < 1;
+  return <article className={`batch-card${soldOut ? ' batch-card-sold-out' : ''}`}>
     <Link className="batch-card-image" to={`/batches/${batch.id}`}><img src={imageFor(batch, category)} alt={batch.title} />
-      <span>Giảm {discount(batch)}%</span>{batch.status === 'SOLD_OUT' && <Tag color="red">Đã hết</Tag>}</Link>
+      <span>Giảm {discount(batch)}%</span>{soldOut && <Tag color="red">Đã hết</Tag>}</Link>
     <div className="batch-card-body"><small>{category?.name || 'Túi giải cứu'}</small><Link to={`/batches/${batch.id}`}><h3>{batch.title}</h3></Link>
       <p><ShopOutlined /> {store?.name || `Cửa hàng #${batch.storeId}`}{distance && <span className="batch-card-distance"> · {distance}</span>}</p>
       <p><ClockCircleOutlined /> {pickupInfo(batch)}</p>
@@ -208,7 +210,12 @@ export function BatchDetailPage() {
   const { batchId } = useParams();
   const { user } = useAuth();
   const [batchState, setBatchState] = useState({ id: null, batch: null, error: '' });
-  const [extraState, setExtraState] = useState({ batchId: null, reviews: [], related: [], error: '' });
+  const [extraState, setExtraState] = useState({
+    batchId: null, reviews: [], reviewTotalElements: 0, related: [], error: '',
+  });
+  const [reviewExpansion, setReviewExpansion] = useState({
+    batchId: null, loading: false, expanded: false, error: '',
+  });
   const location = useMemo(() => {
     if (user?.latitude == null || user?.longitude == null) return {};
     const lat = Number(user.latitude);
@@ -220,6 +227,10 @@ export function BatchDetailPage() {
   const loading = batchState.id !== currentId;
   const error = batchState.id === currentId ? batchState.error : '';
   const reviews = extraState.batchId === batch?.id ? extraState.reviews : [];
+  const reviewTotalElements = extraState.batchId === batch?.id ? extraState.reviewTotalElements : 0;
+  const currentReviewExpansion = reviewExpansion.batchId === batch?.id
+    ? reviewExpansion
+    : { loading: false, expanded: false, error: '' };
   const related = extraState.batchId === batch?.id ? extraState.related : [];
   const relatedError = extraState.batchId === batch?.id ? extraState.error : '';
 
@@ -235,9 +246,13 @@ export function BatchDetailPage() {
     if (!batch) return undefined;
     let active = true;
     Promise.all([
-      storeApi.reviews(batch.storeId, { page: 0, size: 6 })
-        .then(value => ({ content: value.content || [], error: '' }))
-        .catch(failure => ({ content: [], error: failure.message })),
+      storeApi.reviews(batch.storeId, { page: 0, size: 4 })
+        .then(value => ({
+          content: value.content || [],
+          totalElements: Number(value.totalElements) || 0,
+          error: '',
+        }))
+        .catch(failure => ({ content: [], totalElements: 0, error: failure.message })),
       catalogApi.publicBatches({ storeId: batch.storeId, page: 0, size: 5, sort: 'newest' })
         .then(value => ({ content: (value.content || []).filter(row => row.id !== batch.id).slice(0, 4), error: '' }))
         .catch(failure => ({ content: [], error: failure.message })),
@@ -246,12 +261,39 @@ export function BatchDetailPage() {
       setExtraState({
         batchId: batch.id,
         reviews: reviewResult.content,
+        reviewTotalElements: reviewResult.totalElements,
         related: batchResult.content,
         error: [reviewResult.error, batchResult.error].filter(Boolean).join('; '),
       });
     });
     return () => { active = false; };
   }, [batch]);
+
+  async function showAllReviews() {
+    if (!batch || currentReviewExpansion.loading) return;
+    const targetBatchId = batch.id;
+    setReviewExpansion({ batchId: targetBatchId, loading: true, expanded: false, error: '' });
+    try {
+      const firstPage = await storeApi.reviews(batch.storeId, { page: 0, size: 100 });
+      const totalPages = Math.max(1, Number(firstPage.totalPages) || 1);
+      const remainingPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, index) =>
+          storeApi.reviews(batch.storeId, { page: index + 1, size: 100 })),
+      );
+      const allReviews = [firstPage, ...remainingPages].flatMap(page => page.content || []);
+      setExtraState(state => state.batchId === targetBatchId
+        ? { ...state, reviews: allReviews, reviewTotalElements: Number(firstPage.totalElements) || allReviews.length }
+        : state);
+      setReviewExpansion({ batchId: targetBatchId, loading: false, expanded: true, error: '' });
+    } catch (failure) {
+      setReviewExpansion({
+        batchId: targetBatchId,
+        loading: false,
+        expanded: false,
+        error: failure.message || 'Không thể tải đầy đủ đánh giá',
+      });
+    }
+  }
 
   async function addToCart() {
     if (!user) { navigate('/login', { state: { from: { pathname: `/batches/${batchId}` } } }); return; }
@@ -307,10 +349,14 @@ export function BatchDetailPage() {
       </div></section>
     <section className="batch-detail-section"><div className="batch-section-head"><div><span>TRẢI NGHIỆM KHÁCH HÀNG</span><h2>Đánh giá cửa hàng</h2></div><Link to={`/stores/${batch.storeId}`}>Xem cửa hàng</Link></div>
       {reviews.length > 0 && <div className="batch-review-list">{reviews.map(review => <article key={review.id}>
-        <div><Rate disabled value={review.rating} /><span>{review.createdAt || `Đơn #${review.orderId}`}</span></div>
+        <div><Rate disabled value={review.rating} /><span>{review.createdAt ? formatReviewDateTime(review.createdAt) : `Đơn #${review.orderId}`}</span></div>
         <p>{review.comment || 'Khách hàng đã đánh giá cửa hàng.'}</p><small>Đơn #{review.orderId}</small>
       </article>)}</div>}
       {reviews.length === 0 && <Empty description="Cửa hàng chưa có đánh giá" />}
+      {currentReviewExpansion.error && <Alert type="error" showIcon message={currentReviewExpansion.error} style={{ marginTop: 16 }} />}
+      {!currentReviewExpansion.expanded && reviews.length < reviewTotalElements && <div className="batch-review-more">
+        <Button loading={currentReviewExpansion.loading} onClick={showAllReviews}>Xem thêm</Button>
+      </div>}
     </section>
     <section className="batch-detail-section"><div className="batch-section-head"><div><span>TỪ CÙNG CỬA HÀNG</span><h2>Túi khác của {store?.name || 'cửa hàng'}</h2></div><Link to={`/stores/${batch.storeId}`}>Xem cửa hàng</Link></div>
       {related.length > 0 && <div className="batch-grid">{related.map(row => <BatchCard key={row.id} batch={row} />)}</div>}

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Avatar, Button, Card, Empty, Form, Input, InputNumber, Pagination, Rate, Spin } from 'antd';
-import dayjs from 'dayjs';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthProvider';
 import { storeApi } from '../../services/storeApi';
 import { confirmDialog, toast } from '../../components/feedback';
+import { formatReviewDateTime } from '../../utils/format';
 
 const reviewerInitial = (name) => Array.from(name?.trim() || 'Khách hàng')[0]?.toLocaleUpperCase('vi-VN') || 'K';
-const formatReviewDate = (value) => value ? dayjs(value).format('DD/MM/YYYY HH:mm') : '';
 
 export default function StoreReviews({ storeId, allowCreate = false, compact = false, initialOrderId }) {
   const { user } = useAuth();
@@ -80,7 +79,7 @@ export default function StoreReviews({ storeId, allowCreate = false, compact = f
             <div className="store-review-meta">
               <strong className="store-review-name">{customerName}</strong>
               {review.createdAt && <time className="store-review-date" dateTime={review.createdAt}>
-                {formatReviewDate(review.createdAt)}
+                {formatReviewDateTime(review.createdAt)}
               </time>}
             </div>
             <Rate className="store-review-stars" disabled value={review.rating} />

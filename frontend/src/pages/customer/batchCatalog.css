@@ -22,7 +22,9 @@
 .batch-card{overflow:hidden;background:#fff;border:1px solid #e3e8df;border-radius:14px;color:#193d30;transition:box-shadow .18s,border-color .18s}
 .batch-card:hover{color:#193d30;border-color:#9bc5a9;box-shadow:0 8px 24px #194b3014}
 .batch-card-image{height:164px;display:block;position:relative;background:#e9f2e7}
-.batch-card-image img{width:100%;height:100%;object-fit:cover}
+.batch-card-image img{width:100%;height:100%;object-fit:cover;transition:opacity .18s ease,filter .18s ease}
+.batch-card-sold-out .batch-card-image img{opacity:.62;filter:saturate(.72)}
+.batch-card-sold-out .batch-card-body{opacity:.72}
 .batch-card-image span,.batch-detail-gallery span{position:absolute;top:14px;left:14px;background:#fff;color:#c96022;border-radius:20px;padding:5px 11px;font-weight:800;font-size:12px}
 .batch-card-image .ant-tag{top:auto;bottom:12px;left:12px;margin:0;padding:4px 10px}
 .batch-card-body{padding:14px}
@@ -80,6 +82,7 @@
 .batch-review-list article>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#8b968d}
 .batch-review-list p{margin:12px 0;color:#304c3c}
 .batch-review-list small{color:#819087}
+.batch-review-more{display:flex;justify-content:center;margin-top:20px}
 @media(max-width:1150px){.batch-filters{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;grid-template-areas:"search search" "category sort" "radius radius" "price price"}.batch-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:850px){.batch-detail-hero{grid-template-columns:1fr}.batch-detail-gallery,.batch-detail-gallery img{min-height:330px;max-height:430px}.batch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.batch-page{width:calc(100% - 28px);margin-top:22px}.batch-page-intro h1{font-size:30px}.batch-filters{grid-template-columns:1fr;grid-template-areas:"search" "category" "sort" "radius" "price"}.batch-grid,.batch-review-list{grid-template-columns:1fr}.batch-detail-hero,.batch-detail-section{padding:18px}.batch-detail-info h1{font-size:28px}.batch-detail-gallery,.batch-detail-gallery img{min-height:260px;max-height:320px}}

@@ -8,6 +8,8 @@ import com.foodrescue.gateway.chat.ChatDtos.Suggestion;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -114,8 +116,9 @@ public class ChatToolExecutor {
                     props -> {}));
 
             declarations.add(declaration("analyze_my_orders",
-                    "Lấy và thống kê chính xác đơn hàng, tổng chi tiêu (VNĐ), số lượng túi và cửa hàng đã đặt của chính khách hàng hiện tại. Có thể lọc theo tháng, năm, trạng thái hoặc cửa hàng.",
+                    "Lấy và thống kê chính xác đơn hàng, tổng chi tiêu (VNĐ), số lượng túi và cửa hàng đã đặt của chính khách hàng hiện tại. Có thể lọc theo ngày (YYYY-MM-DD, giờ Việt Nam), tháng, năm, trạng thái hoặc cửa hàng.",
                     props -> {
+                        props.putObject("date").put("type", "STRING").put("description", "Ngày cần xem, định dạng YYYY-MM-DD theo giờ Việt Nam");
                         props.putObject("month").put("type", "INTEGER").put("description", "Tháng (1-12)");
                         props.putObject("year").put("type", "INTEGER").put("description", "Năm (ví dụ 2026)");
                         props.putObject("status").put("type", "STRING").put("description", "Trạng thái đơn: PENDING_PAYMENT, CONFIRMED, COMPLETED, CANCELLED, NO_SHOW");
@@ -243,21 +246,31 @@ public class ChatToolExecutor {
     }
 
     private Mono<JsonNode> analyzeMyOrders(UserSession session, JsonNode args, List<Suggestion> suggestions) {
+        String dateValue = textArg(args, "date");
+        LocalDate date = null;
+        if (dateValue != null) {
+            try {
+                date = LocalDate.parse(dateValue);
+            } catch (DateTimeParseException ex) {
+                return Mono.just(errorNode("INVALID_ORDER_DATE", "Ngày lọc phải theo định dạng YYYY-MM-DD"));
+            }
+        }
         Integer month = integerArg(args, "month");
         Integer year = integerArg(args, "year");
         String status = textArg(args, "status");
         Long storeId = longArg(args, "storeId");
 
+        LocalDate requestedDate = date;
         return fetchCustomerOrders(session.authorization())
                 .flatMap(orders -> resolveStoreNames(orders).map(storeNames -> {
                     ObjectNode summary = CustomerOrderAnalyzer.analyze(
-                            orders, month, year, status, storeId, storeNames, mapper);
-                    JsonNode latestOrder = summary.path("orders").path(0);
-                    if (latestOrder.isObject()) {
-                        long oid = latestOrder.path("id").asLong();
-                        String code = latestOrder.path("orderCode").asText("#" + oid);
-                        String storeName = latestOrder.path("storeName").asText("Cửa hàng");
-                        long amount = latestOrder.path("totalAmount").asLong(0);
+                            orders, requestedDate, month, year, status, storeId, storeNames, mapper);
+                    for (JsonNode order : summary.path("orders")) {
+                        long oid = order.path("id").asLong();
+                        if (oid <= 0) continue;
+                        String code = order.path("orderCode").asText("#" + oid);
+                        String storeName = order.path("storeName").asText("Cửa hàng");
+                        long amount = order.path("totalAmount").asLong(0);
                         addSuggestion(suggestions, new Suggestion(
                                 "ORDER", oid, "Đơn " + code, storeName + " · " + formatVnd(amount), "/me/orders/" + oid));
                     }

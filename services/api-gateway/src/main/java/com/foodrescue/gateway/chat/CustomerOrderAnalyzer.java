@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -20,12 +22,12 @@ public final class CustomerOrderAnalyzer {
 
     private CustomerOrderAnalyzer() {}
 
-    public static ObjectNode analyze(List<JsonNode> orders, Integer month, Integer year,
+    public static ObjectNode analyze(List<JsonNode> orders, LocalDate date, Integer month, Integer year,
                                      String statusFilter, Long storeIdFilter,
                                      Map<Long, String> storeNames, ObjectMapper mapper) {
         List<JsonNode> filtered = new ArrayList<>();
         for (JsonNode order : orders) {
-            if (!matchesTime(order.path("createdAt").asText(null), month, year)) continue;
+            if (!matchesTime(order.path("createdAt").asText(null), date, month, year)) continue;
             if (statusFilter != null && !statusFilter.isBlank()
                     && !statusFilter.trim().equalsIgnoreCase(order.path("status").asText(""))) continue;
             if (storeIdFilter != null && order.path("storeId").asLong(-1) != storeIdFilter) continue;
@@ -82,6 +84,7 @@ public final class CustomerOrderAnalyzer {
         }
 
         ObjectNode result = mapper.createObjectNode();
+        if (date != null) result.put("filterDate", date.toString());
         if (month != null) result.put("filterMonth", month);
         if (year != null) result.put("filterYear", year);
         if (statusFilter != null && !statusFilter.isBlank()) result.put("filterStatus", statusFilter.trim());
@@ -133,23 +136,23 @@ public final class CustomerOrderAnalyzer {
         return result;
     }
 
-    private static boolean matchesTime(String rawCreatedAt, Integer month, Integer year) {
-        if (month == null && year == null) return true;
+    private static boolean matchesTime(String rawCreatedAt, LocalDate date, Integer month, Integer year) {
+        if (date == null && month == null && year == null) return true;
         if (rawCreatedAt == null || rawCreatedAt.isBlank()) return false;
+        LocalDateTime created;
         try {
-            LocalDateTime created = LocalDateTime.parse(rawCreatedAt);
-            if (year != null && created.getYear() != year) return false;
-            return month == null || created.getMonthValue() == month;
+            created = LocalDateTime.parse(rawCreatedAt);
         } catch (DateTimeParseException ex) {
             try {
-                LocalDateTime created = java.time.OffsetDateTime.parse(rawCreatedAt)
+                created = OffsetDateTime.parse(rawCreatedAt)
                         .atZoneSameInstant(VIETNAM_ZONE).toLocalDateTime();
-                if (year != null && created.getYear() != year) return false;
-                return month == null || created.getMonthValue() == month;
             } catch (DateTimeParseException ignored) {
                 return false;
             }
         }
+        if (date != null && !created.toLocalDate().equals(date)) return false;
+        if (year != null && created.getYear() != year) return false;
+        return month == null || created.getMonthValue() == month;
     }
 
     private static BigDecimal decimal(JsonNode node) {

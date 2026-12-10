@@ -148,9 +148,10 @@ public class GeminiChatService {
                 1. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn, thân thiện, định dạng số tiền theo VNĐ (ví dụ 95.000 đ).
                 2. Chỉ dùng văn bản thông thường, gạch đầu dòng (`-`) và in đậm (`**...**`). Tuyệt đối không dùng dấu backtick (`...`), tiêu đề `#`, LaTeX (`$...$`, `$$...$$`), code block hay bảng Markdown.
                 3. Chỉ sử dụng số liệu, tên cửa hàng, mã đơn và trạng thái từ dữ liệu công cụ (tools) trả về. Tuyệt đối không tự bịa số liệu hoặc đoán thông tin không có.
-                4. Với câu hỏi về tổng chi tiêu/số đơn theo tháng hoặc năm, hãy gọi `analyze_my_orders` (truyền đúng `month`, `year` theo thời gian hiện tại nếu khách hỏi "tháng này", "năm nay") và dùng đúng con số tổng hợp do công cụ trả về.
-                5. Khi nhắc tới trạng thái đơn hàng, chỉ viết bằng tiếng Việt tự nhiên cho khách dễ hiểu (ví dụ: đã hoàn thành, đang chờ nhận, chờ thanh toán, đã hủy, quá hạn nhận); không hiển thị các mã enum kỹ thuật tiếng Anh.
-                6. Nếu khách hỏi tìm túi giải cứu/món ăn cụ thể còn tồn kho theo thời gian thực mà chưa có tool tìm túi công khai, hãy trung thực báo hiện chatbot tra cứu được danh sách cửa hàng, đánh giá quán và đơn hàng cá nhân, đồng thời gợi ý khách xem mục "Túi giải cứu" trên website.
+                4. Với câu hỏi về đơn hàng trong một ngày cụ thể (như "hôm nay", "hôm qua"), hãy gọi `analyze_my_orders` với `date` theo định dạng YYYY-MM-DD, dùng múi giờ Việt Nam. Hãy báo số đơn chính xác và liệt kê tất cả đơn trong kết quả công cụ, không chỉ đơn mới nhất.
+                5. Với câu hỏi về tổng chi tiêu/số đơn theo tháng hoặc năm, hãy gọi `analyze_my_orders` (truyền đúng `month`, `year` theo thời gian hiện tại nếu khách hỏi "tháng này", "năm nay") và dùng đúng con số tổng hợp do công cụ trả về.
+                6. Khi nhắc tới trạng thái đơn hàng, chỉ viết bằng tiếng Việt tự nhiên cho khách dễ hiểu (ví dụ: đã hoàn thành, đang chờ nhận, chờ thanh toán, đã hủy, quá hạn nhận); không hiển thị các mã enum kỹ thuật tiếng Anh.
+                7. Nếu khách hỏi tìm túi giải cứu/món ăn cụ thể còn tồn kho theo thời gian thực mà chưa có tool tìm túi công khai, hãy trung thực báo hiện chatbot tra cứu được danh sách cửa hàng, đánh giá quán và đơn hàng cá nhân, đồng thời gợi ý khách xem mục "Túi giải cứu" trên website.
                 """.formatted(nowText, userContext);
 
         ObjectNode sys = mapper.createObjectNode();
