@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { Alert, Button, Card, Descriptions, InputNumber, Select, Space, Table, Tag } from 'antd';
+import { Alert, Button, Descriptions, InputNumber, Modal, Select, Space, Table, Tag } from 'antd';
 import { financeApi } from '../../services/financeApi';
 import { useApiResource } from '../../hooks/useApiResource';
 import { toast } from '../../components/feedback';
@@ -75,23 +75,31 @@ export default function PaymentReconciliationPage() {
         { title: 'Kết quả gần nhất', dataIndex: 'lastCode' },
         { title: 'Chi tiết', render: (_, row) => <Button disabled={busy} onClick={() => inspect(row.paymentId || row.id)}>Xem</Button> },
       ]} />
-    {detail && <Card title={`Giao dịch #${detail.paymentId}`} style={{ marginTop: 20 }}>
-      <Descriptions column={{ xs: 1, sm: 2 }} items={[
+    <Modal
+      title={detail ? `Chi tiết đối soát giao dịch #${detail.paymentId}` : 'Chi tiết đối soát giao dịch'}
+      open={Boolean(detail)}
+      width={850}
+      onCancel={() => setDetail(null)}
+      footer={<Button onClick={() => setDetail(null)}>Đóng</Button>}
+    >
+      {detail && <>
+        <Descriptions bordered size="small" column={{ xs: 1, sm: 2 }} items={[
         { key: 'order', label: 'Đơn hàng', children: detail.orderId },
         { key: 'payment', label: 'Trạng thái tiền', children: detail.paymentStatus },
         { key: 'state', label: 'Đối soát', children: labels[detail.reconciliationState] || detail.reconciliationState },
         { key: 'attempts', label: 'Số lần truy vấn', children: detail.attempts },
         { key: 'last', label: 'Kết quả gần nhất', children: detail.lastCode || 'Chưa truy vấn' },
         { key: 'next', label: 'Lần truy vấn sớm nhất', children: detail.nextAttemptAt ? formatTime(detail.nextAttemptAt) : 'Không có lịch tự động' },
-      ]} />
-      <Button type="primary" loading={busy} disabled={detail.paymentStatus !== 'PENDING'}
-        onClick={() => inspect(detail.paymentId, true)}>Truy vấn lại VNPay</Button>
-      <p>Hệ thống áp dụng thời gian chờ giữa các lần truy vấn. Chỉ kết quả đã xác minh mới được cập nhật; không đánh dấu thất bại bằng tay.</p>
-      <Table rowKey="requestId" size="small" dataSource={detail.history} scroll={{ x: 700 }} pagination={false} columns={[
-        { title: 'Thời điểm', dataIndex: 'requestedAt', render: formatTime }, { title: 'Kết quả', dataIndex: 'outcome' },
-        { title: 'Mã xử lý', dataIndex: 'resultCode' }, { title: 'Trạng thái VNPay', dataIndex: 'gatewayStatus' },
-        { title: 'Người yêu cầu', dataIndex: 'actorId', render: value => value || 'Tự động' },
-      ]} />
-    </Card>}
+        ]} />
+        <Button type="primary" loading={busy} disabled={detail.paymentStatus !== 'PENDING'}
+          onClick={() => inspect(detail.paymentId, true)}>Truy vấn lại VNPay</Button>
+        <p>Hệ thống áp dụng thời gian chờ giữa các lần truy vấn. Chỉ kết quả đã xác minh mới được cập nhật; không đánh dấu thất bại bằng tay.</p>
+        <Table rowKey="requestId" size="small" dataSource={detail.history} scroll={{ x: 700 }} pagination={false} columns={[
+          { title: 'Thời điểm', dataIndex: 'requestedAt', render: formatTime }, { title: 'Kết quả', dataIndex: 'outcome' },
+          { title: 'Mã xử lý', dataIndex: 'resultCode' }, { title: 'Trạng thái VNPay', dataIndex: 'gatewayStatus' },
+          { title: 'Người yêu cầu', dataIndex: 'actorId', render: value => value || 'Tự động' },
+        ]} />
+      </>}
+    </Modal>
   </div>;
 }
