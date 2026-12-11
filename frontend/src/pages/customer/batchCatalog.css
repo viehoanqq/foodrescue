@@ -19,6 +19,8 @@
 .batch-result{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;color:#68766c}
 .batch-result a,.batch-section-head a,.batch-back{color:#246146;font-weight:700}
 .batch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.batch-pagination{display:flex;justify-content:flex-end;margin-top:24px}
+.batch-pagination .ant-pagination{flex-wrap:wrap;justify-content:flex-end;row-gap:8px}
 .batch-card{overflow:hidden;background:#fff;border:1px solid #e3e8df;border-radius:14px;color:#193d30;transition:box-shadow .18s,border-color .18s}
 .batch-card:hover{color:#193d30;border-color:#9bc5a9;box-shadow:0 8px 24px #194b3014}
 .batch-card-image{height:164px;display:block;position:relative;background:#e9f2e7}

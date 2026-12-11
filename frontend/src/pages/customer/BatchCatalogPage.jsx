@@ -198,8 +198,10 @@ export default function BatchCatalogPage() {
     {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
     {loading ? <div className="batch-loading"><Spin size="large" /></div>
       : rows.length ? <><div className="batch-grid">{rows.map(batch => <BatchCard key={batch.id} batch={batch} />)}</div>
-        <Pagination current={page + 1} pageSize={12} total={result.totalElements} showSizeChanger={false}
-          onChange={current => setPage(current - 1)} style={{ marginTop: 24, textAlign: 'center' }} /></>
+          <div className="batch-pagination">
+            <Pagination current={page + 1} pageSize={12} total={result.totalElements} showSizeChanger={false}
+              onChange={current => setPage(current - 1)} />
+          </div></>
         : <Empty description="Không tìm thấy túi phù hợp" />}
   </main>;
 }
