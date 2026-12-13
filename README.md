@@ -24,18 +24,22 @@ Hệ thống có **5 service nghiệp vụ**, mỗi service sở hữu một dat
 
 `api-gateway` là điểm vào API; `building-blocks` chứa các cơ chế Java dùng chung giữa service. Frontend hiện có dữ liệu mẫu trong trình duyệt để xem và thao tác các trang nghiệp vụ; đăng nhập và quản lý tài khoản dùng `identity-service`.
 
-## Chạy trên Windows
+## Chạy local trên Windows
 
-Cài **Docker Desktop**, **JDK 17**, **Maven**, **Node.js** và **npm**. Trong thư mục gốc của repository:
+Cài **Docker Desktop**, **JDK 17**, **Maven** và **Node.js 20.19+** (hoặc 22.12+). Mở PowerShell tại thư mục gốc của repository:
 
 ```powershell
 Copy-Item .env.example .env
 powershell -ExecutionPolicy Bypass -File scripts/restart-services.ps1
 ```
 
-Chỉnh các mật khẩu và secret trong `.env` theo máy local. Script bật MySQL, PostgreSQL, RabbitMQ bằng Docker, build các service và mở terminal riêng cho từng service, API Gateway và frontend. Chạy lại cùng lệnh để khởi động lại. Nếu Docker volume đã được tạo trước đó, mật khẩu DB/RabbitMQ trong `.env` phải khớp với tài khoản trong volume.
+Lệnh đầu chỉ cần chạy một lần để tạo `.env`. Có thể giữ các giá trị local mẫu trong file này khi chạy trên máy cá nhân; không dùng chúng cho môi trường public và không commit `.env`. Script `restart-services.ps1` bật MySQL, PostgreSQL, RabbitMQ bằng Docker, build backend rồi mở terminal riêng cho 5 service, API Gateway và frontend. Giữ các terminal này mở trong lúc dùng ứng dụng; chờ các service khởi động xong rồi kiểm tra `http://localhost:8080/api/health` báo `UP` và mở `http://localhost:5173`.
 
-Để đăng ký khách hàng bằng email, cấu hình `SMTP_USERNAME`, `SMTP_PASSWORD` và `OTP_SECRET` (ít nhất 32 ký tự) trong `.env`. Sau khi khách điền thông tin tại `/register`, Identity gửi mã 6 chữ số qua SMTP; khách nhập mã ở bước tiếp theo để tạo tài khoản. Mã có hiệu lực 10 phút và chỉ dùng một lần.
+Frontend gọi API qua Vite proxy tại `/api`, proxy này chuyển tiếp đến Gateway ở `http://localhost:8080`. Vì vậy chạy local không cần `api.hoangnv.id.vn`, domain public hay cấu hình `VITE_API_URL`. Các database/schema được Flyway tạo tự động khi service khởi động; không cần import các file dump để chạy mới. Chỉ dùng dump nếu cần khôi phục dữ liệu đã xuất từ máy khác.
+
+Nếu Docker volume đã được tạo trước đó, mật khẩu DB/RabbitMQ trong `.env` phải khớp với tài khoản đã khởi tạo trong volume. Để dừng, nhấn `Ctrl+C` trong các terminal service/frontend; có thể dừng các container nền bằng `docker compose --env-file .env stop` (dữ liệu trong volume vẫn được giữ).
+
+Đăng nhập bằng các tài khoản mẫu bên dưới hoạt động local mà không cần SMTP, Google OAuth hay VNPay. Để thử đăng ký/đặt lại mật khẩu qua email, cấu hình `SMTP_USERNAME`, `SMTP_PASSWORD` và `OTP_SECRET` (ít nhất 32 ký tự) trong `.env`. Để email thông báo chứa link mở được ngay trên máy đang chạy, đặt `FRONTEND_URL=http://localhost:5173`. Sau khi khách điền thông tin tại `/register`, Identity gửi mã 6 chữ số qua SMTP; khách nhập mã ở bước tiếp theo để tạo tài khoản. Mã có hiệu lực 10 phút và chỉ dùng một lần.
 
 `FINANCE_STORE_API_KEY` là khóa riêng để Finance đọc tài khoản nhận tiền từ Store; đặt khác `INTERNAL_API_KEY`. Các API `/internal/stores/**` không được định tuyến qua Gateway.
 
@@ -62,13 +66,27 @@ Swagger hiển thị các endpoint **đã có trong code** của từng service.
 
 Các API `/api/**` có Bearer token ở Store, Catalog, Order và Finance xác minh chữ ký/hạn token rồi gọi Identity lấy `status`, `role`, `tokenVersion`, `mustChangePassword` và `fullName` hiện tại. Nếu Identity không sẵn sàng, API cần đăng nhập trả 503. Quyền sở hữu store/order vẫn do service chứa dữ liệu kiểm tra. Frontend gửi JWT qua Gateway; Gateway đã khai báo route cho cả 5 service. Sau khi Identity đổi cách ký cố định sang HS256, hãy đăng nhập lại để lấy token mới.
 
-Nếu muốn chạy backend bằng Docker Compose:
+## Chạy từng service local, database bằng Docker
+
+Tạo `.env` từ `.env.example` nếu chưa có. Ở PowerShell tại thư mục gốc, bật database/message broker và cài module dùng chung:
 
 ```powershell
-docker compose --env-file .env --profile services --profile gateway up -d --build
+docker compose --env-file .env up -d --wait mysql postgres rabbitmq
+mvn -f services/building-blocks/pom.xml install -DskipTests
 ```
 
-Compose không chạy frontend. Mở thêm terminal:
+Mở **mỗi lệnh trong một terminal riêng**, theo thứ tự. Các lệnh Maven chạy từng ứng dụng Spring Boot trực tiếp trên máy:
+
+```powershell
+mvn -f services/identity-service/pom.xml spring-boot:run
+mvn -f services/store-service/pom.xml spring-boot:run
+mvn -f services/catalog-inventory-service/pom.xml spring-boot:run
+mvn -f services/order-service/pom.xml spring-boot:run
+mvn -f services/payment-finance-service/pom.xml spring-boot:run
+mvn -f services/api-gateway/pom.xml spring-boot:run
+```
+
+Mở terminal khác để chạy frontend:
 
 ```powershell
 cd frontend
@@ -76,42 +94,7 @@ npm ci
 npm run dev
 ```
 
-## Local trên macOS với URL ngrok cố định
-
-Cài ngrok (`brew install ngrok`), đăng nhập [ngrok Dashboard](https://dashboard.ngrok.com/get-started/your-authtoken)
-và chạy `ngrok config add-authtoken TOKEN_CUA_BAN` một lần trên máy. Không đưa token vào Git hoặc gửi lên chat.
-Ngrok dùng dev domain cố định của tài khoản; xem [tài liệu domain](https://ngrok.com/docs/gateway/domains/index).
-
-Mở Docker Desktop, cấu hình `.env` rồi chạy tại thư mục gốc:
-
-```bash
-bash scripts/start-local.sh
-python3 scripts/local-payments.py status
-```
-
-Lệnh khởi động chạy nền: build/bật backend bằng Compose, chạy frontend riêng ở cổng 5174,
-và mở một tunnel ngrok tới frontend. Vite chuyển tiếp `/api` và `/uploads` tới gateway 8080.
-Chỉ hostname được ngrok cấp được thêm vào danh sách host của Vite; không bật cho phép mọi hostname.
-Frontend cũ ở 5173 có thể tiếp tục chạy độc lập.
-
-Khi trạng thái là `running`, dùng `url` làm địa chỉ website. IPN là `<url>/api/payments/vnpay/ipn`;
-đăng ký URL này với VNPay một lần cho merchant đang sử dụng. Script không thay cấu hình trên hệ thống VNPay.
-Script tự cập nhật `VNPAY_RETURN_URL=<url>/payment/result` trong `.env` trước khi Compose nạp cấu hình.
-Đơn/payment link đã tạo trước đó vẫn giữ Return URL và chữ ký cũ.
-
-Xem log khởi động tại `scripts/.runtime/payments/launcher.log`; log riêng có tên `frontend.log` và `ngrok.log`.
-Nếu khởi động báo lỗi, xem log, xử lý nguyên nhân rồi chạy lại lệnh bật. Cổng 4040 và 5174 phải đang trống.
-Nếu chưa đủ cấu hình VNPay, kiểm tra IPN sẽ báo lỗi thay vì công bố trạng thái sẵn sàng.
-
-Tắt các tiến trình do script quản lý và dừng container dự án, giữ nguyên database/volume:
-
-```bash
-bash scripts/stop-local.sh
-```
-
-URL vẫn cố định khi chạy lại cùng tài khoản ngrok. Máy phải đang bật và có mạng để nhận IPN;
-cách này không thay thế server chạy thường trực. Ngrok miễn phí có giới hạn sử dụng.
-Chỉ dừng các tunnel Cloudflare cũ sau khi IPN mới đã được đăng ký và kiểm thử thành công.
+Truy cập `http://localhost:5173`; kiểm tra backend tại `http://localhost:8080/api/health`. Nhấn `Ctrl+C` trong các terminal để dừng ứng dụng.
 
 ## Tài khoản mẫu
 
